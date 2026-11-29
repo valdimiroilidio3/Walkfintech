@@ -128,12 +128,12 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       <div className="min-h-screen bg-walk-surface-alt flex flex-col items-center justify-center p-6">
         <div
           role="alert"
-          className="w-full max-w-md rounded-2xl border border-walk-border bg-white p-6 text-center space-y-5 shadow-walk-sm"
+          className="w-full max-w-md rounded-2xl border border-walk-border bg-walk-surface p-6 text-center space-y-5 shadow-walk-sm"
         >
           <div className="flex justify-center">
-            <WalkLogo variant="dark" size="sm" />
+            <WalkLogo variant="auto" size="sm" />
           </div>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-walk-warning-bg text-amber-800">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-walk-warning-bg text-walk-warning">
             <WifiOff className="h-5 w-5" />
           </div>
           <div className="space-y-1.5">
@@ -155,7 +155,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
             </Button>
             <Link
               href="/entrar"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-walk-border-strong bg-white px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
             >
               Ir para iniciar sessão
             </Link>
@@ -172,7 +172,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
         aria-live="polite"
         className="min-h-screen bg-walk-surface-alt flex flex-col items-center justify-center gap-4 p-6"
       >
-        <WalkLogo variant="dark" size="md" />
+        <WalkLogo variant="auto" size="md" />
         <div className="h-1.5 w-36 overflow-hidden rounded-full bg-walk-muted">
           <div className="h-full w-1/2 animate-pulse rounded-full bg-walk-green" />
         </div>

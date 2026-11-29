@@ -25,9 +25,12 @@ import {
   FileJson,
   Fingerprint,
   Globe,
+  HelpCircle,
   Laptop,
   LayoutGrid,
   Mail,
+  Monitor,
+  Moon,
   Pencil,
   RefreshCw,
   RotateCcw,
@@ -35,6 +38,7 @@ import {
   Shield,
   ShieldCheck,
   Sliders,
+  Sun,
   Trash2,
   User,
   X,
@@ -42,6 +46,10 @@ import {
 import { useAppContext } from "@/components/app/AppContext";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { ProfileSecuritySection } from "@/components/app/profile/ProfileSecuritySection";
+import {
+  useTheme,
+  type ThemePreference,
+} from "@/components/providers/ThemeProvider";
 import {
   AlertBanner,
   Button,
@@ -187,7 +195,7 @@ function ToggleRow({
           </label>
           {badge && <StatusBadge tone="neutral">{badge}</StatusBadge>}
           {changed && !disabled && (
-            <span className="inline-flex items-center rounded-full bg-walk-green-soft px-2 py-0.5 text-[10px] font-semibold text-walk-forest">
+            <span className="inline-flex items-center rounded-full bg-walk-green-soft px-2 py-0.5 text-[10px] font-semibold text-walk-green-text">
               Alterado
             </span>
           )}
@@ -226,6 +234,7 @@ function ToggleRow({
 
 export default function PerfilAppPage() {
   const { user, setUser } = useAppContext();
+  const { theme, setTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("identidade");
   const [initialLoading, setInitialLoading] = useState(true);
@@ -1375,6 +1384,85 @@ export default function PerfilAppPage() {
                 />
               )}
 
+              {/* Appearance & Theme Selector */}
+              <section
+                aria-labelledby="heading-aparencia-tema"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
+              >
+                <div className="p-5 sm:p-6">
+                  <h2
+                    id="heading-aparencia-tema"
+                    className="text-base font-bold text-walk-ink flex items-center gap-2"
+                  >
+                    <Sun className="h-4 w-4 text-walk-green" />
+                    Aparência e tema
+                  </h2>
+                  <p className="text-xs text-walk-ink-secondary mt-0.5">
+                    Escolhe entre modo claro, modo escuro ou seguir a preferência
+                    do teu dispositivo. Aplicado e guardado localmente de imediato.
+                  </p>
+                </div>
+
+                <div className="p-5 sm:p-6">
+                  <div
+                    className="grid grid-cols-3 gap-2.5"
+                    role="radiogroup"
+                    aria-label="Tema da interface"
+                  >
+                    {(
+                      [
+                        {
+                          value: "light",
+                          label: "Modo Claro",
+                          desc: "Superfícies luminosas",
+                          icon: Sun,
+                        },
+                        {
+                          value: "dark",
+                          label: "Modo Escuro",
+                          desc: "Conforto em baixa luz",
+                          icon: Moon,
+                        },
+                        {
+                          value: "system",
+                          label: "Sistema",
+                          desc: "Automático do SO",
+                          icon: Monitor,
+                        },
+                      ] as Array<{
+                        value: ThemePreference;
+                        label: string;
+                        desc: string;
+                        icon: typeof Sun;
+                      }>
+                    ).map((opt) => {
+                      const active = theme === opt.value;
+                      const Icon = opt.icon;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setTheme(opt.value)}
+                          className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-colors ${
+                            active
+                              ? "border-walk-green bg-walk-green-soft text-walk-green-text"
+                              : "border-walk-border bg-walk-surface-alt text-walk-ink hover:border-walk-border-strong"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="text-xs font-bold">{opt.label}</span>
+                          <span className="text-[11px] text-walk-ink-muted">
+                            {opt.desc}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+
               {/* Regional & Currency Group */}
               <section
                 aria-labelledby="heading-moeda-regiao"
@@ -1927,6 +2015,38 @@ export default function PerfilAppPage() {
                   >
                     Abrir Segurança
                     <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </section>
+
+              {/* Help & Support Shortcut */}
+              <section
+                aria-labelledby="heading-ajuda-suporte"
+                className="rounded-2xl border border-walk-border bg-walk-surface p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <h2
+                    id="heading-ajuda-suporte"
+                    className="text-base font-bold text-walk-ink flex items-center gap-2"
+                  >
+                    <HelpCircle className="h-4 w-4 text-walk-green" />
+                    Ajuda e suporte WALK
+                  </h2>
+                  <p className="text-xs text-walk-ink-secondary leading-relaxed">
+                    Consulta perguntas frequentes, documentação de segurança e
+                    canais de contacto para esclarecimentos sobre a tua conta.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <Link href="/app/ajuda">
+                    <Button type="button" variant="outline" size="sm">
+                      Centro de ajuda
+                    </Button>
+                  </Link>
+                  <Link href="/contacto">
+                    <Button type="button" variant="secondary" size="sm">
+                      Contacto
+                    </Button>
                   </Link>
                 </div>
               </section>

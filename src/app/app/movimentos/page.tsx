@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Download,
   Filter,
   ListOrdered,
@@ -11,17 +9,16 @@ import {
 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { TransactionDetailModal } from "@/components/app/TransactionDetailModal";
+import { TransactionListItem } from "@/components/app/TransactionListItem";
 import {
   AlertBanner,
   Button,
   Card,
   EmptyState,
   Skeleton,
-  StatusBadge,
 } from "@/components/ui/primitives";
 import { setIframeFallbackToken } from "@/lib/client-auth";
-import { formatMinorMoney } from "@/lib/money";
-import { formatDatePt, formatRelativeGroupPt } from "@/lib/utils";
+import { formatRelativeGroupPt } from "@/lib/utils";
 import {
   EXPENSE_CATEGORIES,
   SUPPORTED_CURRENCIES,
@@ -152,23 +149,6 @@ export default function MovimentosPage() {
     acc[group].push(tx);
     return acc;
   }, {});
-
-  const statusTone = (st: TransactionStatus) =>
-    st === "completed"
-      ? "success"
-      : st === "pending"
-        ? "warning"
-        : st === "failed"
-          ? "danger"
-          : "neutral";
-
-  const statusLabel: Record<TransactionStatus, string> = {
-    completed: "Concluído",
-    pending: "Pendente",
-    failed: "Falhado",
-    cancelled: "Cancelado",
-    reversed: "Revertido",
-  };
 
   return (
     <div className="space-y-6">
@@ -370,77 +350,22 @@ export default function MovimentosPage() {
       ) : (
         <div className="space-y-5">
           {Object.entries(grouped).map(([groupLabel, groupTxs]) => (
-            <Card key={groupLabel} className="overflow-hidden">
-              <div className="bg-walk-surface-alt px-5 py-2.5 border-b border-walk-border">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-walk-ink-muted">
+            <Card key={groupLabel} padding="none" className="overflow-hidden">
+              <div className="bg-walk-surface-alt px-4 sm:px-5 py-2.5 border-b border-walk-border">
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-walk-ink-muted">
                   {groupLabel}
                 </h2>
               </div>
-              <ul className="divide-y divide-walk-border">
+              <div className="divide-y divide-walk-border">
                 {groupTxs.map((tx) => (
-                  <li key={tx.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTxId(tx.id)}
-                      className="w-full px-5 py-3.5 hover:bg-walk-surface-alt/70 transition-colors flex items-center justify-between gap-4 text-left"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${
-                            tx.direction === "credit"
-                              ? "bg-walk-green-soft text-walk-green"
-                              : "bg-walk-surface-alt border border-walk-border text-walk-forest"
-                          }`}
-                        >
-                          {tx.direction === "credit" ? (
-                            <ArrowDownLeft className="h-4 w-4" />
-                          ) : (
-                            <ArrowUpRight className="h-4 w-4" />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate text-sm font-semibold text-walk-ink">
-                              {tx.title}
-                            </p>
-                            {tx.status !== "completed" && (
-                              <StatusBadge tone={statusTone(tx.status)}>
-                                {statusLabel[tx.status]}
-                              </StatusBadge>
-                            )}
-                          </div>
-                          <p className="truncate text-xs text-walk-ink-muted mt-0.5">
-                            {tx.counterpartyName} · {tx.category} ·{" "}
-                            <span className="font-mono">{tx.reference}</span> ·{" "}
-                            {formatDatePt(tx.createdAt, true)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <p
-                          className={`font-mono text-sm font-bold tabular-nums ${
-                            tx.direction === "credit"
-                              ? "text-walk-green"
-                              : "text-walk-ink"
-                          }`}
-                        >
-                          {formatMinorMoney(
-                            tx.direction === "debit" ? -tx.amountMinor : tx.amountMinor,
-                            tx.currency,
-                            { signed: true, masked: hideBalances }
-                          )}
-                        </p>
-                        {tx.feeMinor > 0 && (
-                          <p className="text-[11px] font-mono text-walk-ink-muted tabular-nums">
-                            Comissão: {formatMinorMoney(tx.feeMinor, tx.currency)}
-                          </p>
-                        )}
-                      </div>
-                    </button>
-                  </li>
+                  <TransactionListItem
+                    key={tx.id}
+                    tx={tx}
+                    hideBalances={hideBalances}
+                    onSelect={(id) => setSelectedTxId(id)}
+                  />
                 ))}
-              </ul>
+              </div>
             </Card>
           ))}
 

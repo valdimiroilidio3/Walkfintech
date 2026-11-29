@@ -135,7 +135,7 @@ export function TransactionDetailModal({
             </p>
             <p
               className={`font-mono text-3xl font-extrabold tabular-nums ${
-                tx.direction === "credit" ? "text-walk-green" : "text-walk-ink"
+                tx.direction === "credit" ? "text-walk-green-text" : "text-walk-ink"
               }`}
             >
               {formatMinorMoney(
@@ -149,7 +149,7 @@ export function TransactionDetailModal({
                 {statusLabel[tx.status] || tx.status}
               </StatusBadge>
               {tx.isSimulated && (
-                <span className="rounded-full bg-white border border-walk-border px-2.5 py-0.5 text-[11px] font-semibold text-walk-ink-secondary">
+                <span className="rounded-full bg-walk-surface border border-walk-border px-2.5 py-0.5 text-[11px] font-semibold text-walk-ink-secondary">
                   Modo Demo
                 </span>
               )}
@@ -175,11 +175,11 @@ export function TransactionDetailModal({
           {/* Pending transfer reconciliation controls */}
           {tx.status === "pending" && (
             <div className="rounded-2xl border border-amber-500/30 bg-walk-warning-bg p-4 space-y-3">
-              <div className="flex items-start gap-2.5 text-xs text-amber-950">
-                <Clock className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 text-xs text-walk-ink">
+                <Clock className="h-4 w-4 shrink-0 mt-0.5 text-walk-warning" />
                 <div>
-                  <p className="font-bold">Operação pendente de liquidação</p>
-                  <p className="mt-0.5">
+                  <p className="font-bold text-walk-warning">Operação pendente de liquidação</p>
+                  <p className="mt-0.5 text-walk-ink-secondary">
                     O montante está reservado no saldo disponível. Em modo demo podes
                     simular a reconciliação com o prestador ou cancelar enquanto pendente.
                   </p>

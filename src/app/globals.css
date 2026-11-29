@@ -9,29 +9,31 @@
   --walk-green-hover: #006E36;
   --walk-green-pressed: #005A2C;
   --walk-green-soft: #E8F5EE;
+  --walk-green-text: #007A3D;
   --walk-forest: #003328;
   --walk-forest-deep: #00221B;
   --walk-forest-light: #0A4D3E;
   --walk-black: #0F0F0F;
 
-  /* Semantic Backgrounds & Surfaces */
+  /* Semantic Backgrounds & Surfaces (Light Mode) */
   --bg-primary: #FFFFFF;
   --bg-secondary: #F6F8F7;
   --bg-surface: #FFFFFF;
-  --bg-muted: #EEF2F0;
+  --bg-elevated: #FFFFFF;
+  --bg-muted: #ECF1EE;
 
-  /* Semantic Typography */
+  /* Semantic Typography (Light Mode) */
   --text-primary: #0F0F0F;
   --text-secondary: #4A5550;
-  --text-muted: #707C76;
-  --text-disabled: #A0ABA6;
+  --text-muted: #6C7872;
+  --text-disabled: #9BA6A1;
 
-  /* Borders & Dividers */
-  --border-default: #E2E8E5;
+  /* Borders & Dividers (Light Mode) */
+  --border-default: #E3E9E6;
   --border-strong: #C9D3CE;
   --border-focus: #008542;
 
-  /* Status Tokens (always paired with icon + text label) */
+  /* Status Tokens */
   --status-success: #008542;
   --status-success-bg: #E8F5EE;
   --status-warning: #B45309;
@@ -41,6 +43,13 @@
   --status-info: #0F5257;
   --status-info-bg: #E6F4F4;
 
+  /* Elevation & Shadows (Subtle, controlled) */
+  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.04);
+  --shadow-sm: 0 2px 10px rgba(15, 15, 15, 0.05), 0 1px 2px rgba(15, 15, 15, 0.03);
+  --shadow-md: 0 10px 28px rgba(0, 51, 40, 0.08), 0 2px 6px rgba(15, 15, 15, 0.04);
+  --shadow-lg: 0 20px 48px rgba(0, 51, 40, 0.13), 0 4px 12px rgba(15, 15, 15, 0.06);
+  --shadow-card: 0 20px 44px rgba(0, 26, 20, 0.28), 0 6px 16px rgba(0, 0, 0, 0.18);
+
   /* Financial Chart Palette */
   --chart-1: #003328;
   --chart-2: #008542;
@@ -48,6 +57,69 @@
   --chart-4: #6CC295;
   --chart-5: #A7DCC0;
   --chart-6: #D5ECE0;
+  --chart-grid: #E3E9E6;
+  --chart-axis: #6C7872;
+  --chart-bar-muted: #CBEAD8;
+  --chart-bar-active: #008542;
+}
+
+/* Dark Mode — Deep Obsidian & Layered Forest Surfaces */
+html.dark {
+  --walk-green: #009B4D;
+  --walk-green-hover: #00B258;
+  --walk-green-pressed: #007E3F;
+  --walk-green-soft: rgba(0, 155, 77, 0.16);
+  --walk-green-text: #4CE093;
+  --walk-forest: #003328;
+  --walk-forest-deep: #07120F;
+  --walk-forest-light: #0F4D3F;
+
+  /* Layered Dark Luminance Surfaces */
+  --bg-primary: #090D0B;
+  --bg-secondary: #0A0F0D;
+  --bg-surface: #111916;
+  --bg-elevated: #17221E;
+  --bg-muted: #1B2722;
+
+  /* High-contrast Dark Typography */
+  --text-primary: #F3F7F5;
+  --text-secondary: #A9B8B0;
+  --text-muted: #7F9188;
+  --text-disabled: #55655D;
+
+  /* Subtle Luminous Borders */
+  --border-default: rgba(235, 247, 241, 0.09);
+  --border-strong: rgba(235, 247, 241, 0.18);
+  --border-focus: #27C475;
+
+  /* Accessible Status Tokens on Dark */
+  --status-success: #4CE093;
+  --status-success-bg: rgba(0, 155, 77, 0.16);
+  --status-warning: #FBBF24;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-danger: #F87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.14);
+  --status-info: #67D4D9;
+  --status-info-bg: rgba(20, 184, 166, 0.14);
+
+  /* Controlled Dark Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.62);
+  --shadow-card: 0 22px 48px rgba(0, 0, 0, 0.65);
+
+  /* Dark Mode Chart Palette */
+  --chart-1: #4CE093;
+  --chart-2: #009B4D;
+  --chart-3: #2CA366;
+  --chart-4: #1F6F49;
+  --chart-5: #174B34;
+  --chart-6: #263831;
+  --chart-grid: rgba(235, 247, 241, 0.08);
+  --chart-axis: #8FA198;
+  --chart-bar-muted: #1E382C;
+  --chart-bar-active: #00A854;
 }
 
 @layer base {
@@ -64,6 +136,7 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-primary);
     color: var(--text-primary);
+    overflow-x: hidden;
   }
 
   *:focus-visible {
@@ -72,11 +145,68 @@
   }
 }
 
+/* Harmonize secondary /app pages that still use utility classes inside dark mode */
+html.dark .walk-app-shell .bg-white:not(.walk-keep-white) {
+  background-color: var(--bg-surface);
+}
+html.dark .walk-app-shell [role="switch"] .bg-white {
+  background-color: #FFFFFF;
+}
+html.dark .walk-app-shell .bg-white\/95 {
+  background-color: rgba(17, 25, 22, 0.94);
+}
+html.dark .walk-app-shell .hover\:bg-white:hover {
+  background-color: var(--bg-elevated);
+}
+html.dark .walk-app-shell .text-walk-forest {
+  color: var(--walk-green-text);
+}
+html.dark .walk-app-shell .text-walk-black {
+  color: var(--text-primary);
+}
+html.dark .walk-app-shell .text-amber-950 {
+  color: #FDE68A;
+}
+html.dark .walk-app-shell .text-red-950 {
+  color: #FECACA;
+}
+html.dark .walk-app-shell select,
+html.dark .walk-app-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html.dark .walk-app-shell textarea {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+html.dark .walk-app-shell option {
+  background-color: #111916;
+  color: #F3F7F5;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle architectural dot/grid backdrop for deep forest hero sections */
+/* Safe area support for iPhone notch / home indicator */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Architectural deep forest surface for balance hero */
+.walk-balance-hero {
+  background-color: #0E1512;
+  background-image:
+    radial-gradient(ellipse 85% 95% at 88% -10%, rgba(0, 133, 66, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 70% at 8% 110%, rgba(0, 51, 40, 0.85) 0%, transparent 60%);
+}
+
+html.dark .walk-balance-hero {
+  background-color: #0D1713;
+  background-image:
+    radial-gradient(ellipse 85% 95% at 88% -10%, rgba(0, 168, 84, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 70% at 8% 110%, rgba(0, 68, 52, 0.55) 0%, transparent 60%);
+}
+
+/* Subtle architectural dot/grid backdrop for public forest hero sections */
 .walk-forest-grid {
   background-color: #003328;
   background-image:
