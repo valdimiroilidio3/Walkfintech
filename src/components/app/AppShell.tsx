@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
@@ -76,7 +76,6 @@ const MOBILE_PRIMARY = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, hideBalances, toggleHideBalances, unreadNotifications } =
     useAppContext();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -85,9 +84,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/entrar");
-      router.refresh();
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+      window.location.assign("/entrar");
     } finally {
       setLoggingOut(false);
     }

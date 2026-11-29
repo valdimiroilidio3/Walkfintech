@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { AlertBanner, Button, Input } from "@/components/ui/primitives";
 
 const COUNTRIES = [
@@ -18,7 +17,6 @@ const COUNTRIES = [
 ];
 
 export default function RegistarPage() {
-  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [country, setCountry] = useState("Portugal");
@@ -27,6 +25,7 @@ export default function RegistarPage() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cookieBlockedInFrame, setCookieBlockedInFrame] = useState(false);
 
   const checks = [
     { label: "Mínimo 10 caracteres", ok: password.length >= 10 },
@@ -38,6 +37,7 @@ export default function RegistarPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setCookieBlockedInFrame(false);
     if (!acceptTerms) {
       setError("Aceita os Termos e a Política de Privacidade para continuar.");
       return;
@@ -47,6 +47,7 @@ export default function RegistarPage() {
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName,
@@ -69,8 +70,19 @@ export default function RegistarPage() {
         );
       }
 
-      router.push("/onboarding");
-      router.refresh();
+      const verifyRes = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!verifyRes.ok) {
+        setCookieBlockedInFrame(true);
+        setError(
+          "A conta foi criada, mas o teu navegador bloqueou os cookies de sessão na janela embutida. Abre a WALK num novo separador para iniciar sessão."
+        );
+        return;
+      }
+
+      window.location.assign("/onboarding");
     } catch {
       setError("Erro de comunicação ao criar conta.");
     } finally {
@@ -90,7 +102,23 @@ export default function RegistarPage() {
       </div>
 
       {error && (
-        <AlertBanner tone="danger" title="Verifica os dados" description={error} />
+        <div className="space-y-2.5">
+          <AlertBanner tone="danger" title="Verifica os dados" description={error} />
+          {cookieBlockedInFrame && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                window.open("/entrar", "_blank", "noopener,noreferrer");
+              }}
+            >
+              <ExternalLink className="h-4 w-4" />
+              Abrir WALK num novo separador
+            </Button>
+          )}
+        </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">

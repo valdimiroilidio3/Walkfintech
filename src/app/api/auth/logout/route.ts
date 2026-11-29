@@ -13,6 +13,6 @@ export async function POST(request: NextRequest) {
   revokeSessionByRawToken(rawToken);
 
   const response = NextResponse.json({ ok: true });
-  clearSessionCookie(response);
+  clearSessionCookie(response, request);
   return response;
 }

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { NextRequest, NextResponse } from "next/server";
 import { resetDbConnectionForTests } from "@/lib/db";
+import { isHttpsRequest, setSessionCookie, clearSessionCookie } from "@/lib/api-helpers";
 import {
   authenticateUser,
   createPasswordReset,
@@ -193,5 +195,55 @@ describe("Authentication, Sessions, Multi-User Isolation, Validation & Rate Limi
       amountMinor: -500,
     });
     expect(badTransfer.success).toBe(false);
+  });
+
+  it("sets Partitioned SameSite=None Secure cookies over HTTPS previews and SameSite=Lax over local HTTP", () => {
+    const httpsReq = new NextRequest("http://0.0.0.0:3000/api/auth/login", {
+      method: "POST",
+      headers: {
+        "x-forwarded-proto": "https",
+        origin: "https://3000-sandbox.e2b.app",
+      },
+    });
+    expect(isHttpsRequest(httpsReq)).toBe(true);
+
+    const httpsRes = NextResponse.json({ ok: true });
+    setSessionCookie(
+      httpsRes,
+      "tok_test_123",
+      new Date(Date.now() + 3600_000).toISOString(),
+      httpsReq
+    );
+    const setCookieHttps = httpsRes.headers.get("set-cookie") || "";
+    expect(setCookieHttps).toContain("HttpOnly");
+    expect(setCookieHttps).toContain("Secure");
+    expect(setCookieHttps.toLowerCase()).toContain("samesite=none");
+    expect(setCookieHttps).toContain("Partitioned");
+
+    const clearHttpsRes = NextResponse.json({ ok: true });
+    clearSessionCookie(clearHttpsRes, httpsReq);
+    const clearHeader = clearHttpsRes.headers.get("set-cookie") || "";
+    expect(clearHeader).toContain("Max-Age=0");
+    expect(clearHeader).toContain("Partitioned");
+
+    const httpReq = new NextRequest("http://127.0.0.1:3000/api/auth/login", {
+      method: "POST",
+      headers: {
+        origin: "http://127.0.0.1:3000",
+      },
+    });
+    expect(isHttpsRequest(httpReq)).toBe(false);
+
+    const httpRes = NextResponse.json({ ok: true });
+    setSessionCookie(
+      httpRes,
+      "tok_test_456",
+      new Date(Date.now() + 3600_000).toISOString(),
+      httpReq
+    );
+    const setCookieHttp = httpRes.headers.get("set-cookie") || "";
+    expect(setCookieHttp).toContain("HttpOnly");
+    expect(setCookieHttp.toLowerCase()).toContain("samesite=lax");
+    expect(setCookieHttp).not.toContain("Secure");
   });
 });

@@ -15,8 +15,9 @@ export function validateCsrfOrigin(request: NextRequest): {
 
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
-  const host =
+  const rawHost =
     request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const host = rawHost ? rawHost.split(",")[0].trim() : null;
 
   // Non-browser API tests without Origin/Referer headers are permitted only
   // when Sec-Fetch-Site is absent or same-origin.

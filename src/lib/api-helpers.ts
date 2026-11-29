@@ -81,25 +81,90 @@ export function requireAuth(request: NextRequest):
   return { ok: true, user: ctx.user, sessionId: ctx.sessionId };
 }
 
+export function isHttpsRequest(request?: NextRequest): boolean {
+  if (
+    process.env.WALK_SECURE_COOKIE === "true" ||
+    process.env.SESSION_COOKIE_SECURE === "true"
+  ) {
+    return true;
+  }
+  if (!request) return false;
+
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  if (forwardedProto?.split(",")[0]?.trim().toLowerCase() === "https") {
+    return true;
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin?.toLowerCase().startsWith("https://")) {
+    return true;
+  }
+
+  const referer = request.headers.get("referer");
+  if (referer?.toLowerCase().startsWith("https://")) {
+    return true;
+  }
+
+  return request.nextUrl.protocol === "https:";
+}
+
 export function setSessionCookie(
   response: NextResponse,
   rawToken: string,
-  expiresAtIso: string
+  expiresAtIso: string,
+  request?: NextRequest
 ): void {
-  const isProd = process.env.NODE_ENV === "production" && process.env.WALK_SECURE_COOKIE === "true";
+  const secureContext = isHttpsRequest(request);
+  if (secureContext) {
+    // Use CHIPS (Partitioned) + SameSite=None + Secure over HTTPS so HttpOnly
+    // session cookies work reliably both in top-level tabs and inside
+    // cross-site HTTPS preview iframes while remaining partition-isolated.
+    // All state-changing endpoints enforce server-side CSRF Origin checks.
+    response.cookies.set(SESSION_COOKIE_NAME, rawToken, {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      expires: new Date(expiresAtIso),
+    });
+    return;
+  }
+
   response.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isProd,
+    secure: false,
     path: "/",
     expires: new Date(expiresAtIso),
   });
 }
 
-export function clearSessionCookie(response: NextResponse): void {
+export function clearSessionCookie(
+  response: NextResponse,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  if (secureContext) {
+    response.cookies.set(SESSION_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      maxAge: 0,
+    });
+    response.headers.append(
+      "Set-Cookie",
+      `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`
+    );
+    return;
+  }
+
   response.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
+    secure: false,
     path: "/",
     maxAge: 0,
   });

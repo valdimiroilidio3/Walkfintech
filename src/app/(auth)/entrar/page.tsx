@@ -2,12 +2,11 @@
 
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Fingerprint, Sparkles } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ExternalLink, Eye, EyeOff, Fingerprint, Sparkles } from "lucide-react";
 import { AlertBanner, Button, Input } from "@/components/ui/primitives";
 
 function LoginFormInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const expired = searchParams.get("expired") === "1";
   const wantDemo = searchParams.get("demo") === "1";
@@ -18,6 +17,7 @@ function LoginFormInner() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cookieBlockedInFrame, setCookieBlockedInFrame] = useState(false);
   const [passkeySupported, setPasskeySupported] = useState(false);
   const [passkeyNotice, setPasskeyNotice] = useState<string | null>(null);
 
@@ -30,10 +30,12 @@ function LoginFormInner() {
   async function submitCredentials(targetEmail: string, targetPassword: string) {
     setLoading(true);
     setError(null);
+    setCookieBlockedInFrame(false);
 
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: targetEmail,
@@ -47,12 +49,21 @@ function LoginFormInner() {
         return;
       }
 
-      if (data.user?.onboardingCompleted) {
-        router.push("/app");
-      } else {
-        router.push("/onboarding");
+      // Confirm the browser persisted the HttpOnly session cookie before navigating
+      const verifyRes = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!verifyRes.ok) {
+        setCookieBlockedInFrame(true);
+        setError(
+          "O teu navegador bloqueou cookies de sessão dentro da pré-visualização embutida. Abre a WALK num novo separador para iniciar sessão."
+        );
+        return;
       }
-      router.refresh();
+
+      const nextPath = data.user?.onboardingCompleted ? "/app" : "/onboarding";
+      window.location.assign(nextPath);
     } catch {
       setError("Erro de rede ao contactar o servidor WALK.");
     } finally {
@@ -85,7 +96,23 @@ function LoginFormInner() {
       )}
 
       {error && (
-        <AlertBanner tone="danger" title="Falha na autenticação" description={error} />
+        <div className="space-y-2.5">
+          <AlertBanner tone="danger" title="Falha na autenticação" description={error} />
+          {cookieBlockedInFrame && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                window.open("/entrar?demo=1", "_blank", "noopener,noreferrer");
+              }}
+            >
+              <ExternalLink className="h-4 w-4" />
+              Abrir WALK num novo separador
+            </Button>
+          )}
+        </div>
       )}
 
       {/* Explicit isolated Demo Account access */}

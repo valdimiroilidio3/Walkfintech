@@ -60,7 +60,7 @@ export default function OnboardingPage() {
         : null;
     if (storedToken) setDevVerifyToken(storedToken);
 
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) {
           router.replace("/entrar");
@@ -87,6 +87,7 @@ export default function OnboardingPage() {
     try {
       const res = await fetch("/api/onboarding", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           step: nextStep,
@@ -108,8 +109,7 @@ export default function OnboardingPage() {
       }
       setUser(data.user);
       if (complete) {
-        router.push("/app");
-        router.refresh();
+        window.location.assign("/app");
       } else {
         setStep(nextStep);
       }

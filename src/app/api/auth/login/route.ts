@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     });
 
     const response = NextResponse.json({ user: result.user });
-    setSessionCookie(response, result.sessionToken, result.expiresAt);
+    setSessionCookie(response, result.sessionToken, result.expiresAt, request);
     return response;
   } catch (err) {
     const message =
