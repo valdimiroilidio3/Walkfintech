@@ -67,6 +67,23 @@ export function isIframeBearerFallbackEnabled(): boolean {
   return process.env.WALK_MODE !== "production";
 }
 
+/**
+ * Only render the client-side iframe fallback gate when the incoming request
+ * actually originates from an embedded iframe (or RSC navigation within one)
+ * in non-production demo mode. Direct top-level browser requests without a
+ * valid session cookie MUST receive an immediate server redirect to /entrar.
+ */
+export function shouldUseIframeAuthGate(requestHeaders: {
+  get(name: string): string | null;
+}): boolean {
+  if (!isIframeBearerFallbackEnabled()) return false;
+  const fetchDest = requestHeaders.get("sec-fetch-dest")?.toLowerCase() ?? "";
+  if (fetchDest === "iframe") return true;
+  const isRsc = requestHeaders.get("rsc") === "1";
+  if (isRsc && fetchDest !== "document") return true;
+  return false;
+}
+
 export function extractSessionToken(request: NextRequest): string | undefined {
   const cookieToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (cookieToken) return cookieToken;
@@ -173,6 +190,10 @@ export function clearSessionCookie(
       path: "/",
       maxAge: 0,
     });
+    response.headers.append(
+      "Set-Cookie",
+      `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure`
+    );
     response.headers.append(
       "Set-Cookie",
       `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`

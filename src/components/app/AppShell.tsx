@@ -85,20 +85,33 @@ export function AppShell({ children }: { children: ReactNode }) {
     useAppContext();
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   useEffect(() => {
     installIframeAuthFetchPatch();
   }, []);
 
   async function handleLogout() {
+    if (loggingOut) return;
     setLoggingOut(true);
+    setLogoutError(null);
     try {
-      await fetch("/api/auth/logout", {
+      const res = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "include",
       });
+      if (!res.ok && res.status !== 401) {
+        setLogoutError(
+          "Não foi possível confirmar o encerramento da sessão no servidor. Tenta novamente."
+        );
+        return;
+      }
       setIframeFallbackToken(null);
       window.location.assign("/entrar");
+    } catch {
+      setLogoutError(
+        "Falha de rede ao terminar sessão. Verifica a ligação e tenta novamente."
+      );
     } finally {
       setLoggingOut(false);
     }
@@ -292,9 +305,36 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
+        {logoutError && (
+          <div
+            role="alert"
+            className="bg-walk-danger-bg border-b border-walk-danger/25 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-red-950"
+          >
+            <p className="font-medium">{logoutError}</p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="font-bold underline hover:text-walk-danger"
+              >
+                Tentar novamente
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogoutError(null)}
+                className="text-red-900/70 hover:text-red-950"
+                aria-label="Fechar aviso"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Page Container */}
         <main
           data-compact={user.compactMode ? "true" : "false"}
+          data-analytics-consent={user.analyticsConsent ? "granted" : "denied"}
           className={cn(
             "flex-1 mx-auto w-full max-w-6xl pb-24 lg:pb-10",
             user.compactMode

@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": 'attachment; filename="walk-dados-pessoais-demo.json"',
+      "Cache-Control": "no-store",
     },
   });
 }

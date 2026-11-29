@@ -124,9 +124,12 @@ export function ProfileSecuritySection({
         onSessionExpired();
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setPwError(data.error || "Não foi possível atualizar a palavra-passe.");
+        setPwError(
+          data?.error ||
+            `Não foi possível atualizar a palavra-passe (HTTP ${res.status}).`
+        );
         return;
       }
       setPwModalOpen(false);
@@ -134,7 +137,7 @@ export function ProfileSecuritySection({
       setNewPassword("");
       setConfirmPassword("");
       setFeedback(
-        data.message ||
+        data?.message ||
           "Palavra-passe atualizada e restantes sessões encerradas com segurança."
       );
       await onRefresh();
@@ -160,9 +163,9 @@ export function ProfileSecuritySection({
         onSessionExpired();
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.error || "Não foi possível encerrar a sessão.");
+        setError(data?.error || "Não foi possível encerrar a sessão.");
         return;
       }
       setFeedback("Sessão remota encerrada com sucesso.");
@@ -187,9 +190,11 @@ export function ProfileSecuritySection({
         onSessionExpired();
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.error || "Não foi possível encerrar as restantes sessões.");
+        setError(
+          data?.error || "Não foi possível encerrar as restantes sessões."
+        );
         return;
       }
       setRevokeOthersModalOpen(false);
@@ -312,17 +317,26 @@ export function ProfileSecuritySection({
 
   async function handleLogoutConfirm() {
     setLoggingOut(true);
+    setError(null);
     try {
-      await fetch("/api/auth/logout", {
+      const res = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "include",
       });
+      if (!res.ok && res.status !== 401) {
+        setLogoutModalOpen(false);
+        setError(
+          `Não foi possível confirmar o encerramento da sessão no servidor (HTTP ${res.status}).`
+        );
+        return;
+      }
       setIframeFallbackToken(null);
       window.location.assign("/entrar");
     } catch {
-      setLoggingOut(false);
       setLogoutModalOpen(false);
       setError("Erro de rede ao terminar sessão. Tenta novamente.");
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -344,9 +358,12 @@ export function ProfileSecuritySection({
         onSessionExpired();
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setCloseError(data.error || "Não foi possível encerrar a conta.");
+        setCloseError(
+          data?.error ||
+            `Não foi possível encerrar a conta (HTTP ${res.status}).`
+        );
         return;
       }
       setIframeFallbackToken(null);

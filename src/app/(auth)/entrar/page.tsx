@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ExternalLink, Eye, EyeOff, Fingerprint, Sparkles } from "lucide-react";
@@ -11,10 +11,18 @@ import {
   setIframeFallbackToken,
 } from "@/lib/client-auth";
 
+function getSafeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith("/app") && raw !== "/onboarding") return null;
+  if (raw.startsWith("//") || raw.includes("://")) return null;
+  return raw;
+}
+
 function LoginFormInner() {
   const searchParams = useSearchParams();
   const expired = searchParams.get("expired") === "1";
   const wantDemo = searchParams.get("demo") === "1";
+  const safeNext = getSafeNextPath(searchParams.get("next"));
 
   const [email, setEmail] = useState(wantDemo ? "daniel@walk.demo" : "");
   const [password, setPassword] = useState(wantDemo ? "WalkDemo2026!" : "");
@@ -25,6 +33,7 @@ function LoginFormInner() {
   const [cookieBlockedInFrame, setCookieBlockedInFrame] = useState(false);
   const [passkeySupported, setPasskeySupported] = useState(false);
   const [passkeyNotice, setPasskeyNotice] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "PublicKeyCredential" in window) {
@@ -33,6 +42,8 @@ function LoginFormInner() {
   }, []);
 
   async function submitCredentials(targetEmail: string, targetPassword: string) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setCookieBlockedInFrame(false);
@@ -51,9 +62,22 @@ function LoginFormInner() {
           iframeFallback: inIframe,
         }),
       });
-      const data = await res.json();
+      let data: {
+        error?: string;
+        user?: { onboardingCompleted?: boolean };
+        fallbackSessionToken?: string;
+      } | null = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
       if (!res.ok) {
-        setError(data.error || "Não foi possível iniciar sessão.");
+        setError(data?.error || "Não foi possível iniciar sessão.");
+        return;
+      }
+      if (!data || !data.user) {
+        setError("Resposta inválida do servidor durante o início de sessão.");
         return;
       }
 
@@ -87,7 +111,7 @@ function LoginFormInner() {
         } else {
           setCookieBlockedInFrame(true);
           setError(
-            "O teu navegador bloqueou cookies de sessão dentro da pré-visualização embutida. Abre a WALK num novo separador para iniciar sessão."
+            "O teu navegador bloqueou cookies de sessão. Verifica as definições de cookies ou abre a WALK num novo separador."
           );
           return;
         }
@@ -96,11 +120,14 @@ function LoginFormInner() {
         setIframeFallbackToken(null);
       }
 
-      const nextPath = data.user?.onboardingCompleted ? "/app" : "/onboarding";
+      const nextPath = data.user.onboardingCompleted
+        ? safeNext || "/app"
+        : "/onboarding";
       window.location.assign(nextPath);
     } catch {
-      setError("Erro de rede ao contactar o servidor WALK.");
+      setError("Erro de rede ao contactar o servidor WALK. Verifica a ligação e tenta novamente.");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }

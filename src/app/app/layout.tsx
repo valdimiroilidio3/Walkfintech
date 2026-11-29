@@ -1,9 +1,10 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppAuthGate } from "@/components/app/AppAuthGate";
 import { AppContextProvider } from "@/components/app/AppContext";
 import { AppShell } from "@/components/app/AppShell";
-import { isIframeBearerFallbackEnabled } from "@/lib/api-helpers";
+import { shouldUseIframeAuthGate } from "@/lib/api-helpers";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import { listNotifications } from "@/lib/services/user.service";
 
@@ -16,7 +17,8 @@ export default async function AuthenticatedAppLayout({
 }) {
   const ctx = await getAuthenticatedContext();
   if (!ctx) {
-    if (!isIframeBearerFallbackEnabled()) {
+    const requestHeaders = await headers();
+    if (!shouldUseIframeAuthGate(requestHeaders)) {
       redirect("/entrar?expired=1");
     }
     return <AppAuthGate>{children}</AppAuthGate>;

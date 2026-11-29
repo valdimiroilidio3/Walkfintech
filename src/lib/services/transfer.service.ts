@@ -9,6 +9,7 @@ import {
   getUserAccountById,
   postBalancedLedgerEntries,
 } from "./ledger.service";
+import { isNotificationChannelEnabled } from "./user.service";
 import type {
   CurrencyCode,
   ScheduledPaymentRecord,
@@ -301,20 +302,22 @@ export function createTransfer(params: {
       }
     }
 
-    tx.prepare(`
-      INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
-      VALUES (?, ?, 'transaction', ?, ?, NULL, '/app/movimentos', ?)
-    `).run(
-      generateId("ntf"),
-      params.userId,
-      status === "completed"
-        ? `Transferência enviada para ${counterpartyName}`
-        : status === "pending"
-          ? `Transferência pendente (${reference})`
-          : `Transferência falhada (${reference})`,
-      message,
-      nowIso
-    );
+    if (isNotificationChannelEnabled(tx, params.userId, "transactions")) {
+      tx.prepare(`
+        INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
+        VALUES (?, ?, 'transaction', ?, ?, NULL, '/app/movimentos', ?)
+      `).run(
+        generateId("ntf"),
+        params.userId,
+        status === "completed"
+          ? `Transferência enviada para ${counterpartyName}`
+          : status === "pending"
+            ? `Transferência pendente (${reference})`
+            : `Transferência falhada (${reference})`,
+        message,
+        nowIso
+      );
+    }
 
     const res: TransferResult = {
       transactionId: txId,
