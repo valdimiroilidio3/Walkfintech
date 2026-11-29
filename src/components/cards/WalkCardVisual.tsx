@@ -147,7 +147,7 @@ export function WalkCardVisual({
               <p
                 className={cn(
                   "mt-1 text-[10px] font-semibold tracking-[0.2em] uppercase",
-                  isLightSurface ? "text-walk-forest/70" : "text-white/60"
+                  isLightSurface ? "text-[#003328]/70" : "text-white/60"
                 )}
               >
                 {TIER_LABELS[tier]} · {kind === "virtual" ? "VIRTUAL" : "METAL"}
@@ -170,7 +170,7 @@ export function WalkCardVisual({
                 viewBox="0 0 24 24"
                 className={cn(
                   "h-5 w-5",
-                  isLightSurface ? "text-walk-forest/70" : "text-white/75"
+                  isLightSurface ? "text-[#003328]/70" : "text-white/75"
                 )}
                 fill="none"
                 stroke="currentColor"
@@ -205,7 +205,7 @@ export function WalkCardVisual({
             <p
               className={cn(
                 "font-mono text-sm sm:text-base tracking-[0.22em] tabular-nums",
-                isLightSurface ? "text-walk-black" : "text-white/95"
+                isLightSurface ? "text-[#0F0F0F]" : "text-white/95"
               )}
             >
               •••• •••• •••• {last4}
@@ -218,7 +218,7 @@ export function WalkCardVisual({
               <p
                 className={cn(
                   "text-[9px] uppercase tracking-[0.16em]",
-                  isLightSurface ? "text-walk-ink-muted" : "text-white/50"
+                  isLightSurface ? "text-[#4A5550]" : "text-white/50"
                 )}
               >
                 {label || "TITULAR · MODO DEMO"}
@@ -232,7 +232,7 @@ export function WalkCardVisual({
                 <p
                   className={cn(
                     "text-[9px] uppercase tracking-[0.14em]",
-                    isLightSurface ? "text-walk-ink-muted" : "text-white/50"
+                    isLightSurface ? "text-[#4A5550]" : "text-white/50"
                   )}
                 >
                   VAL.
@@ -247,7 +247,7 @@ export function WalkCardVisual({
                 <span
                   className={cn(
                     "h-5 w-5 rounded-full opacity-75",
-                    isLightSurface ? "bg-walk-forest" : "bg-white/75"
+                    isLightSurface ? "bg-[#003328]" : "bg-white/75"
                   )}
                 />
               </div>

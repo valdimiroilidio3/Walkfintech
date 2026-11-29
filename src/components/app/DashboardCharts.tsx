@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -14,19 +15,225 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { BarChart3, PieChart as PieIcon } from "lucide-react";
-import { Card, EmptyState } from "@/components/ui/primitives";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { formatMinorMoney } from "@/lib/money";
 import type { CurrencyCode, DashboardAnalytics } from "@/lib/types";
 
-const DONUT_COLORS = [
-  "#003328",
-  "#008542",
-  "#2CA366",
-  "#6CC295",
-  "#A7DCC0",
-  "#CBD5E1",
-];
+const DONUT_LIGHT = ["#003328", "#008542", "#2CA366", "#5DBE8A", "#93D4B1", "#C6E7D4"];
+const DONUT_DARK = ["#4CE093", "#00A854", "#2CA366", "#1F7A4D", "#19583B", "#2B463B"];
+
+function useChartPalette() {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  return {
+    isDark,
+    grid: isDark ? "rgba(235, 247, 241, 0.08)" : "#E3E9E6",
+    axis: isDark ? "#8FA198" : "#6C7872",
+    tooltipBg: isDark ? "#17221E" : "#FFFFFF",
+    tooltipBorder: isDark ? "rgba(235, 247, 241, 0.16)" : "#E3E9E6",
+    tooltipText: isDark ? "#F3F7F5" : "#0F0F0F",
+    primary: isDark ? "#28C777" : "#008542",
+    secondary: isDark ? "#A9B8B0" : "#003328",
+    barMuted: isDark ? "#1E382C" : "#CBEAD8",
+    barActive: isDark ? "#00A854" : "#008542",
+    donut: isDark ? DONUT_DARK : DONUT_LIGHT,
+  };
+}
+
+/**
+ * Pill-rounded vertical bar chart inspired by modern fintech insights.
+ * Driven exclusively by real completed ledger cashflowSeries data.
+ */
+export function MonthlyInsightsBarChart({
+  data,
+  currency,
+  hideBalances,
+  metric = "outflows",
+}: {
+  data: DashboardAnalytics["cashflowSeries"];
+  currency: CurrencyCode;
+  hideBalances: boolean;
+  metric?: "outflows" | "inflows";
+}) {
+  const palette = useChartPalette();
+
+  const defaultSelectedIndex = useMemo(() => {
+    if (data.length === 0) return 0;
+    let bestIdx = data.length - 1;
+    let maxVal = -1;
+    data.forEach((d, idx) => {
+      const val = metric === "outflows" ? d.outflowsMinor : d.inflowsMinor;
+      if (val > maxVal) {
+        maxVal = val;
+        bestIdx = idx;
+      }
+    });
+    return bestIdx;
+  }, [data, metric]);
+
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < data.length
+      ? selectedIndex
+      : defaultSelectedIndex;
+
+  const hasAnyValue = data.some(
+    (d) => (metric === "outflows" ? d.outflowsMinor : d.inflowsMinor) > 0
+  );
+
+  if (!data.length || !hasAnyValue) {
+    return (
+      <div className="flex h-60 flex-col items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-6 text-center">
+        <p className="text-sm font-semibold text-walk-ink">
+          Sem {metric === "outflows" ? "despesas" : "receitas"} registadas neste período
+        </p>
+        <p className="mt-1 max-w-xs text-xs text-walk-ink-muted">
+          Assim que realizares movimentos concluídos no ledger, a evolução mensal
+          será calculada automaticamente aqui.
+        </p>
+      </div>
+    );
+  }
+
+  const chartData = data.map((item, idx) => ({
+    month: item.month,
+    label: item.label.replace(".", ""),
+    value: (metric === "outflows" ? item.outflowsMinor : item.inflowsMinor) / 100,
+    minor: metric === "outflows" ? item.outflowsMinor : item.inflowsMinor,
+    idx,
+  }));
+
+  const activePoint = chartData[activeIndex] ?? chartData[chartData.length - 1];
+
+  return (
+    <div className="space-y-4">
+      {/* Selected month readout */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-medium text-walk-ink-muted capitalize">
+            {metric === "outflows" ? "Despesas em" : "Receitas em"}{" "}
+            <span className="font-semibold text-walk-ink">{activePoint.label}</span>{" "}
+            <span className="text-[11px]">({activePoint.month})</span>
+          </p>
+          <p className="mt-0.5 font-mono text-2xl sm:text-3xl font-bold text-walk-ink tabular-nums">
+            {formatMinorMoney(activePoint.minor, currency, {
+              masked: hideBalances,
+            })}
+          </p>
+        </div>
+
+        {/* Accessible keyboard month pills */}
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="tablist"
+          aria-label="Selecionar mês no gráfico"
+        >
+          {chartData.map((pt) => {
+            const isSelected = pt.idx === activeIndex;
+            return (
+              <button
+                key={pt.month}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setSelectedIndex(pt.idx)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                  isSelected
+                    ? "bg-walk-green text-white shadow-walk-xs"
+                    : "text-walk-ink-muted hover:bg-walk-muted hover:text-walk-ink"
+                }`}
+              >
+                {pt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Pill-rounded Bar Chart */}
+      <div className="h-56 w-full" aria-label="Gráfico mensal em barras">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 8, right: 6, left: -12, bottom: 2 }}
+            barCategoryGap="24%"
+          >
+            <CartesianGrid
+              strokeDasharray="3 4"
+              stroke={palette.grid}
+              vertical={false}
+            />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 11, fill: palette.axis }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: palette.axis }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(v) =>
+                hideBalances
+                  ? "••"
+                  : v >= 1000
+                    ? `${Math.round(v / 1000)}k`
+                    : `${Math.round(v)}`
+              }
+            />
+            <Tooltip
+              cursor={{
+                fill: palette.isDark
+                  ? "rgba(255,255,255,0.03)"
+                  : "rgba(0,51,40,0.04)",
+                radius: 12,
+              }}
+              contentStyle={{
+                borderRadius: "14px",
+                border: `1px solid ${palette.tooltipBorder}`,
+                backgroundColor: palette.tooltipBg,
+                color: palette.tooltipText,
+                fontSize: "12px",
+                boxShadow: "var(--shadow-md)",
+              }}
+              labelStyle={{
+                color: palette.tooltipText,
+                fontWeight: 700,
+                textTransform: "capitalize",
+              }}
+              formatter={(value: number) => [
+                formatMinorMoney(Math.round(value * 100), currency, {
+                  masked: hideBalances,
+                }),
+                metric === "outflows" ? "Despesas" : "Receitas",
+              ]}
+            />
+            <Bar
+              dataKey="value"
+              radius={[14, 14, 14, 14]}
+              maxBarSize={42}
+              onClick={(_barData, index) => {
+                if (typeof index === "number") setSelectedIndex(index);
+              }}
+              className="cursor-pointer"
+            >
+              {chartData.map((entry) => (
+                <Cell
+                  key={entry.month}
+                  fill={
+                    entry.idx === activeIndex
+                      ? palette.barActive
+                      : palette.barMuted
+                  }
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
 
 export function BalanceEvolutionChart({
   data,
@@ -37,74 +244,85 @@ export function BalanceEvolutionChart({
   currency: CurrencyCode;
   hideBalances: boolean;
 }) {
-  return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-4">
-        <h3 className="text-base font-bold text-walk-ink">Evolução do saldo</h3>
-        <p className="text-xs text-walk-ink-muted">
-          Reconstrução cronológica baseada nos lançamentos concluídos ({currency})
-        </p>
-      </div>
+  const palette = useChartPalette();
 
-      {data.length === 0 ? (
-        <EmptyState
-          icon={<BarChart3 className="h-5 w-5" />}
-          title="Sem histórico suficiente"
-          description="Assim que existirem movimentos concluídos, a evolução real do saldo surgirá aqui."
-        />
-      ) : (
-        <div className="h-60 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="walkBalanceGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#008542" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#008542" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E5" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: "#707C76" }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: "#707C76" }}
-                axisLine={false}
-                tickLine={false}
-                width={64}
-                tickFormatter={(val: number) =>
-                  hideBalances
-                    ? "•••"
-                    : `${Math.round(val / 100).toLocaleString("pt-PT")}`
-                }
-              />
-              <Tooltip
-                formatter={(val: number) => [
-                  formatMinorMoney(Math.round(val), currency, {
-                    masked: hideBalances,
-                  }),
-                  "Saldo agregado",
-                ]}
-                contentStyle={{
-                  borderRadius: "12px",
-                  border: "1px solid #E2E8E5",
-                  fontSize: "12px",
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="balanceMinor"
-                stroke="#008542"
-                strokeWidth={2.5}
-                fill="url(#walkBalanceGrad)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Card>
+  if (!data.length) {
+    return (
+      <div className="flex h-60 items-center justify-center rounded-xl border border-dashed border-walk-border text-xs text-walk-ink-muted">
+        Sem histórico suficiente para gerar a curva de saldo.
+      </div>
+    );
+  }
+
+  const chartData = data.map((p) => ({
+    ...p,
+    value: p.balanceMinor / 100,
+  }));
+
+  return (
+    <div className="h-60 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={chartData}
+          margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+        >
+          <defs>
+            <linearGradient id="walkBalanceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={palette.primary} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={palette.primary} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            strokeDasharray="3 4"
+            stroke={palette.grid}
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={{ fontSize: 11, fill: palette.axis }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fontSize: 11, fill: palette.axis }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v) =>
+              hideBalances
+                ? "••"
+                : v >= 1000
+                  ? `${Math.round(v / 1000)}k`
+                  : `${Math.round(v)}`
+            }
+          />
+          <Tooltip
+            contentStyle={{
+              borderRadius: "14px",
+              border: `1px solid ${palette.tooltipBorder}`,
+              backgroundColor: palette.tooltipBg,
+              color: palette.tooltipText,
+              fontSize: "12px",
+              boxShadow: "var(--shadow-md)",
+            }}
+            labelStyle={{ color: palette.tooltipText, fontWeight: 700 }}
+            formatter={(value: number) => [
+              formatMinorMoney(Math.round(value * 100), currency, {
+                masked: hideBalances,
+              }),
+              "Saldo consolidado",
+            ]}
+          />
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={palette.primary}
+            strokeWidth={2.5}
+            fill="url(#walkBalanceGrad)"
+            activeDot={{ r: 5, fill: palette.primary, strokeWidth: 0 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -117,93 +335,87 @@ export function ExpensesDonutChart({
   currency: CurrencyCode;
   hideBalances: boolean;
 }) {
-  const totalMinor = data.reduce((sum, item) => sum + item.amountMinor, 0);
+  const palette = useChartPalette();
 
-  return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-4">
-        <h3 className="text-base font-bold text-walk-ink">Despesas por categoria</h3>
-        <p className="text-xs text-walk-ink-muted">
-          Total no período:{" "}
-          <span className="font-mono font-semibold text-walk-ink tabular-nums">
-            {formatMinorMoney(totalMinor, currency, { masked: hideBalances })}
-          </span>
+  if (!data.length) {
+    return (
+      <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-5 text-center">
+        <p className="text-xs font-semibold text-walk-ink">
+          Sem despesas categorizadas neste período
+        </p>
+        <p className="mt-1 text-[11px] text-walk-ink-muted">
+          As categorias aparecem automaticamente após pagamentos ou compras.
         </p>
       </div>
+    );
+  }
 
-      {data.length === 0 ? (
-        <EmptyState
-          icon={<PieIcon className="h-5 w-5" />}
-          title="Sem despesas no período"
-          description="Nenhuma saída categorizada foi registada neste intervalo."
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-          <div className="sm:col-span-5 h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={data}
-                  dataKey="amountMinor"
-                  nameKey="category"
-                  innerRadius={48}
-                  outerRadius={74}
-                  paddingAngle={2}
-                >
-                  {data.map((entry, idx) => (
-                    <Cell
-                      key={entry.category}
-                      fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: number) =>
-                    formatMinorMoney(Math.round(val), currency, {
-                      masked: hideBalances,
-                    })
-                  }
-                  contentStyle={{
-                    borderRadius: "12px",
-                    border: "1px solid #E2E8E5",
-                    fontSize: "12px",
-                  }}
+  return (
+    <div className="grid sm:grid-cols-2 gap-4 items-center">
+      <div className="h-52 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="amountMinor"
+              nameKey="category"
+              cx="50%"
+              cy="50%"
+              innerRadius={52}
+              outerRadius={78}
+              paddingAngle={3}
+              stroke="none"
+            >
+              {data.map((item, idx) => (
+                <Cell
+                  key={item.category}
+                  fill={palette.donut[idx % palette.donut.length]}
                 />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <ul className="sm:col-span-7 space-y-2.5 text-xs">
-            {data.slice(0, 6).map((item, idx) => (
-              <li
-                key={item.category}
-                className="flex items-center justify-between gap-2"
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length],
-                    }}
-                  />
-                  <span className="truncate font-medium text-walk-ink">
-                    {item.category}
-                  </span>
-                  <span className="text-walk-ink-muted tabular-nums">
-                    {item.percentage}%
-                  </span>
-                </span>
-                <span className="font-mono font-semibold tabular-nums text-walk-ink">
-                  {formatMinorMoney(item.amountMinor, currency, {
-                    masked: hideBalances,
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{
+                borderRadius: "14px",
+                border: `1px solid ${palette.tooltipBorder}`,
+                backgroundColor: palette.tooltipBg,
+                color: palette.tooltipText,
+                fontSize: "12px",
+                boxShadow: "var(--shadow-md)",
+              }}
+              formatter={(value: number) =>
+                formatMinorMoney(value, currency, { masked: hideBalances })
+              }
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="space-y-2.5 text-xs">
+        {data.slice(0, 6).map((item, idx) => (
+          <li
+            key={item.category}
+            className="flex items-center justify-between gap-2.5"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: palette.donut[idx % palette.donut.length],
+                }}
+                aria-hidden="true"
+              />
+              <span className="truncate font-medium text-walk-ink">
+                {item.category}
+              </span>
+            </span>
+            <span className="font-mono font-semibold text-walk-ink-secondary tabular-nums shrink-0">
+              {hideBalances
+                ? `${item.percentage}%`
+                : `${formatMinorMoney(item.amountMinor, currency)} · ${item.percentage}%`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -216,76 +428,95 @@ export function CashflowBarChart({
   currency: CurrencyCode;
   hideBalances: boolean;
 }) {
-  const hasAny = data.some((d) => d.inflowsMinor > 0 || d.outflowsMinor > 0);
+  const palette = useChartPalette();
+
+  if (!data.length) {
+    return (
+      <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-walk-border text-xs text-walk-ink-muted">
+        Sem dados de fluxo de caixa neste período.
+      </div>
+    );
+  }
+
+  const chartData = data.map((d) => ({
+    label: d.label.replace(".", ""),
+    Entradas: d.inflowsMinor / 100,
+    Saídas: d.outflowsMinor / 100,
+  }));
 
   return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-walk-ink">
-            Receitas vs Despesas
-          </h3>
-          <p className="text-xs text-walk-ink-muted">
-            Últimos 3 meses (exclui transferências internas e FX)
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-[11px] font-medium">
-          <span className="flex items-center gap-1.5 text-walk-ink-secondary">
-            <span className="h-2.5 w-2.5 rounded-sm bg-walk-green" /> Entradas
-          </span>
-          <span className="flex items-center gap-1.5 text-walk-ink-secondary">
-            <span className="h-2.5 w-2.5 rounded-sm bg-walk-forest" /> Saídas
-          </span>
-        </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-4 text-xs text-walk-ink-secondary">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: palette.primary }}
+          />
+          Entradas
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: palette.secondary }}
+          />
+          Saídas
+        </span>
       </div>
-
-      {!hasAny ? (
-        <EmptyState
-          icon={<BarChart3 className="h-5 w-5" />}
-          title="Sem fluxo mensal registado"
-          description="Efetua movimentos ou carrega fundos sintéticos para visualizar receitas e despesas."
-        />
-      ) : (
-        <div className="h-56 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E5" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: "#707C76" }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: "#707C76" }}
-                axisLine={false}
-                tickLine={false}
-                width={60}
-                tickFormatter={(val: number) =>
-                  hideBalances
-                    ? "•••"
-                    : `${Math.round(val / 100).toLocaleString("pt-PT")}`
-                }
-              />
-              <Tooltip
-                formatter={(val: number, name: string) => [
-                  formatMinorMoney(Math.round(val), currency, {
-                    masked: hideBalances,
-                  }),
-                  name === "inflowsMinor" ? "Entradas" : "Saídas",
-                ]}
-                contentStyle={{
-                  borderRadius: "12px",
-                  border: "1px solid #E2E8E5",
-                  fontSize: "12px",
-                }}
-              />
-              <Bar dataKey="inflowsMinor" fill="#008542" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="outflowsMinor" fill="#003328" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Card>
+      <div className="h-56 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 4"
+              stroke={palette.grid}
+              vertical={false}
+            />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 11, fill: palette.axis }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: palette.axis }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(v) => (hideBalances ? "••" : `${Math.round(v)}`)}
+            />
+            <Tooltip
+              contentStyle={{
+                borderRadius: "14px",
+                border: `1px solid ${palette.tooltipBorder}`,
+                backgroundColor: palette.tooltipBg,
+                color: palette.tooltipText,
+                fontSize: "12px",
+                boxShadow: "var(--shadow-md)",
+              }}
+              labelStyle={{ color: palette.tooltipText, fontWeight: 700 }}
+              formatter={(value: number, name: string) => [
+                formatMinorMoney(Math.round(value * 100), currency, {
+                  masked: hideBalances,
+                }),
+                name,
+              ]}
+            />
+            <Bar
+              dataKey="Entradas"
+              fill={palette.primary}
+              radius={[8, 8, 8, 8]}
+              maxBarSize={24}
+            />
+            <Bar
+              dataKey="Saídas"
+              fill={palette.secondary}
+              radius={[8, 8, 8, 8]}
+              maxBarSize={24}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }

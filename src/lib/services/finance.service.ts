@@ -147,9 +147,9 @@ export function getDashboardAnalytics(
     }
   }
 
-  // Monthly cashflow comparison (last 3 months)
+  // Monthly cashflow comparison (last 6 months from real completed ledger rows)
   const cashflowSeries: DashboardAnalytics["cashflowSeries"] = [];
-  for (let mOffset = 2; mOffset >= 0; mOffset--) {
+  for (let mOffset = 5; mOffset >= 0; mOffset--) {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - mOffset, 1));
     const yearMonth = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
     let inflows = 0;
