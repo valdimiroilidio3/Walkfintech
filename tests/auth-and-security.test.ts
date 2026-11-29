@@ -1,0 +1,197 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetDbConnectionForTests } from "@/lib/db";
+import {
+  authenticateUser,
+  createPasswordReset,
+  executePasswordReset,
+  getSessionByRawToken,
+  listUserSessions,
+  registerUser,
+  revokeAllOtherSessions,
+  revokeSessionByRawToken,
+  updateOnboardingProgress,
+  verifyEmailByToken,
+} from "@/lib/services/auth.service";
+import {
+  creditSyntheticDemoFunds,
+  getTransactionDetailWithLedger,
+  getUserAccounts,
+} from "@/lib/services/ledger.service";
+import { createPersistedFxQuote, executeFxQuote } from "@/lib/services/fx.service";
+import { createUserCard, updateUserCard } from "@/lib/services/card.service";
+import { checkRateLimit, resetRateLimitsForTests } from "@/lib/security/rate-limit";
+import { registerSchema, transferCreateSchema } from "@/lib/validation";
+
+describe("Authentication, Sessions, Multi-User Isolation, Validation & Rate Limiting", () => {
+  beforeEach(() => {
+    process.env.WALK_DB_PATH = ":memory:";
+    resetDbConnectionForTests();
+    resetRateLimitsForTests();
+  });
+
+  it("registers a new user, persists resumable onboarding, verifies email, and manages sessions", () => {
+    const reg = registerUser({
+      fullName: "Ana Ferreira",
+      email: "ana@walk.test",
+      password: "StrongPassword2026!",
+      country: "Portugal",
+      ipAddress: "10.0.0.1",
+      userAgent: "Chrome/130 Macintosh",
+    });
+
+    expect(reg.user.emailVerified).toBe(false);
+    expect(reg.user.onboardingCompleted).toBe(false);
+    expect(reg.user.onboardingStep).toBe(1);
+
+    // New user starts at exactly 0 across all 4 currencies
+    const accounts = getUserAccounts(reg.user.id);
+    expect(accounts).toHaveLength(4);
+    expect(accounts.every((a) => a.balanceMinor === 0)).toBe(true);
+
+    // Verify email token works once
+    const ver = verifyEmailByToken(reg.verificationTokenDev);
+    expect(ver.verified).toBe(true);
+    expect(() => verifyEmailByToken(reg.verificationTokenDev)).toThrow();
+
+    // Resume onboarding mid-way
+    const step3 = updateOnboardingProgress(reg.user.id, {
+      step: 3,
+      displayCurrency: "MZN",
+      country: "Moçambique",
+    });
+    expect(step3.onboardingStep).toBe(3);
+    expect(step3.onboardingCompleted).toBe(false);
+    expect(step3.displayCurrency).toBe("MZN");
+
+    // Second login creates a second active session
+    const secondLogin = authenticateUser({
+      email: "ana@walk.test",
+      password: "StrongPassword2026!",
+      rememberMe: true,
+      ipAddress: "10.0.0.2",
+      userAgent: "Safari iPhone",
+    });
+    expect(listUserSessions(reg.user.id)).toHaveLength(2);
+
+    // Revoke all other sessions from second device
+    const ctx2 = getSessionByRawToken(secondLogin.sessionToken)!;
+    const revoked = revokeAllOtherSessions(
+      reg.user.id,
+      ctx2.sessionId,
+      "10.0.0.2",
+      "Safari iPhone"
+    );
+    expect(revoked).toBe(1);
+    expect(getSessionByRawToken(reg.sessionToken)).toBeNull();
+    expect(getSessionByRawToken(secondLogin.sessionToken)).not.toBeNull();
+
+    // Password reset revokes all sessions and updates password
+    const resetReq = createPasswordReset("ana@walk.test", "10.0.0.2", "Safari");
+    expect(resetReq.devResetToken).toBeTruthy();
+    executePasswordReset(
+      resetReq.devResetToken!,
+      "NewUltraStrong2026!",
+      "10.0.0.2",
+      "Safari"
+    );
+    expect(getSessionByRawToken(secondLogin.sessionToken)).toBeNull();
+    expect(() =>
+      authenticateUser({
+        email: "ana@walk.test",
+        password: "StrongPassword2026!",
+        rememberMe: false,
+        ipAddress: "10.0.0.2",
+        userAgent: "Safari",
+      })
+    ).toThrow();
+
+    const relogin = authenticateUser({
+      email: "ana@walk.test",
+      password: "NewUltraStrong2026!",
+      rememberMe: false,
+      ipAddress: "10.0.0.2",
+      userAgent: "Safari",
+    });
+    revokeSessionByRawToken(relogin.sessionToken);
+    expect(getSessionByRawToken(relogin.sessionToken)).toBeNull();
+  });
+
+  it("enforces strict server-side multi-user data isolation", () => {
+    const userA = registerUser({
+      fullName: "Utilizador A",
+      email: "a@walk.test",
+      password: "PasswordA2026!",
+      country: "Portugal",
+      ipAddress: "127.0.0.1",
+      userAgent: "Test",
+    });
+    const userB = registerUser({
+      fullName: "Utilizador B",
+      email: "b@walk.test",
+      password: "PasswordB2026!",
+      country: "Portugal",
+      ipAddress: "127.0.0.1",
+      userAgent: "Test",
+    });
+
+    const txA = creditSyntheticDemoFunds({
+      userId: userA.user.id,
+      currency: "EUR",
+      amountMinor: 100000,
+    });
+    const accA = getUserAccounts(userA.user.id)[0];
+    const cardA = createUserCard({
+      userId: userA.user.id,
+      accountId: accA.id,
+      label: "Cartão A",
+      tier: "walk_dark",
+      kind: "virtual",
+      material: "carbon",
+      accent: "emerald",
+      monthlyLimitMinor: 100000,
+      dailyLimitMinor: 50000,
+    });
+    const quoteA = createPersistedFxQuote({
+      userId: userA.user.id,
+      fromCurrency: "EUR",
+      toCurrency: "USD",
+      sourceAmountMinor: 10000,
+    });
+
+    // User B cannot view User A's transaction
+    expect(getTransactionDetailWithLedger(userB.user.id, txA.id)).toBeNull();
+    // User B cannot modify User A's card
+    expect(() =>
+      updateUserCard(userB.user.id, cardA.id, { status: "frozen" })
+    ).toThrow();
+    // User B cannot execute User A's FX quote
+    expect(() =>
+      executeFxQuote({ userId: userB.user.id, quoteId: quoteA.id })
+    ).toThrow();
+  });
+
+  it("enforces sliding-window rate limiting and Zod input schemas", () => {
+    const now = 1_700_000_000_000;
+    expect(checkRateLimit("login:1.2.3.4", 2, 60_000, now).allowed).toBe(true);
+    expect(checkRateLimit("login:1.2.3.4", 2, 60_000, now + 1000).allowed).toBe(true);
+    const blocked = checkRateLimit("login:1.2.3.4", 2, 60_000, now + 2000);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+
+    // Zod schema checks
+    const badReg = registerSchema.safeParse({
+      fullName: "A",
+      email: "invalid",
+      password: "weak",
+      acceptTerms: false,
+    });
+    expect(badReg.success).toBe(false);
+
+    const badTransfer = transferCreateSchema.safeParse({
+      kind: "beneficiary",
+      fromAccountId: "acc_1",
+      amountMinor: -500,
+    });
+    expect(badTransfer.success).toBe(false);
+  });
+});

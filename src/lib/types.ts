@@ -1,0 +1,372 @@
+export const SUPPORTED_CURRENCIES = ["EUR", "USD", "GBP", "MZN"] as const;
+export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
+
+export interface CurrencyMeta {
+  code: CurrencyCode;
+  name: string;
+  symbol: string;
+  minorUnits: number; // 2 decimals => factor 100
+  locale: string;
+  regionLabel: string;
+  flagCode: "EU" | "US" | "GB" | "MZ";
+}
+
+export const CURRENCY_META: Record<CurrencyCode, CurrencyMeta> = {
+  EUR: {
+    code: "EUR",
+    name: "Euro",
+    symbol: "€",
+    minorUnits: 2,
+    locale: "pt-PT",
+    regionLabel: "Zona Euro",
+    flagCode: "EU",
+  },
+  USD: {
+    code: "USD",
+    name: "Dólar Americano",
+    symbol: "$",
+    minorUnits: 2,
+    locale: "pt-PT",
+    regionLabel: "Estados Unidos",
+    flagCode: "US",
+  },
+  GBP: {
+    code: "GBP",
+    name: "Libra Esterlina",
+    symbol: "£",
+    minorUnits: 2,
+    locale: "pt-PT",
+    regionLabel: "Reino Unido",
+    flagCode: "GB",
+  },
+  MZN: {
+    code: "MZN",
+    name: "Metical Moçambicano",
+    symbol: "MT",
+    minorUnits: 2,
+    locale: "pt-PT",
+    regionLabel: "Moçambique",
+    flagCode: "MZ",
+  },
+};
+
+export const EXPENSE_CATEGORIES = [
+  "Alimentação",
+  "Habitação",
+  "Transportes",
+  "Compras",
+  "Viagens",
+  "Subscrições",
+  "Saúde",
+  "Transferências",
+  "Câmbio",
+  "Rendimentos",
+  "Outros",
+] as const;
+
+export type TransactionCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export type TransactionDirection = "credit" | "debit";
+
+export type TransactionStatus =
+  | "completed"
+  | "pending"
+  | "failed"
+  | "reversed"
+  | "cancelled";
+
+export type TransactionType =
+  | "transfer_in"
+  | "transfer_out"
+  | "internal_transfer"
+  | "fx_conversion"
+  | "card_payment"
+  | "service_payment"
+  | "demo_topup"
+  | "refund";
+
+export type VerificationStatus = "unverified" | "pending" | "demo_only";
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  fullName: string;
+  phone: string | null;
+  country: string;
+  displayCurrency: CurrencyCode;
+  hideBalancesDefault: boolean;
+  onboardingStep: number;
+  onboardingCompleted: boolean;
+  verificationStatus: VerificationStatus;
+  dailyTransferLimitMinor: number; // in EUR minor units equivalent
+  travelModeCountry: string | null;
+  travelModeCurrency: CurrencyCode | null;
+  marketingConsent: boolean;
+  analyticsConsent: boolean;
+  termsAcceptedAt: string | null;
+  privacyAcceptedAt: string | null;
+  isDemoAccount: boolean;
+  createdAt: string;
+}
+
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  deviceLabel: string;
+  userAgent: string;
+  ipAddress: string;
+  createdAt: string;
+  lastActiveAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  isCurrent?: boolean;
+}
+
+export interface WebAuthnCredentialRecord {
+  id: string;
+  credentialId: string;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface AccountSummary {
+  id: string;
+  userId: string;
+  currency: CurrencyCode;
+  accountNumber: string; // clearly demo-prefixed synthetic IBAN/account ref
+  status: "active" | "frozen";
+  isPrimary: boolean;
+  balanceMinor: number; // ALWAYS derived from ledger_entries SUM
+  pendingDebitMinor: number;
+  availableMinor: number;
+  createdAt: string;
+}
+
+export interface LedgerEntryRecord {
+  id: string;
+  transactionId: string;
+  accountId: string | null;
+  systemAccountCode: string | null;
+  currency: CurrencyCode;
+  amountMinor: number; // positive = credit, negative = debit; sum per transactionId + currency = 0
+  createdAt: string;
+}
+
+export interface TransactionRecord {
+  id: string;
+  reference: string;
+  userId: string;
+  accountId: string;
+  currency: CurrencyCode;
+  direction: TransactionDirection;
+  type: TransactionType;
+  status: TransactionStatus;
+  amountMinor: number; // positive integer minor units
+  feeMinor: number;
+  category: TransactionCategory;
+  title: string;
+  counterpartyName: string;
+  description: string | null;
+  cardId: string | null;
+  fxQuoteId: string | null;
+  fxRateApplied: string | null;
+  isSimulated: boolean;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BeneficiaryRecord {
+  id: string;
+  userId: string;
+  name: string;
+  bankName: string;
+  accountIdentifier: string;
+  currency: CurrencyCode;
+  country: string;
+  email: string | null;
+  isFavorite: boolean;
+  createdAt: string;
+}
+
+export type CardTier = "walk_plus" | "walk_premium" | "walk_dark" | "walk_black";
+export type CardKind = "virtual" | "physical";
+export type CardStatus = "active" | "frozen" | "cancelled";
+export type CardMaterial = "polymer" | "brushed_metal" | "matte_titanium" | "carbon";
+export type CardAccent = "emerald" | "forest" | "silver" | "obsidian";
+export type CardOrderStatus =
+  | "requested_demo"
+  | "in_production_demo"
+  | "shipped_demo"
+  | "delivered_demo";
+
+export interface CardRecord {
+  id: string;
+  userId: string;
+  accountId: string;
+  label: string;
+  holderName: string;
+  tier: CardTier;
+  kind: CardKind;
+  status: CardStatus;
+  last4: string; // synthetic masked digits only; NEVER real PAN/CVV
+  expiryDisplay: string;
+  material: CardMaterial;
+  accent: CardAccent;
+  monthlyLimitMinor: number;
+  dailyLimitMinor: number;
+  spentThisMonthMinor: number;
+  onlinePaymentsEnabled: boolean;
+  internationalEnabled: boolean;
+  contactlessEnabled: boolean;
+  atmEnabled: boolean;
+  orderStatus: CardOrderStatus | null;
+  shippingCity: string | null;
+  createdAt: string;
+}
+
+export interface ExchangeRateRecord {
+  baseCurrency: CurrencyCode;
+  quoteCurrency: CurrencyCode;
+  marketRateScaled: number; // scaled by 1_000_000 (6 decimal precision)
+  walkSpreadBps: number; // basis points (e.g., 35 = 0.35%)
+  feeBps: number; // transparent commission in bps
+  minFeeMinor: number; // minimum fee in base currency minor units
+  providerName: string;
+  isSynthetic: boolean;
+  updatedAt: string;
+}
+
+export interface ExchangeQuoteRecord {
+  id: string;
+  userId: string;
+  fromCurrency: CurrencyCode;
+  toCurrency: CurrencyCode;
+  sourceAmountMinor: number;
+  marketRateScaled: number;
+  offeredRateScaled: number;
+  feeMinor: number;
+  netSourceAmountMinor: number;
+  estimatedReceiveMinor: number;
+  providerName: string;
+  isSynthetic: boolean;
+  status: "active" | "executed" | "expired";
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface BudgetRecord {
+  id: string;
+  userId: string;
+  category: TransactionCategory;
+  currency: CurrencyCode;
+  monthlyLimitMinor: number;
+  spentMinor: number; // derived from real transactions this month
+  transactionCount: number;
+}
+
+export interface ScheduledPaymentRecord {
+  id: string;
+  userId: string;
+  accountId: string;
+  merchantName: string;
+  serviceRef: string;
+  category: TransactionCategory;
+  currency: CurrencyCode;
+  amountMinor: number;
+  frequency: "once" | "monthly";
+  nextRunAt: string;
+  status: "scheduled" | "executed" | "cancelled";
+  createdAt: string;
+}
+
+export interface NotificationRecord {
+  id: string;
+  userId: string;
+  category: "transaction" | "security" | "budget" | "card" | "system";
+  title: string;
+  body: string;
+  readAt: string | null;
+  actionHref: string | null;
+  createdAt: string;
+}
+
+export interface SecurityEventRecord {
+  id: string;
+  userId: string;
+  eventType: string;
+  severity: "info" | "warning" | "critical";
+  summary: string;
+  ipAddress: string;
+  userAgent: string;
+  createdAt: string;
+}
+
+export interface AuditEventRecord {
+  id: string;
+  userId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  status: "success" | "failure" | "pending";
+  details: string;
+  createdAt: string;
+}
+
+export interface SupportTicketRecord {
+  id: string;
+  userId: string;
+  subject: string;
+  category: string;
+  transactionRef: string | null;
+  message: string;
+  status: "open" | "in_review" | "resolved";
+  createdAt: string;
+}
+
+export interface DashboardAnalytics {
+  displayCurrency: CurrencyCode;
+  totalBalanceDisplayMinor: number;
+  previousPeriodBalanceDisplayMinor: number | null;
+  periodDeltaPercent: number | null;
+  inflowsThisMonthDisplayMinor: number;
+  outflowsThisMonthDisplayMinor: number;
+  netCashflowDisplayMinor: number;
+  accounts: Array<
+    AccountSummary & {
+      equivalentDisplayMinor: number;
+    }
+  >;
+  balanceSeries: Array<{
+    date: string;
+    label: string;
+    balanceMinor: number;
+  }>;
+  cashflowSeries: Array<{
+    month: string;
+    label: string;
+    inflowsMinor: number;
+    outflowsMinor: number;
+  }>;
+  expensesByCategory: Array<{
+    category: TransactionCategory;
+    amountMinor: number;
+    percentage: number;
+    count: number;
+  }>;
+  currencyDistribution: Array<{
+    currency: CurrencyCode;
+    balanceMinor: number;
+    displayMinor: number;
+    percentage: number;
+  }>;
+  recentTransactions: TransactionRecord[];
+  rateMetadata: {
+    providerName: string;
+    isSynthetic: boolean;
+    updatedAt: string;
+  };
+  methodologyNote: string;
+}

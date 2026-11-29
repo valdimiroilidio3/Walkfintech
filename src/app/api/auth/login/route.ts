@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  getClientMeta,
+  guardCsrfAndRateLimit,
+  jsonError,
+  setSessionCookie,
+} from "@/lib/api-helpers";
+import { authenticateUser } from "@/lib/services/auth.service";
+import { loginSchema } from "@/lib/validation";
+
+export async function POST(request: NextRequest) {
+  const blocked = guardCsrfAndRateLimit(request, "auth_login", 15, 60_000);
+  if (blocked) return blocked;
+
+  try {
+    const body = await request.json();
+    const parsed = loginSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonError(
+        parsed.error.issues[0]?.message || "Credenciais inválidas.",
+        400
+      );
+    }
+
+    const { ipAddress, userAgent } = getClientMeta(request);
+    const result = authenticateUser({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      rememberMe: parsed.data.rememberMe,
+      ipAddress,
+      userAgent,
+    });
+
+    const response = NextResponse.json({ user: result.user });
+    setSessionCookie(response, result.sessionToken, result.expiresAt);
+    return response;
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Erro ao iniciar sessão.";
+    return jsonError(message, 401);
+  }
+}

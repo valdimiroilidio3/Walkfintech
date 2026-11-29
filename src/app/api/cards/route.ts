@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  guardCsrfAndRateLimit,
+  jsonError,
+  requireAuth,
+} from "@/lib/api-helpers";
+import { createUserCard, listUserCards } from "@/lib/services/card.service";
+import { cardCreateSchema } from "@/lib/validation";
+
+export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (!auth.ok) return auth.response;
+  const cards = listUserCards(auth.user.id);
+  return NextResponse.json({ cards });
+}
+
+export async function POST(request: NextRequest) {
+  const blocked = guardCsrfAndRateLimit(request, "card_create", 12, 60_000);
+  if (blocked) return blocked;
+
+  const auth = requireAuth(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await request.json();
+    const parsed = cardCreateSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonError(
+        parsed.error.issues[0]?.message || "Dados de cartão inválidos.",
+        400
+      );
+    }
+
+    const card = createUserCard({
+      userId: auth.user.id,
+      ...parsed.data,
+    });
+    return NextResponse.json({ card }, { status: 201 });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : "Erro ao criar cartão.",
+      400
+    );
+  }
+}

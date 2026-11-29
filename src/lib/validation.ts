@@ -1,0 +1,208 @@
+import { z } from "zod";
+import { EXPENSE_CATEGORIES, SUPPORTED_CURRENCIES } from "./types";
+
+export const currencySchema = z.enum(SUPPORTED_CURRENCIES);
+export const categorySchema = z.enum(EXPENSE_CATEGORIES);
+
+export const passwordSchema = z
+  .string()
+  .min(10, "A palavra-passe deve ter pelo menos 10 caracteres.")
+  .max(128, "A palavra-passe é demasiado longa.")
+  .regex(/[A-Z]/, "Inclui pelo menos uma letra maiúscula.")
+  .regex(/[a-z]/, "Inclui pelo menos uma letra minúscula.")
+  .regex(/[0-9]/, "Inclui pelo menos um dígito.");
+
+export const registerSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Introduz o teu nome completo.")
+    .max(100, "Nome demasiado longo."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Introduz um endereço de e-mail válido."),
+  password: passwordSchema,
+  country: z.string().trim().min(2).max(60).default("Portugal"),
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({
+      message: "É necessário aceitar os Termos e a Política de Privacidade.",
+    }),
+  }),
+});
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Introduz um e-mail válido."),
+  password: z.string().min(1, "Introduz a tua palavra-passe."),
+  rememberMe: z.boolean().optional().default(true),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Introduz um endereço de e-mail válido."),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(16, "Token de recuperação inválido."),
+  newPassword: passwordSchema,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Introduz a palavra-passe atual."),
+  newPassword: passwordSchema,
+});
+
+export const onboardingUpdateSchema = z.object({
+  step: z.number().int().min(1).max(6),
+  fullName: z.string().trim().min(2).max(100).optional(),
+  phone: z.string().trim().max(32).optional().nullable(),
+  country: z.string().trim().min(2).max(60).optional(),
+  displayCurrency: currencySchema.optional(),
+  dailyTransferLimitMinor: z
+    .number()
+    .int()
+    .min(10_000)
+    .max(10_000_000)
+    .optional(),
+  marketingConsent: z.boolean().optional(),
+  analyticsConsent: z.boolean().optional(),
+  complete: z.boolean().optional(),
+  seedDemoFunds: z.boolean().optional(),
+});
+
+export const fxQuoteRequestSchema = z.object({
+  fromCurrency: currencySchema,
+  toCurrency: currencySchema,
+  sourceAmountMinor: z
+    .number()
+    .int()
+    .positive("O montante deve ser superior a zero.")
+    .max(100_000_000, "Montante excede o limite de demonstração."),
+  simulateUnavailable: z.boolean().optional().default(false),
+});
+
+export const fxExecuteSchema = z.object({
+  quoteId: z.string().min(1, "Cotação em falta."),
+});
+
+export const transferCreateSchema = z.object({
+  kind: z.enum(["beneficiary", "own_account"]),
+  fromAccountId: z.string().min(1, "Seleciona a conta de origem."),
+  toAccountId: z.string().optional(),
+  beneficiaryId: z.string().optional(),
+  amountMinor: z
+    .number()
+    .int()
+    .positive("O montante deve ser superior a zero.")
+    .max(50_000_000, "Montante excede o limite de demonstração."),
+  description: z.string().trim().max(140).optional().default(""),
+  demoScenario: z
+    .enum(["success", "pending", "timeout_reconcile", "fail"])
+    .optional()
+    .default("success"),
+});
+
+export const beneficiarySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nome do beneficiário obrigatório.")
+    .max(100),
+  bankName: z.string().trim().min(2, "Instituição bancária obrigatória.").max(80),
+  accountIdentifier: z
+    .string()
+    .trim()
+    .min(8, "Identificador/IBAN demasiado curto.")
+    .max(40),
+  currency: currencySchema,
+  country: z.string().trim().min(2).max(60),
+  email: z
+    .string()
+    .trim()
+    .email("E-mail inválido.")
+    .optional()
+    .or(z.literal("")),
+  isFavorite: z.boolean().optional().default(false),
+});
+
+export const cardCreateSchema = z.object({
+  accountId: z.string().min(1),
+  label: z.string().trim().min(2, "Dá um nome ao cartão.").max(40),
+  tier: z.enum(["walk_plus", "walk_premium", "walk_dark", "walk_black"]),
+  kind: z.enum(["virtual", "physical"]),
+  material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]),
+  accent: z.enum(["emerald", "forest", "silver", "obsidian"]),
+  monthlyLimitMinor: z.number().int().min(5_000).max(5_000_000).default(200_000),
+  dailyLimitMinor: z.number().int().min(2_000).max(1_000_000).default(50_000),
+  shippingCity: z.string().trim().max(80).optional(),
+});
+
+export const cardUpdateSchema = z.object({
+  status: z.enum(["active", "frozen", "cancelled"]).optional(),
+  label: z.string().trim().min(2).max(40).optional(),
+  tier: z.enum(["walk_plus", "walk_premium", "walk_dark", "walk_black"]).optional(),
+  material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]).optional(),
+  accent: z.enum(["emerald", "forest", "silver", "obsidian"]).optional(),
+  monthlyLimitMinor: z.number().int().min(5_000).max(5_000_000).optional(),
+  dailyLimitMinor: z.number().int().min(2_000).max(1_000_000).optional(),
+  onlinePaymentsEnabled: z.boolean().optional(),
+  internationalEnabled: z.boolean().optional(),
+  contactlessEnabled: z.boolean().optional(),
+  atmEnabled: z.boolean().optional(),
+});
+
+export const servicePaymentSchema = z.object({
+  accountId: z.string().min(1),
+  merchantName: z.string().trim().min(2, "Entidade obrigatória.").max(80),
+  serviceRef: z.string().trim().min(3, "Referência obrigatória.").max(40),
+  category: categorySchema,
+  amountMinor: z.number().int().positive().max(20_000_000),
+  scheduleMode: z.enum(["now", "scheduled"]).default("now"),
+  frequency: z.enum(["once", "monthly"]).default("once"),
+  nextRunAt: z.string().optional(),
+});
+
+export const budgetUpsertSchema = z.object({
+  category: categorySchema,
+  currency: currencySchema,
+  monthlyLimitMinor: z.number().int().min(1_000).max(100_000_000),
+});
+
+export const profileUpdateSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+  phone: z.string().trim().max(32).optional().nullable(),
+  country: z.string().trim().min(2).max(60).optional(),
+  displayCurrency: currencySchema.optional(),
+  hideBalancesDefault: z.boolean().optional(),
+  dailyTransferLimitMinor: z.number().int().min(10_000).max(10_000_000).optional(),
+  travelModeCountry: z.string().trim().max(60).optional().nullable(),
+  travelModeCurrency: currencySchema.optional().nullable(),
+  marketingConsent: z.boolean().optional(),
+  analyticsConsent: z.boolean().optional(),
+});
+
+export const contactFormSchema = z.object({
+  name: z.string().trim().min(2, "Nome obrigatório.").max(100),
+  email: z.string().trim().email("E-mail inválido."),
+  topic: z.string().trim().min(2).max(80),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Escreve uma mensagem com pelo menos 10 caracteres.")
+    .max(2000),
+});
+
+export const supportTicketSchema = z.object({
+  subject: z.string().trim().min(4, "Assunto obrigatório.").max(120),
+  category: z.string().trim().min(2).max(60),
+  transactionRef: z.string().trim().max(40).optional().nullable(),
+  message: z.string().trim().min(10, "Descreve o pedido com mais detalhe.").max(2000),
+});
