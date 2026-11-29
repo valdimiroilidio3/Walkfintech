@@ -30,7 +30,14 @@ import {
 } from "@/lib/types";
 
 export default function MovimentosPage() {
-  const { hideBalances } = useAppContext();
+  const {
+    hideBalances,
+    dataVersion,
+    setIsSyncing,
+    markSynced,
+    markSessionExpired,
+    notifyFinancialMutation,
+  } = useAppContext();
 
   const [items, setItems] = useState<TransactionRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -80,14 +87,14 @@ export default function MovimentosPage() {
   const loadTransactions = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setIsSyncing(true);
     try {
       const res = await fetch(`/api/transactions?${buildQueryString()}`, {
         credentials: "include",
         cache: "no-store",
       });
       if (res.status === 401) {
-        setIframeFallbackToken(null);
-        window.location.replace("/entrar?expired=1");
+        markSessionExpired();
         return;
       }
       const data = await res.json();
@@ -95,12 +102,14 @@ export default function MovimentosPage() {
       setItems(data.items || []);
       setTotal(data.total || 0);
       setTotalPages(data.totalPages || 1);
+      markSynced();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao obter movimentos.");
+      setIsSyncing(false);
     } finally {
       setLoading(false);
     }
-  }, [buildQueryString]);
+  }, [buildQueryString, markSessionExpired, markSynced, setIsSyncing]);
 
   async function handleExport(format: "csv" | "json") {
     setExportingFormat(format);
@@ -140,7 +149,7 @@ export default function MovimentosPage() {
       void loadTransactions();
     }, 150);
     return () => clearTimeout(timer);
-  }, [loadTransactions]);
+  }, [loadTransactions, dataVersion]);
 
   // Group chronologically by relative day/month label
   const grouped = items.reduce<Record<string, TransactionRecord[]>>((acc, tx) => {
@@ -224,7 +233,7 @@ export default function MovimentosPage() {
               }}
               placeholder="Pesquisar por comerciante, contraparte ou referência..."
               aria-label="Pesquisar movimentos"
-              className="h-10 w-full rounded-xl border border-walk-border-strong bg-white pl-10 pr-3.5 text-sm text-walk-ink focus:border-walk-green"
+              className="h-10 w-full rounded-xl border border-walk-border-strong bg-walk-surface-elevated pl-10 pr-3.5 text-sm text-walk-ink focus:border-walk-green"
             />
           </div>
         </div>
@@ -237,7 +246,7 @@ export default function MovimentosPage() {
               setCurrency(e.target.value as "" | CurrencyCode);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-white px-3 text-walk-ink"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todas as moedas</option>
             {SUPPORTED_CURRENCIES.map((c) => (
@@ -254,7 +263,7 @@ export default function MovimentosPage() {
               setCategory(e.target.value as "" | TransactionCategory);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-white px-3 text-walk-ink"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todas as categorias</option>
             {EXPENSE_CATEGORIES.map((c) => (
@@ -271,7 +280,7 @@ export default function MovimentosPage() {
               setStatus(e.target.value as "" | TransactionStatus);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-white px-3 text-walk-ink"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todos os estados</option>
             <option value="completed">Concluído</option>
@@ -288,7 +297,7 @@ export default function MovimentosPage() {
               setDateFrom(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-white px-2.5 text-walk-ink"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
           />
 
           <input
@@ -299,7 +308,7 @@ export default function MovimentosPage() {
               setDateTo(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-white px-2.5 text-walk-ink"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
           />
         </div>
       </Card>
@@ -399,7 +408,10 @@ export default function MovimentosPage() {
       <TransactionDetailModal
         transactionId={selectedTxId}
         onClose={() => setSelectedTxId(null)}
-        onUpdated={() => void loadTransactions()}
+        onUpdated={() => {
+          notifyFinancialMutation();
+          void loadTransactions();
+        }}
       />
     </div>
   );

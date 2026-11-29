@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -8,13 +8,16 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  Bell,
+  CreditCard,
   Eye,
   EyeOff,
   Info,
-  Plus,
+  ListOrdered,
   Receipt,
   RefreshCw,
   Send,
+  Settings,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -38,74 +41,132 @@ import {
   StatusBadge,
 } from "@/components/ui/primitives";
 import { formatMinorMoney } from "@/lib/money";
+import { formatRelativeGroupPt } from "@/lib/utils";
+import { fetchJsonWithTimeout } from "@/lib/wallet-helpers";
 import {
   CURRENCY_META,
   SUPPORTED_CURRENCIES,
   type CardRecord,
   type CurrencyCode,
   type DashboardAnalytics,
+  type TransactionRecord,
 } from "@/lib/types";
 
 export default function DashboardPage() {
-  const { user, hideBalances, toggleHideBalances } = useAppContext();
+  const {
+    user,
+    hideBalances,
+    toggleHideBalances,
+    unreadNotifications,
+    dataVersion,
+    lastSyncedAt,
+    setIsSyncing,
+    markSynced,
+    markSessionExpired,
+    notifyFinancialMutation,
+  } = useAppContext();
+
   const [displayCurrency, setDisplayCurrency] = useState<CurrencyCode>(
     user.displayCurrency
   );
+  const prevUserCurrencyRef = useRef<CurrencyCode>(user.displayCurrency);
+
+  // Keep Dashboard currency synchronized whenever user changes preferred currency in /app/perfil or /app/contas
+  useEffect(() => {
+    if (user.displayCurrency !== prevUserCurrencyRef.current) {
+      prevUserCurrencyRef.current = user.displayCurrency;
+      setDisplayCurrency(user.displayCurrency);
+    }
+  }, [user.displayCurrency]);
+
   const [days, setDays] = useState<number>(30);
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [cards, setCards] = useState<CardRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [cardsLoading, setCardsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cardsError, setCardsError] = useState<string | null>(null);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [receiveOpen, setReceiveOpen] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch(
-        `/api/dashboard?currency=${displayCurrency}&days=${days}`,
-        { cache: "no-store" }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Falha ao carregar dashboard.");
+    setIsSyncing(true);
+
+    const res = await fetchJsonWithTimeout<{ analytics: DashboardAnalytics }>(
+      `/api/dashboard?currency=${encodeURIComponent(displayCurrency)}&days=${days}`
+    );
+
+    if (!res.ok) {
+      if (res.sessionExpired) {
+        markSessionExpired();
+      } else {
+        setError(res.error);
       }
-      setAnalytics(data.analytics);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao carregar dados financeiros."
-      );
-    } finally {
       setLoading(false);
+      setIsSyncing(false);
+      return;
     }
-  }, [displayCurrency, days]);
+
+    setAnalytics(res.data.analytics);
+    setLoading(false);
+    markSynced();
+  }, [displayCurrency, days, markSessionExpired, markSynced, setIsSyncing]);
 
   const loadCards = useCallback(async () => {
     setCardsLoading(true);
-    try {
-      const res = await fetch("/api/cards", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setCards(Array.isArray(data.cards) ? data.cards : []);
+    setCardsError(null);
+
+    const res = await fetchJsonWithTimeout<{ cards?: CardRecord[] }>(
+      "/api/cards"
+    );
+
+    if (!res.ok) {
+      if (res.sessionExpired) {
+        markSessionExpired();
+      } else {
+        setCardsError(res.error);
       }
-    } catch {
-      // Keep cards empty on transient failure without blocking main dashboard
-    } finally {
       setCardsLoading(false);
+      return;
     }
-  }, []);
+
+    setCards(Array.isArray(res.data.cards) ? res.data.cards : []);
+    setCardsLoading(false);
+  }, [markSessionExpired]);
 
   useEffect(() => {
     void loadDashboard();
-  }, [loadDashboard]);
+  }, [loadDashboard, dataVersion]);
 
   useEffect(() => {
     void loadCards();
-  }, [loadCards]);
+  }, [loadCards, dataVersion]);
 
   const firstName = user.fullName.trim().split(" ")[0] || "Utilizador";
+
+  const syncedTimeLabel = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    try {
+      return new Intl.DateTimeFormat("pt-PT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(lastSyncedAt));
+    } catch {
+      return null;
+    }
+  }, [lastSyncedAt]);
+
+  const groupedRecent = useMemo(() => {
+    const txs = analytics?.recentTransactions ?? [];
+    return txs.reduce<Record<string, TransactionRecord[]>>((acc, tx) => {
+      const label = formatRelativeGroupPt(tx.createdAt);
+      acc[label] = acc[label] || [];
+      acc[label].push(tx);
+      return acc;
+    }, {});
+  }, [analytics]);
 
   const quickActions = [
     {
@@ -122,10 +183,16 @@ export default function DashboardPage() {
       onClick: () => setReceiveOpen(true),
     },
     {
-      key: "topup",
-      label: "Adicionar",
-      icon: Plus,
-      href: "/app/contas",
+      key: "cards",
+      label: "Cartões",
+      icon: CreditCard,
+      href: "/app/cartoes",
+    },
+    {
+      key: "activity",
+      label: "Atividade",
+      icon: ListOrdered,
+      href: "/app/movimentos",
     },
     {
       key: "fx",
@@ -146,15 +213,25 @@ export default function DashboardPage() {
       {/* Contextual Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1 min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
-            Visão geral
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
+              Visão geral
+            </p>
+            {syncedTimeLabel && (
+              <span className="text-[11px] text-walk-ink-muted">
+                · Atualizado às {syncedTimeLabel}
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
             Olá, {firstName}
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Saldos, cartões e movimentos consolidados em{" "}
-            <span className="font-semibold text-walk-ink">{displayCurrency}</span>.
+            Saldos do ledger, carteira digital e movimentos consolidados em{" "}
+            <span className="font-semibold text-walk-ink">
+              {displayCurrency}
+            </span>
+            .
           </p>
         </div>
 
@@ -196,6 +273,31 @@ export default function DashboardPage() {
             ))}
           </select>
 
+          <Link
+            href="/app/notificacoes"
+            aria-label={
+              unreadNotifications > 0
+                ? `Notificações (${unreadNotifications} por ler)`
+                : "Notificações"
+            }
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
+          >
+            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+            {unreadNotifications > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-green px-1 text-[9px] font-bold text-white tabular-nums">
+                {unreadNotifications > 9 ? "9+" : unreadNotifications}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            href="/app/perfil"
+            aria-label="Perfil e preferências"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
+          >
+            <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+
           <Button
             variant="outline"
             size="sm"
@@ -219,20 +321,20 @@ export default function DashboardPage() {
           title="Não foi possível carregar os saldos"
           description={error}
           action={
-            <Button size="sm" variant="outline" onClick={loadDashboard}>
+            <Button size="sm" variant="outline" onClick={() => void loadDashboard()}>
               Tentar novamente
             </Button>
           }
         />
       )}
 
-      {/* Hero Consolidated Balance Card + Quick Actions */}
+      {/* Hero Consolidated Balance Card + Circular Quick Actions (Inspired by N26/Apple Clarity in WALK Identity) */}
       <section
         aria-label="Saldo principal e ações rápidas"
         className="walk-balance-hero relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 text-white shadow-walk-md"
       >
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          {/* Left: Balance & Period Variation */}
+          {/* Left: Balance & Valid Historical Evolution */}
           <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/65">
@@ -330,23 +432,35 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Right: Quick Action Tiles (every button wired to a real flow) */}
-          <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-2">
+          {/* Right: Circular Tactile Quick Actions (Inspired by Reference 1 & 3) */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 lg:flex lg:flex-wrap items-center gap-2.5 sm:gap-3">
             {quickActions.map((action) => {
               const Icon = action.icon;
-              const tileClass = action.primary
-                ? "bg-walk-green text-white hover:bg-walk-green-hover border-transparent shadow-walk-xs"
-                : "bg-white/10 text-white hover:bg-white/18 border-white/10";
+              const circleClass = action.primary
+                ? "bg-walk-green text-white group-hover:bg-walk-green-hover shadow-[0_6px_18px_rgba(0,133,66,0.38)]"
+                : "bg-white/12 text-white border border-white/12 group-hover:bg-white/20";
+
+              const content = (
+                <>
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-full transition-all duration-150 group-active:scale-95 ${circleClass}`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-white/90 truncate">
+                    {action.label}
+                  </span>
+                </>
+              );
 
               if (action.href) {
                 return (
                   <Link
                     key={action.key}
                     href={action.href}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border px-2 sm:px-4 py-2.5 sm:h-11 text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${tileClass}`}
+                    className="group flex flex-col items-center justify-center gap-1.5 min-h-[64px] rounded-2xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{action.label}</span>
+                    {content}
                   </Link>
                 );
               }
@@ -356,10 +470,9 @@ export default function DashboardPage() {
                   key={action.key}
                   type="button"
                   onClick={action.onClick}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border px-2 sm:px-4 py-2.5 sm:h-11 text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${tileClass}`}
+                  className="group flex flex-col items-center justify-center gap-1.5 min-h-[64px] rounded-2xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{action.label}</span>
+                  {content}
                 </button>
               );
             })}
@@ -367,15 +480,16 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Main Grid: WALK Cards + Multi-Currency Accounts */}
+      {/* Main Grid: WALK Digital Wallet + Multi-Currency Accounts */}
       <section className="grid lg:grid-cols-12 gap-5 items-start">
-        {/* Financial Cards Preview (Real cards from /api/cards) */}
         <div className="lg:col-span-5">
           <DashboardCardsStrip
             cards={cards}
             accounts={analytics?.accounts ?? []}
             fallbackCurrency={displayCurrency}
             loading={cardsLoading}
+            error={cardsError}
+            onRetry={() => void loadCards()}
             hideBalances={hideBalances}
           />
         </div>
@@ -421,7 +535,7 @@ export default function DashboardPage() {
               {analytics.accounts.map((acc) => (
                 <Link
                   key={acc.id}
-                  href="/app/contas"
+                  href={`/app/contas?currency=${acc.currency}`}
                   className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-2xl"
                 >
                   <Card hover padding="sm" className="h-full space-y-3">
@@ -476,7 +590,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Recent Transactions (Reference 1 & 3 Clean List) */}
+      {/* Chronologically Grouped Recent Transactions (Inspired by Reference 3) */}
       <section aria-label="Movimentos recentes">
         <Card padding="none" className="overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-walk-border">
@@ -485,7 +599,8 @@ export default function DashboardPage() {
                 Movimentos recentes
               </h2>
               <p className="text-xs text-walk-ink-muted">
-                Clica num movimento para inspecionar o comprovativo e ledger
+                Agrupados por data · Clica para inspecionar o comprovativo e
+                ledger
               </p>
             </div>
             <Link
@@ -518,14 +633,25 @@ export default function DashboardPage() {
               />
             </div>
           ) : (
-            <div className="divide-y divide-walk-border">
-              {analytics.recentTransactions.map((tx) => (
-                <TransactionListItem
-                  key={tx.id}
-                  tx={tx}
-                  hideBalances={hideBalances}
-                  onSelect={(id) => setSelectedTxId(id)}
-                />
+            <div>
+              {Object.entries(groupedRecent).map(([groupLabel, groupTxs]) => (
+                <div key={groupLabel}>
+                  <div className="bg-walk-surface-alt/80 px-4 sm:px-5 py-2 border-y border-walk-border first:border-t-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-walk-ink-muted">
+                      {groupLabel}
+                    </p>
+                  </div>
+                  <div className="divide-y divide-walk-border">
+                    {groupTxs.map((tx) => (
+                      <TransactionListItem
+                        key={tx.id}
+                        tx={tx}
+                        hideBalances={hideBalances}
+                        onSelect={(id) => setSelectedTxId(id)}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -606,6 +732,7 @@ export default function DashboardPage() {
         transactionId={selectedTxId}
         onClose={() => setSelectedTxId(null)}
         onUpdated={() => {
+          notifyFinancialMutation();
           void loadDashboard();
           void loadCards();
         }}

@@ -232,9 +232,9 @@ export function TransactionListItem({
       <div className="shrink-0 text-right space-y-1">
         <p
           className={cn(
-            "font-mono text-sm font-bold tabular-nums",
+            "font-mono text-sm font-bold tabular-nums inline-flex items-center justify-end",
             tx.direction === "credit"
-              ? "text-walk-green-text"
+              ? "rounded-lg bg-walk-green-soft px-2 py-0.5 text-walk-green-text"
               : "text-walk-ink"
           )}
         >
@@ -244,9 +244,11 @@ export function TransactionListItem({
           })}
         </p>
         {statusMeta && (
-          <StatusBadge tone={statusMeta.tone} className="text-[10px]">
-            {statusMeta.label}
-          </StatusBadge>
+          <div className="flex justify-end">
+            <StatusBadge tone={statusMeta.tone} className="text-[10px]">
+              {statusMeta.label}
+            </StatusBadge>
+          </div>
         )}
       </div>
     </button>

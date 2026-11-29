@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Bell,
   CreditCard,
@@ -18,6 +20,7 @@ import {
   PieChart,
   Plane,
   Receipt,
+  RefreshCw,
   Send,
   Shield,
   Sun,
@@ -25,6 +28,7 @@ import {
   User,
   Users,
   Wallet,
+  WifiOff,
   X,
 } from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
@@ -86,8 +90,15 @@ export const MOBILE_BOTTOM_NAV: NavItem[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, hideBalances, toggleHideBalances, unreadNotifications } =
-    useAppContext();
+  const {
+    user,
+    hideBalances,
+    toggleHideBalances,
+    unreadNotifications,
+    isSyncing,
+    isOffline,
+    sessionExpired,
+  } = useAppContext();
   const { resolvedTheme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -262,9 +273,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/app" className="lg:hidden" aria-label="WALK Início">
               <WalkLogo variant="auto" size="sm" />
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-walk-border bg-walk-surface-alt px-3 py-1 text-[11px] font-semibold text-walk-ink-secondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-walk-green" />
-              Modo Demo · Dados isolados
+            <span
+              className={cn(
+                "hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors",
+                isOffline
+                  ? "border-amber-500/30 bg-walk-warning-bg text-walk-warning"
+                  : isSyncing
+                    ? "border-walk-green/30 bg-walk-green-soft text-walk-green-text"
+                    : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary"
+              )}
+              aria-live="polite"
+            >
+              {isOffline ? (
+                <>
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
+                  Sem ligação à rede
+                </>
+              ) : isSyncing ? (
+                <>
+                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  A atualizar dados…
+                </>
+              ) : (
+                <>
+                  <span className="h-1.5 w-1.5 rounded-full bg-walk-green" />
+                  Modo Demo · Ledger sincronizado
+                </>
+              )}
             </span>
           </div>
 
@@ -353,6 +388,40 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        {/* Session Expired Recovery Banner */}
+        {sessionExpired && (
+          <div
+            role="alert"
+            className="bg-walk-danger-bg border-b border-walk-danger/25 px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-walk-danger"
+          >
+            <p className="font-semibold flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              A tua sessão expirou por segurança. Inicia sessão novamente para
+              continuar a movimentar fundos ou guardar alterações.
+            </p>
+            <Link
+              href="/entrar?expired=1"
+              className="rounded-lg bg-walk-danger px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 transition-opacity"
+            >
+              Iniciar sessão novamente
+            </Link>
+          </div>
+        )}
+
+        {/* Offline Connectivity Banner */}
+        {isOffline && !sessionExpired && (
+          <div
+            role="status"
+            className="bg-walk-warning-bg border-b border-amber-500/25 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-walk-warning"
+          >
+            <p className="font-medium flex items-center gap-2">
+              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Estás sem ligação à internet. Os dados serão atualizados
+              automaticamente assim que a ligação regressar.
+            </p>
+          </div>
+        )}
+
         {/* Incomplete Onboarding Resume Banner */}
         {!user.onboardingCompleted && (
           <div className="bg-walk-warning-bg border-b border-amber-500/25 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-walk-ink">
@@ -406,7 +475,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               : "px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7"
           )}
         >
-          {children}
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0.72, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+          >
+            {children}
+          </motion.div>
         </main>
       </div>
 

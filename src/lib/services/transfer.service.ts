@@ -633,3 +633,107 @@ export function cancelScheduledPayment(userId: string, id: string): boolean {
     .run(id, userId);
   return Number(res.changes) > 0;
 }
+
+/**
+ * Read-only idempotency status inquiry for transfers.
+ * Allows clients recovering from uncertain network/timeout outcomes to check
+ * whether a previously submitted Idempotency-Key was recorded, without
+ * mutating balances or triggering a duplicate debit.
+ */
+export function lookupTransferByIdempotencyKey(
+  userId: string,
+  idempotencyKey: string
+): TransferResult | null {
+  const key = idempotencyKey.trim();
+  if (!key || key.length > 128) return null;
+
+  const db = getDb();
+  const cached = db
+    .prepare(
+      "SELECT response_json FROM idempotency_keys WHERE user_id = ? AND scope = 'transfer_create' AND idempotency_key = ?"
+    )
+    .get(userId, key);
+
+  if (!cached) return null;
+
+  const parsed = JSON.parse(String(cached.response_json)) as TransferResult;
+
+  // Cross-check live transaction status in case a pending transfer was reconciled/cancelled
+  const txRow = db
+    .prepare("SELECT status FROM transactions WHERE id = ? AND user_id = ?")
+    .get(parsed.transactionId, userId);
+
+  const liveStatus = txRow
+    ? (String(txRow.status) as TransactionStatus)
+    : parsed.status;
+
+  return {
+    ...parsed,
+    status: liveStatus,
+    uncertainTimeout:
+      liveStatus === "pending" ? parsed.uncertainTimeout : false,
+    replayedFromIdempotency: true,
+  };
+}
+
+/**
+ * Read-only idempotency status inquiry for service payments (strictly scoped to userId).
+ */
+export function lookupServicePaymentByIdempotencyKey(
+  userId: string,
+  idempotencyKey: string
+): {
+  mode: "now" | "scheduled";
+  id: string;
+  reference: string;
+  status: string;
+  replayedFromIdempotency: true;
+} | null {
+  const key = idempotencyKey.trim();
+  if (!key || key.length > 128) return null;
+
+  const db = getDb();
+  const cached = db
+    .prepare(
+      "SELECT response_json FROM idempotency_keys WHERE user_id = ? AND scope = 'service_payment' AND idempotency_key = ?"
+    )
+    .get(userId, key);
+
+  if (!cached) return null;
+
+  const parsed = JSON.parse(String(cached.response_json)) as {
+    mode: "now" | "scheduled";
+    id: string;
+    reference: string;
+    status: string;
+  };
+
+  if (parsed.mode === "now") {
+    const txRow = db
+      .prepare("SELECT status FROM transactions WHERE id = ? AND user_id = ?")
+      .get(parsed.id, userId);
+    if (txRow) {
+      return {
+        ...parsed,
+        status: String(txRow.status),
+        replayedFromIdempotency: true,
+      };
+    }
+  } else {
+    const spRow = db
+      .prepare(
+        "SELECT status FROM scheduled_payments WHERE id = ? AND user_id = ?"
+      )
+      .get(parsed.id, userId);
+    if (spRow) {
+      return {
+        ...parsed,
+        status: String(spRow.status),
+        replayedFromIdempotency: true,
+      };
+    }
+  }
+
+  return { ...parsed, replayedFromIdempotency: true };
+}
+

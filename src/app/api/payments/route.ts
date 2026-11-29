@@ -7,12 +7,24 @@ import {
 import {
   createServicePayment,
   listScheduledPayments,
+  lookupServicePaymentByIdempotencyKey,
 } from "@/lib/services/transfer.service";
 import { servicePaymentSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const auth = requireAuth(request);
   if (!auth.ok) return auth.response;
+
+  const { searchParams } = new URL(request.url);
+  const idempotencyKey = searchParams.get("idempotencyKey")?.trim();
+  if (idempotencyKey) {
+    const result = lookupServicePaymentByIdempotencyKey(
+      auth.user.id,
+      idempotencyKey
+    );
+    return NextResponse.json({ found: Boolean(result), result });
+  }
+
   const scheduled = listScheduledPayments(auth.user.id);
   return NextResponse.json({ scheduled });
 }

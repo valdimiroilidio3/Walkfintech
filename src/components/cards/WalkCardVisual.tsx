@@ -2,7 +2,13 @@
 
 import { useState, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
-import type { CardAccent, CardMaterial, CardStatus, CardTier } from "@/lib/types";
+import type {
+  CardAccent,
+  CardMaterial,
+  CardStatus,
+  CardTier,
+  CurrencyCode,
+} from "@/lib/types";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 
 export interface WalkCardVisualProps {
@@ -14,6 +20,8 @@ export interface WalkCardVisualProps {
   expiryDisplay: string;
   label?: string;
   status?: CardStatus;
+  isExpired?: boolean;
+  currency?: CurrencyCode;
   kind?: "virtual" | "physical";
   interactive?: boolean;
   flipped?: boolean;
@@ -62,27 +70,39 @@ export function WalkCardVisual({
   expiryDisplay,
   label,
   status = "active",
+  isExpired = false,
+  currency,
   kind = "physical",
   interactive = true,
   flipped = false,
   compact = false,
   className,
 }: WalkCardVisualProps) {
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 25 });
   const isLightSurface = tier === "walk_plus";
   const accentColor = ACCENT_HEX[accent];
 
   function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
     if (!interactive) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -py * 12, ry: px * 14 });
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const px = nx - 0.5;
+    const py = ny - 0.5;
+    setTilt({
+      rx: -py * 10,
+      ry: px * 12,
+      gx: Math.round(nx * 100),
+      gy: Math.round(ny * 100),
+    });
   }
 
   function handleMouseLeave() {
-    setTilt({ rx: 0, ry: 0 });
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 25 });
   }
+
+  const isMutedCard =
+    status === "frozen" || status === "cancelled" || isExpired;
 
   return (
     <div
@@ -97,7 +117,7 @@ export function WalkCardVisual({
       <div
         className={cn(
           "relative aspect-[1.586/1] w-full rounded-[1.15rem] shadow-walk-card transition-transform duration-300 ease-out [transform-style:preserve-3d]",
-          status === "frozen" && "saturate-50 opacity-85"
+          isMutedCard && "saturate-50 opacity-85"
         )}
         style={{
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry + (flipped ? 180 : 0)}deg)`,
@@ -110,6 +130,20 @@ export function WalkCardVisual({
             SURFACE_STYLES[tier]
           )}
         >
+          {/* Subtle Apple-inspired specular sheen that follows pointer gently */}
+          {interactive && (
+            <div
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+              style={{
+                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, ${
+                  isLightSurface
+                    ? "rgba(255,255,255,0.65)"
+                    : "rgba(255,255,255,0.13)"
+                } 0%, transparent 56%)`,
+              }}
+              aria-hidden="true"
+            />
+          )}
           {/* Topographic luxury wave pattern inspired by WALK card identity */}
           <svg
             viewBox="0 0 400 250"
@@ -150,19 +184,25 @@ export function WalkCardVisual({
                   isLightSurface ? "text-[#003328]/70" : "text-white/60"
                 )}
               >
-                {TIER_LABELS[tier]} · {kind === "virtual" ? "VIRTUAL" : "METAL"}
+                {TIER_LABELS[tier]} · {kind === "virtual" ? "VIRTUAL" : "FÍSICO"}
+                {currency ? ` · ${currency}` : ""}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              {status === "frozen" && (
-                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200 border border-amber-400/30">
-                  Bloqueado
-                </span>
-              )}
               {status === "cancelled" && (
                 <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-200 border border-red-400/30">
                   Cancelado
+                </span>
+              )}
+              {status !== "cancelled" && isExpired && (
+                <span className="rounded-full bg-zinc-500/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-100 border border-white/25">
+                  Expirado
+                </span>
+              )}
+              {status === "frozen" && !isExpired && (
+                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200 border border-amber-400/30">
+                  Bloqueado
                 </span>
               )}
               {/* Contactless symbol */}

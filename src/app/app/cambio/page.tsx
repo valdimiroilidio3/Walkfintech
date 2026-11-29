@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -31,7 +31,9 @@ import {
 function CambioInner() {
   const searchParams = useSearchParams();
   const initialFrom = (searchParams.get("from") as CurrencyCode) || "EUR";
-  const { hideBalances } = useAppContext();
+  const { hideBalances, markSessionExpired, notifyFinancialMutation } =
+    useAppContext();
+  const executingRef = useRef(false);
 
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [rates, setRates] = useState<ExchangeRateRecord[]>([]);
@@ -142,18 +144,24 @@ function CambioInner() {
   }, [quote]);
 
   async function handleExecute() {
-    if (!quote) return;
+    if (!quote || executingRef.current || executing) return;
+    executingRef.current = true;
     setExecuting(true);
     setError(null);
     try {
       const res = await fetch("/api/fx/execute", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": idempotencyKey || crypto.randomUUID(),
         },
         body: JSON.stringify({ quoteId: quote.id }),
       });
+      if (res.status === 401) {
+        markSessionExpired();
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Não foi possível confirmar a conversão.");
@@ -161,10 +169,12 @@ function CambioInner() {
       }
       setConfirmed(data.result);
       setQuote(null);
+      notifyFinancialMutation();
       await loadAccountsAndRates();
     } catch {
       setError("Falha de rede ao executar conversão.");
     } finally {
+      executingRef.current = false;
       setExecuting(false);
     }
   }
