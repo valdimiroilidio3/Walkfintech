@@ -145,6 +145,44 @@ html.dark {
   }
 }
 
+/* Keep public marketing pages in crisp WALK editorial light palette even if user enabled dark mode inside /app */
+.walk-public-shell {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F6F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-muted: #ECF1EE;
+  --text-primary: #0F0F0F;
+  --text-secondary: #4A5550;
+  --text-muted: #6C7872;
+  --border-default: #E3E9E6;
+  --border-strong: #C9D3CE;
+  --walk-green: #008542;
+  --walk-green-hover: #006E36;
+  --walk-green-pressed: #005A2C;
+  --walk-green-soft: #E8F5EE;
+  --walk-green-text: #007A3D;
+  --walk-forest: #003328;
+  --walk-forest-deep: #00221B;
+  --walk-forest-light: #0A4D3E;
+  --status-success: #008542;
+  --status-success-bg: #E8F5EE;
+  --status-warning: #B45309;
+  --status-warning-bg: #FEF3C7;
+  --status-danger: #B91C1C;
+  --status-danger-bg: #FEE2E2;
+  --status-info: #0F5257;
+  --status-info-bg: #E6F4F4;
+  color-scheme: light;
+}
+
+.walk-public-hero {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(ellipse 68% 60% at 82% 20%, rgba(0, 133, 66, 0.085) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 12% 85%, rgba(0, 51, 40, 0.045) 0%, transparent 60%);
+}
+
 /* Harmonize secondary /app pages that still use utility classes inside dark mode */
 html.dark .walk-app-shell .bg-white:not(.walk-keep-white) {
   background-color: var(--bg-surface);

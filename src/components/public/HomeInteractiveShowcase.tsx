@@ -3,49 +3,12 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { WalkCardVisual } from "@/components/cards/WalkCardVisual";
+import { WALK_CARD_TIERS } from "@/components/public/LandingVisuals";
 import { cn } from "@/lib/utils";
-import type { CardAccent, CardMaterial, CardTier } from "@/lib/types";
-
-const CARD_TIERS: Array<{
-  tier: CardTier;
-  name: string;
-  material: CardMaterial;
-  accent: CardAccent;
-  subtitle: string;
-}> = [
-  {
-    tier: "walk_plus",
-    name: "WALK Plus",
-    material: "polymer",
-    accent: "emerald",
-    subtitle: "Branco minimalista · Uso diário digital e físico",
-  },
-  {
-    tier: "walk_premium",
-    name: "WALK Premium",
-    material: "brushed_metal",
-    accent: "emerald",
-    subtitle: "Verde floresta escovado · Controlo multimoeda",
-  },
-  {
-    tier: "walk_dark",
-    name: "WALK Dark",
-    material: "matte_titanium",
-    accent: "emerald",
-    subtitle: "Titânio mate escuro · Acabamento topográfico",
-  },
-  {
-    tier: "walk_black",
-    name: "WALK Black",
-    material: "carbon",
-    accent: "silver",
-    subtitle: "Carbono preto · Conceito de máxima exclusividade",
-  },
-];
 
 export function HomeCardShowcase() {
-  const [selected, setSelected] = useState(2);
-  const current = CARD_TIERS[selected];
+  const [selected, setSelected] = useState(1);
+  const current = WALK_CARD_TIERS[selected];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -54,83 +17,94 @@ export function HomeCardShowcase() {
           tier={current.tier}
           material={current.material}
           accent={current.accent}
-          holderName="DANIEL MATOLA"
+          holderName="TITULAR WALK"
           last4="4821"
           expiryDisplay="09/29"
-          label={`${current.name} · CONCEITO DEMO`}
+          label={`${current.name} · DEMO`}
           kind="physical"
         />
-        <p className="mt-6 text-xs text-white/55 text-center">
+        <p className="mt-6 text-xs text-white/60 text-center">
           Move o cursor sobre o cartão para explorar a perspetiva e o acabamento.
         </p>
       </div>
 
       <div className="lg:col-span-6 space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-walk-green">
-          WALK Card · Categorias Conceptuais
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#008542]">
+          WALK Card · Acabamentos Configuráveis
         </p>
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-walk-ink">
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F0F0F]">
           Design de precisão.{" "}
-          <span className="font-serif italic font-normal text-walk-forest">
+          <span className="font-serif italic font-normal text-[#003328]">
             Controlo total no teu bolso.
           </span>
         </h2>
-        <p className="text-sm sm:text-base text-walk-ink-secondary leading-relaxed">
-          Explora os quatro conceitos configuráveis de cartões virtuais e
+        <p className="text-sm sm:text-base text-[#4A5550] leading-relaxed">
+          Explora os quatro acabamentos configuráveis de cartões virtuais e
           físicos na aplicação autenticada — com bloqueio instantâneo, limites
           mensais e controlo de pagamentos online e internacionais.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {CARD_TIERS.map((item, idx) => (
+          {WALK_CARD_TIERS.map((item, idx) => (
             <button
               key={item.tier}
               type="button"
               onClick={() => setSelected(idx)}
+              aria-pressed={selected === idx}
               className={cn(
-                "text-left rounded-2xl border p-4 transition-all",
+                "text-left rounded-2xl border p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008542]",
                 selected === idx
-                  ? "border-walk-green bg-walk-green-soft/60 shadow-walk-xs"
-                  : "border-walk-border bg-white hover:border-walk-border-strong"
+                  ? "border-[#008542] bg-[#E8F5EE]/70 shadow-walk-xs"
+                  : "border-[#E3E9E6] bg-white hover:border-[#C9D3CE]"
               )}
             >
-              <p className="text-sm font-bold text-walk-ink">{item.name}</p>
-              <p className="mt-1 text-xs text-walk-ink-secondary leading-relaxed">
-                {item.subtitle}
+              <p className="text-sm font-bold text-[#0F0F0F]">{item.name}</p>
+              <p className="mt-1 text-xs text-[#4A5550] leading-relaxed">
+                {item.materialLabel} · {item.tagline}
               </p>
             </button>
           ))}
         </div>
 
-        <p className="text-xs text-walk-ink-muted pt-1">
-          * Níveis e materiais configuráveis para demonstração. A emissão física
-          real e carteiras digitais dependem de programas de emissão licenciados.
+        <p className="text-xs text-[#6C7872] pt-1">
+          * Variantes configuráveis em ambiente de demonstração. A emissão
+          física real depende de parceiros emissores licenciados.
         </p>
       </div>
     </div>
   );
 }
 
-const FAQ_ITEMS = [
+export const LANDING_FAQ_ITEMS = [
   {
-    q: "A WALK já movimenta dinheiro real nesta plataforma?",
-    a: "Não. Esta plataforma opera em ambiente de demonstração integrada com dados sintéticos isolados e ledger contabilístico real de dupla entrada, permitindo validar todos os fluxos sem risco financeiro. Operações reais dependem de licenciamento e parceiros bancários autorizados.",
+    id: "o-que-e-a-walk",
+    q: "O que é a WALK e movimenta dinheiro real?",
+    a: "A WALK é uma plataforma fintech multimoeda construída com ledger contabilístico real de dupla entrada em EUR, USD, GBP e MZN. Esta instância opera em ambiente de demonstração integrada com dados sintéticos isolados — não movimenta fundos reais nem afirma ser um banco licenciado. Operações comerciais reais dependem de licenciamento e parceiros bancários autorizados.",
   },
   {
-    q: "Que moedas estão suportadas inicialmente?",
-    a: "A arquitetura inicial suporta EUR (Euro), USD (Dólar Americano), GBP (Libra Esterlina) e MZN (Metical Moçambicano), preparada para expansão a novas moedas e corredores internacionais.",
+    id: "como-criar-conta",
+    q: "Como criar uma conta ou testar a demonstração?",
+    a: "Clica em «Abrir conta» para criar uma conta própria em /registar e percorrer o onboarding guiado em 6 etapas a partir de saldo zero. Se preferires experimentar imediatamente com contas e histórico preenchidos nas 4 moedas, usa a opção «Explorar conta demo» em /entrar?demo=1.",
   },
   {
-    q: "Como são calculados os saldos e as conversões de câmbio?",
-    a: "Todos os valores monetários são armazenados e calculados em unidades monetárias mínimas inteiras (cêntimos/centavos), nunca por aritmética decimal aproximada. Os saldos derivam sempre da soma dos lançamentos equilibrados no ledger e as cotações expiram após 60 segundos.",
+    id: "como-funcionam-cartoes",
+    q: "Como funcionam os cartões WALK?",
+    a: "Na secção Cartões da aplicação podes criar e configurar cartões virtuais ou físicos de demonstração nos acabamentos WALK Plus, WALK Premium, WALK Dark e WALK Black. Podes congelar/descongelar instantaneamente, definir limites diários e mensais e controlar canais (online, contactless, internacional e ATM). Por segurança, apenas os últimos 4 dígitos são apresentados e nunca é guardado CVV em texto simples.",
   },
   {
-    q: "Como funciona a proteção contra transferências duplicadas?",
-    a: "Cada transferência e conversão utiliza uma chave única de idempotência validada no servidor. Se um pedido for reenviado devido a falha de rede ou clique repetido, o servidor devolve o resultado original sem voltar a debitar a conta.",
+    id: "que-operacoes-disponiveis",
+    q: "Que operações financeiras estão disponíveis na aplicação?",
+    a: "Estão disponíveis contas multimoeda (EUR, USD, GBP, MZN), transferências com chave de idempotência anti-duplicação, gestão de beneficiários, conversão de câmbio com cotação validada de 60 segundos, pagamentos de serviços, orçamentos mensais, estatísticas de 6 meses, comprovativos e exportação de extratos em CSV e JSON.",
   },
   {
-    q: "Posso testar tanto a conta de demonstração como criar uma conta nova a zero?",
-    a: "Sim. Na página de início de sessão podes aceder imediatamente à conta de demonstração (daniel@walk.demo) com histórico coerente em 4 moedas, ou criar uma nova conta que percorre o onboarding completo a partir de saldo zero.",
+    id: "como-gerir-seguranca",
+    q: "Como funciona a segurança e a privacidade da minha conta?",
+    a: "As palavras-passe utilizam hash scrypt com salt único; as sessões são cookies HttpOnly assinados com HMAC-SHA256 que podes consultar e revogar por dispositivo em Perfil ou Segurança. Existe proteção CSRF, rate-limiting, suporte estruturado a Passkeys WebAuthn, consentimentos independentes de métricas técnicas e comunicações, exportação de dados em JSON e encerramento real de conta.",
+  },
+  {
+    id: "como-contactar-suporte",
+    q: "Como contactar o suporte ou esclarecer dúvidas?",
+    a: "Podes consultar o Centro de Ajuda em /ajuda ou enviar uma mensagem através do formulário dedicado em /contacto. Dentro da aplicação autenticada encontras também a área /app/ajuda para registo de pedidos de apoio.",
   },
 ];
 
@@ -138,32 +112,43 @@ export function HomeFaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-walk-border rounded-2xl border border-walk-border bg-white">
-      {FAQ_ITEMS.map((item, idx) => {
+    <div className="divide-y divide-[#E3E9E6] rounded-2xl border border-[#E3E9E6] bg-white shadow-walk-xs">
+      {LANDING_FAQ_ITEMS.map((item, idx) => {
         const open = openIndex === idx;
+        const panelId = `faq-panel-${item.id}`;
+        const buttonId = `faq-trigger-${item.id}`;
         return (
-          <div key={item.q}>
-            <button
-              type="button"
-              onClick={() => setOpenIndex(open ? null : idx)}
-              aria-expanded={open}
-              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left hover:bg-walk-surface-alt/60 transition-colors"
+          <div key={item.id}>
+            <h3 className="m-0">
+              <button
+                id={buttonId}
+                type="button"
+                onClick={() => setOpenIndex(open ? null : idx)}
+                aria-expanded={open}
+                aria-controls={panelId}
+                className="flex min-h-[60px] w-full items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left hover:bg-[#F6F8F7]/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008542]"
+              >
+                <span className="text-sm sm:text-base font-semibold text-[#0F0F0F]">
+                  {item.q}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-5 w-5 shrink-0 text-[#003328] transition-transform duration-200",
+                    open && "rotate-180 text-[#008542]"
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </h3>
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={buttonId}
+              hidden={!open}
+              className="px-5 sm:px-6 pb-5 text-sm leading-relaxed text-[#4A5550]"
             >
-              <span className="text-sm sm:text-base font-semibold text-walk-ink">
-                {item.q}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "h-5 w-5 shrink-0 text-walk-forest transition-transform duration-200",
-                  open && "rotate-180"
-                )}
-              />
-            </button>
-            {open && (
-              <div className="px-6 pb-5 text-sm leading-relaxed text-walk-ink-secondary">
-                {item.a}
-              </div>
-            )}
+              {item.a}
+            </div>
           </div>
         );
       })}
