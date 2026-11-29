@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -26,6 +26,10 @@ import {
   X,
 } from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
+import {
+  installIframeAuthFetchPatch,
+  setIframeFallbackToken,
+} from "@/lib/client-auth";
 import { cn, getInitials } from "@/lib/utils";
 import { useAppContext } from "./AppContext";
 
@@ -81,6 +85,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  useEffect(() => {
+    installIframeAuthFetchPatch();
+  }, []);
+
   async function handleLogout() {
     setLoggingOut(true);
     try {
@@ -88,6 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         method: "POST",
         credentials: "include",
       });
+      setIframeFallbackToken(null);
       window.location.assign("/entrar");
     } finally {
       setLoggingOut(false);

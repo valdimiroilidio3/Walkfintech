@@ -16,6 +16,7 @@ import {
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { AlertBanner, Button, Input, Skeleton } from "@/components/ui/primitives";
+import { installIframeAuthFetchPatch } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import {
   CURRENCY_META,
@@ -54,6 +55,7 @@ export default function OnboardingPage() {
   const [passkeyStatus, setPasskeyStatus] = useState<string | null>(null);
 
   useEffect(() => {
+    installIframeAuthFetchPatch();
     const storedToken =
       typeof window !== "undefined"
         ? sessionStorage.getItem("walk_dev_verify_token")

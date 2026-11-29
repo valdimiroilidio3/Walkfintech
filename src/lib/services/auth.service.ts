@@ -7,7 +7,9 @@ import {
   hashPassword,
   hashToken,
   parseDeviceLabel,
+  signSessionToken,
   verifyPassword,
+  verifySessionToken,
 } from "../security/crypto";
 import type {
   CurrencyCode,
@@ -103,13 +105,24 @@ export function createSessionForUser(params: {
   userAgent: string;
 }): { rawToken: string; sessionId: string; expiresAt: string } {
   const db = getDb();
-  const rawToken = generateOpaqueToken(32);
-  const tokenHash = hashToken(rawToken);
+  const userRow = db
+    .prepare("SELECT email FROM users WHERE id = ?")
+    .get(params.userId);
+  const email = userRow?.email ? String(userRow.email) : "";
+
   const sessionId = generateId("ses");
   const now = new Date();
-  const expiresAt = new Date(
+  const expiresAtDate = new Date(
     now.getTime() + (params.rememberMe ? SESSION_LONG_MS : SESSION_SHORT_MS)
-  ).toISOString();
+  );
+  const expiresAt = expiresAtDate.toISOString();
+  const rawToken = signSessionToken({
+    sid: sessionId,
+    uid: params.userId,
+    email,
+    exp: expiresAtDate.getTime(),
+  });
+  const tokenHash = hashToken(rawToken);
 
   db.prepare(`
     INSERT INTO sessions (
@@ -308,19 +321,64 @@ export function getSessionByRawToken(
     `)
     .get(tokenHash);
 
-  if (!row) return null;
-  if (row.revoked_at) return null;
-  if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
+  if (row) {
+    if (row.revoked_at) return null;
+    if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
 
-  // Touch last_active_at
-  db.prepare("UPDATE sessions SET last_active_at = ? WHERE id = ?").run(
+    // Touch last_active_at
+    db.prepare("UPDATE sessions SET last_active_at = ? WHERE id = ?").run(
+      nowIso,
+      String(row.session_id)
+    );
+
+    return {
+      user: mapUserRow(row),
+      sessionId: String(row.session_id),
+    };
+  }
+
+  // Stateless HMAC-signed session continuity for ephemeral serverless instances
+  // (e.g. separate Vercel route containers sharing /tmp SQLite in demo mode).
+  const verified = verifySessionToken(rawToken);
+  if (!verified) return null;
+
+  const existingById = db
+    .prepare("SELECT revoked_at FROM sessions WHERE id = ?")
+    .get(verified.sid);
+  if (existingById?.revoked_at) return null;
+
+  const userRow =
+    db.prepare("SELECT * FROM users WHERE id = ?").get(verified.uid) ||
+    (verified.email
+      ? db
+          .prepare("SELECT * FROM users WHERE email = ?")
+          .get(verified.email.toLowerCase())
+      : undefined);
+
+  if (!userRow) return null;
+
+  const userId = String(userRow.id);
+  const expiresIso = new Date(verified.exp).toISOString();
+  db.prepare(`
+    INSERT OR IGNORE INTO sessions (
+      id, user_id, token_hash, device_label, user_agent, ip_address,
+      created_at, last_active_at, expires_at, revoked_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+  `).run(
+    verified.sid,
+    userId,
+    tokenHash,
+    "Sessão Web Verificada",
+    "WALK Serverless Session",
+    "0.0.0.0",
     nowIso,
-    String(row.session_id)
+    nowIso,
+    expiresIso
   );
 
   return {
-    user: mapUserRow(row),
-    sessionId: String(row.session_id),
+    user: mapUserRow(userRow),
+    sessionId: verified.sid,
   };
 }
 
@@ -337,10 +395,43 @@ export function revokeSessionByRawToken(rawToken: string | undefined): void {
   if (!rawToken) return;
   const db = getDb();
   const tokenHash = hashToken(rawToken);
-  db.prepare("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?").run(
-    new Date().toISOString(),
-    tokenHash
-  );
+  const nowIso = new Date().toISOString();
+  const res = db
+    .prepare("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?")
+    .run(nowIso, tokenHash);
+
+  if (Number(res.changes) === 0) {
+    const verified = verifySessionToken(rawToken);
+    if (verified) {
+      ensureDemoSeeded();
+      const userRow =
+        db.prepare("SELECT id FROM users WHERE id = ?").get(verified.uid) ||
+        (verified.email
+          ? db
+              .prepare("SELECT id FROM users WHERE email = ?")
+              .get(verified.email.toLowerCase())
+          : undefined);
+      if (userRow) {
+        db.prepare(`
+          INSERT OR REPLACE INTO sessions (
+            id, user_id, token_hash, device_label, user_agent, ip_address,
+            created_at, last_active_at, expires_at, revoked_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          verified.sid,
+          String(userRow.id),
+          tokenHash,
+          "Sessão Encerrada",
+          "WALK Revoked Session",
+          "0.0.0.0",
+          nowIso,
+          nowIso,
+          new Date(verified.exp).toISOString(),
+          nowIso
+        );
+      }
+    }
+  }
 }
 
 export function listUserSessions(

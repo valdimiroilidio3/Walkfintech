@@ -34,10 +34,15 @@ const globalForDb = globalThis as unknown as {
 export function resolveDbPath(): string {
   const configured = process.env.WALK_DB_PATH?.trim();
   if (configured === ":memory:") return ":memory:";
-  const relOrAbs = configured || ".data/walk.db";
-  return path.isAbsolute(relOrAbs)
-    ? relOrAbs
-    : path.join(process.cwd(), relOrAbs);
+  if (configured) {
+    return path.isAbsolute(configured)
+      ? configured
+      : path.join(process.cwd(), configured);
+  }
+  if (process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join("/tmp", "walk.db");
+  }
+  return path.join(process.cwd(), ".data/walk.db");
 }
 
 export function seedExchangeRatesIfNeeded(db: SqlDatabase): void {

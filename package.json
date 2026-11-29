@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "WALK — Money without borders. Global multi-currency fintech platform.",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
