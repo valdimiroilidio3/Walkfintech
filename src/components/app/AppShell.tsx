@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -26,7 +26,12 @@ import {
   X,
 } from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
-import { cn, getInitials } from "@/lib/utils";
+import { UserAvatar } from "@/components/app/UserAvatar";
+import {
+  installIframeAuthFetchPatch,
+  setIframeFallbackToken,
+} from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
 import { useAppContext } from "./AppContext";
 
 const SIDEBAR_GROUPS = [
@@ -81,6 +86,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  useEffect(() => {
+    installIframeAuthFetchPatch();
+  }, []);
+
   async function handleLogout() {
     setLoggingOut(true);
     try {
@@ -88,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         method: "POST",
         credentials: "include",
       });
+      setIframeFallbackToken(null);
       window.location.assign("/entrar");
     } finally {
       setLoggingOut(false);
@@ -170,9 +180,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             href="/app/perfil"
             className="flex items-center gap-3 rounded-xl p-2 hover:bg-walk-surface-alt transition-colors"
           >
-            <span className="h-9 w-9 shrink-0 rounded-full bg-walk-forest text-white text-xs font-bold flex items-center justify-center">
-              {getInitials(user.fullName)}
-            </span>
+            <UserAvatar
+              fullName={user.fullName}
+              avatarUrl={user.avatarUrl}
+              size="md"
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-walk-ink">
                 {user.fullName}
@@ -253,9 +265,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/perfil"
               aria-label="Perfil e preferências"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-walk-forest text-white text-xs font-bold"
+              className="rounded-full focus-visible:ring-2 focus-visible:ring-walk-green"
             >
-              {getInitials(user.fullName)}
+              <UserAvatar
+                fullName={user.fullName}
+                avatarUrl={user.avatarUrl}
+                size="md"
+              />
             </Link>
           </div>
         </header>
@@ -277,7 +293,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         {/* Page Container */}
-        <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-10">
+        <main
+          data-compact={user.compactMode ? "true" : "false"}
+          className={cn(
+            "flex-1 mx-auto w-full max-w-6xl pb-24 lg:pb-10",
+            user.compactMode
+              ? "px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5"
+              : "px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+          )}
+        >
           {children}
         </main>
       </div>

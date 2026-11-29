@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ExternalLink, Eye, EyeOff, Fingerprint, Sparkles } from "lucide-react";
 import { AlertBanner, Button, Input } from "@/components/ui/primitives";
+import {
+  installIframeAuthFetchPatch,
+  isEmbeddedInIframe,
+  setIframeFallbackToken,
+} from "@/lib/client-auth";
 
 function LoginFormInner() {
   const searchParams = useSearchParams();
@@ -31,8 +36,10 @@ function LoginFormInner() {
     setLoading(true);
     setError(null);
     setCookieBlockedInFrame(false);
+    setIframeFallbackToken(null);
 
     try {
+      const inIframe = isEmbeddedInIframe();
       const res = await fetch("/api/auth/login", {
         method: "POST",
         credentials: "include",
@@ -41,6 +48,7 @@ function LoginFormInner() {
           email: targetEmail,
           password: targetPassword,
           rememberMe,
+          iframeFallback: inIframe,
         }),
       });
       const data = await res.json();
@@ -49,17 +57,43 @@ function LoginFormInner() {
         return;
       }
 
-      // Confirm the browser persisted the HttpOnly session cookie before navigating
-      const verifyRes = await fetch("/api/auth/me", {
+      // 1. First verify whether the browser accepted the HttpOnly session cookie
+      const cookieVerifyRes = await fetch("/api/auth/me", {
         credentials: "include",
         cache: "no-store",
       });
-      if (!verifyRes.ok) {
-        setCookieBlockedInFrame(true);
-        setError(
-          "O teu navegador bloqueou cookies de sessão dentro da pré-visualização embutida. Abre a WALK num novo separador para iniciar sessão."
-        );
-        return;
+
+      if (!cookieVerifyRes.ok) {
+        // 2. If inside a strict preview iframe (e.g. Safari ITP / Brave) that
+        // dropped the HttpOnly cookie, activate the tab-scoped Bearer fallback.
+        if (inIframe && typeof data.fallbackSessionToken === "string") {
+          setIframeFallbackToken(data.fallbackSessionToken);
+          installIframeAuthFetchPatch();
+          const fallbackVerifyRes = await fetch("/api/auth/me", {
+            credentials: "include",
+            cache: "no-store",
+            headers: {
+              Authorization: `Bearer ${data.fallbackSessionToken}`,
+            },
+          });
+          if (!fallbackVerifyRes.ok) {
+            setIframeFallbackToken(null);
+            setCookieBlockedInFrame(true);
+            setError(
+              "Não foi possível manter a sessão dentro da janela embutida. Abre a WALK num novo separador para iniciar sessão."
+            );
+            return;
+          }
+        } else {
+          setCookieBlockedInFrame(true);
+          setError(
+            "O teu navegador bloqueou cookies de sessão dentro da pré-visualização embutida. Abre a WALK num novo separador para iniciar sessão."
+          );
+          return;
+        }
+      } else {
+        // Cookie works cleanly — never keep any token in sessionStorage
+        setIframeFallbackToken(null);
       }
 
       const nextPath = data.user?.onboardingCompleted ? "/app" : "/onboarding";

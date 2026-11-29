@@ -13,10 +13,11 @@ interface AppContextValue {
   user: UserProfile;
   setUser: (u: UserProfile) => void;
   hideBalances: boolean;
+  setHideBalances: (hidden: boolean) => void;
   toggleHideBalances: () => void;
   unreadNotifications: number;
   setUnreadNotifications: (n: number) => void;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<{ ok: boolean; expired?: boolean }>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -42,10 +43,24 @@ export function AppContextProvider({
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const res = await fetch("/api/auth/me");
-    if (res.ok) {
-      const data = await res.json();
-      if (data.user) setUser(data.user);
+    try {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        return { ok: false, expired: true };
+      }
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          setUser(data.user);
+          return { ok: true };
+        }
+      }
+      return { ok: false };
+    } catch {
+      return { ok: false };
     }
   }, []);
 
@@ -55,6 +70,7 @@ export function AppContextProvider({
         user,
         setUser,
         hideBalances,
+        setHideBalances,
         toggleHideBalances,
         unreadNotifications,
         setUnreadNotifications,

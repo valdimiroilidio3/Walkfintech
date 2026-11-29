@@ -63,10 +63,29 @@ export function guardCsrfAndRateLimit(
   return null;
 }
 
+export function isIframeBearerFallbackEnabled(): boolean {
+  return process.env.WALK_MODE !== "production";
+}
+
+export function extractSessionToken(request: NextRequest): string | undefined {
+  const cookieToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (cookieToken) return cookieToken;
+
+  if (isIframeBearerFallbackEnabled()) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const bearer = authHeader.slice(7).trim();
+      if (bearer.length >= 16) return bearer;
+    }
+  }
+
+  return undefined;
+}
+
 export function requireAuth(request: NextRequest):
   | { ok: true; user: UserProfile; sessionId: string }
   | { ok: false; response: NextResponse } {
-  const rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const rawToken = extractSessionToken(request);
   const ctx = getSessionByRawToken(rawToken);
   if (!ctx) {
     return {

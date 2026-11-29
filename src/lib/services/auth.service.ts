@@ -7,10 +7,13 @@ import {
   hashPassword,
   hashToken,
   parseDeviceLabel,
+  signSessionToken,
   verifyPassword,
+  verifySessionToken,
 } from "../security/crypto";
 import type {
   CurrencyCode,
+  LanguageCode,
   SessionRecord,
   UserProfile,
   VerificationStatus,
@@ -27,10 +30,21 @@ function mapUserRow(row: Record<string, unknown>): UserProfile {
     email: String(row.email),
     emailVerified: Boolean(row.email_verified),
     fullName: String(row.full_name),
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
     phone: row.phone ? String(row.phone) : null,
     country: String(row.country),
+    preferredLanguage: (row.preferred_language
+      ? String(row.preferred_language)
+      : "pt-PT") as LanguageCode,
+    timezone: row.timezone ? String(row.timezone) : "Europe/Lisbon",
     displayCurrency: String(row.display_currency) as CurrencyCode,
     hideBalancesDefault: Boolean(row.hide_balances_default),
+    notifyTransactions:
+      row.notify_transactions === undefined ? true : Boolean(row.notify_transactions),
+    notifySecurity:
+      row.notify_security === undefined ? true : Boolean(row.notify_security),
+    notifyFxAlerts: Boolean(row.notify_fx_alerts),
+    compactMode: Boolean(row.compact_mode),
     onboardingStep: Number(row.onboarding_step),
     onboardingCompleted: Boolean(row.onboarding_completed),
     verificationStatus: String(row.verification_status) as VerificationStatus,
@@ -44,7 +58,9 @@ function mapUserRow(row: Record<string, unknown>): UserProfile {
     termsAcceptedAt: row.terms_accepted_at ? String(row.terms_accepted_at) : null,
     privacyAcceptedAt: row.privacy_accepted_at ? String(row.privacy_accepted_at) : null,
     isDemoAccount: Boolean(row.is_demo_account),
+    closedAt: row.closed_at ? String(row.closed_at) : null,
     createdAt: String(row.created_at),
+    updatedAt: row.updated_at ? String(row.updated_at) : String(row.created_at),
   };
 }
 
@@ -103,13 +119,24 @@ export function createSessionForUser(params: {
   userAgent: string;
 }): { rawToken: string; sessionId: string; expiresAt: string } {
   const db = getDb();
-  const rawToken = generateOpaqueToken(32);
-  const tokenHash = hashToken(rawToken);
+  const userRow = db
+    .prepare("SELECT email FROM users WHERE id = ?")
+    .get(params.userId);
+  const email = userRow?.email ? String(userRow.email) : "";
+
   const sessionId = generateId("ses");
   const now = new Date();
-  const expiresAt = new Date(
+  const expiresAtDate = new Date(
     now.getTime() + (params.rememberMe ? SESSION_LONG_MS : SESSION_SHORT_MS)
-  ).toISOString();
+  );
+  const expiresAt = expiresAtDate.toISOString();
+  const rawToken = signSessionToken({
+    sid: sessionId,
+    uid: params.userId,
+    email,
+    exp: expiresAtDate.getTime(),
+  });
+  const tokenHash = hashToken(rawToken);
 
   db.prepare(`
     INSERT INTO sessions (
@@ -266,6 +293,12 @@ export function authenticateUser(input: {
     throw new Error("E-mail ou palavra-passe incorretos.");
   }
 
+  if (row.closed_at) {
+    throw new Error(
+      "Esta conta foi encerrada e não permite novos inícios de sessão."
+    );
+  }
+
   const user = mapUserRow(row);
   const session = createSessionForUser({
     userId: user.id,
@@ -308,19 +341,65 @@ export function getSessionByRawToken(
     `)
     .get(tokenHash);
 
-  if (!row) return null;
-  if (row.revoked_at) return null;
-  if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
+  if (row) {
+    if (row.revoked_at) return null;
+    if (row.closed_at) return null;
+    if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
 
-  // Touch last_active_at
-  db.prepare("UPDATE sessions SET last_active_at = ? WHERE id = ?").run(
+    // Touch last_active_at
+    db.prepare("UPDATE sessions SET last_active_at = ? WHERE id = ?").run(
+      nowIso,
+      String(row.session_id)
+    );
+
+    return {
+      user: mapUserRow(row),
+      sessionId: String(row.session_id),
+    };
+  }
+
+  // Stateless HMAC-signed session continuity for ephemeral serverless instances
+  // (e.g. separate Vercel route containers sharing /tmp SQLite in demo mode).
+  const verified = verifySessionToken(rawToken);
+  if (!verified) return null;
+
+  const existingById = db
+    .prepare("SELECT revoked_at FROM sessions WHERE id = ?")
+    .get(verified.sid);
+  if (existingById?.revoked_at) return null;
+
+  const userRow =
+    db.prepare("SELECT * FROM users WHERE id = ?").get(verified.uid) ||
+    (verified.email
+      ? db
+          .prepare("SELECT * FROM users WHERE email = ?")
+          .get(verified.email.toLowerCase())
+      : undefined);
+
+  if (!userRow || userRow.closed_at) return null;
+
+  const userId = String(userRow.id);
+  const expiresIso = new Date(verified.exp).toISOString();
+  db.prepare(`
+    INSERT OR IGNORE INTO sessions (
+      id, user_id, token_hash, device_label, user_agent, ip_address,
+      created_at, last_active_at, expires_at, revoked_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+  `).run(
+    verified.sid,
+    userId,
+    tokenHash,
+    "Sessão Web Verificada",
+    "WALK Serverless Session",
+    "0.0.0.0",
     nowIso,
-    String(row.session_id)
+    nowIso,
+    expiresIso
   );
 
   return {
-    user: mapUserRow(row),
-    sessionId: String(row.session_id),
+    user: mapUserRow(userRow),
+    sessionId: verified.sid,
   };
 }
 
@@ -337,10 +416,43 @@ export function revokeSessionByRawToken(rawToken: string | undefined): void {
   if (!rawToken) return;
   const db = getDb();
   const tokenHash = hashToken(rawToken);
-  db.prepare("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?").run(
-    new Date().toISOString(),
-    tokenHash
-  );
+  const nowIso = new Date().toISOString();
+  const res = db
+    .prepare("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?")
+    .run(nowIso, tokenHash);
+
+  if (Number(res.changes) === 0) {
+    const verified = verifySessionToken(rawToken);
+    if (verified) {
+      ensureDemoSeeded();
+      const userRow =
+        db.prepare("SELECT id FROM users WHERE id = ?").get(verified.uid) ||
+        (verified.email
+          ? db
+              .prepare("SELECT id FROM users WHERE email = ?")
+              .get(verified.email.toLowerCase())
+          : undefined);
+      if (userRow) {
+        db.prepare(`
+          INSERT OR REPLACE INTO sessions (
+            id, user_id, token_hash, device_label, user_agent, ip_address,
+            created_at, last_active_at, expires_at, revoked_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          verified.sid,
+          String(userRow.id),
+          tokenHash,
+          "Sessão Encerrada",
+          "WALK Revoked Session",
+          "0.0.0.0",
+          nowIso,
+          nowIso,
+          new Date(verified.exp).toISOString(),
+          nowIso
+        );
+      }
+    }
+  }
 }
 
 export function listUserSessions(
@@ -762,4 +874,76 @@ export function updateOnboardingProgress(
   }
 
   return getUserProfileById(userId)!;
+}
+
+export function closeUserAccount(params: {
+  userId: string;
+  currentPassword: string;
+  ipAddress: string;
+  userAgent: string;
+}): { closedAt: string } {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM users WHERE id = ?")
+    .get(params.userId);
+
+  if (!row) {
+    throw new Error("Utilizador não encontrado.");
+  }
+  if (row.closed_at) {
+    throw new Error("Esta conta já se encontra encerrada.");
+  }
+  if (Boolean(row.is_demo_account)) {
+    throw new Error(
+      "A conta de demonstração partilhada (daniel@walk.demo) não pode ser encerrada permanentemente. Para testar o encerramento de conta, cria uma conta própria em /registar."
+    );
+  }
+  if (!verifyPassword(params.currentPassword, String(row.password_hash))) {
+    logSecurityEvent({
+      userId: params.userId,
+      eventType: "account_closure_failed",
+      severity: "warning",
+      summary: "Tentativa de encerramento de conta com palavra-passe incorreta.",
+      ipAddress: params.ipAddress,
+      userAgent: params.userAgent,
+    });
+    throw new Error("A palavra-passe atual está incorreta.");
+  }
+
+  const now = new Date().toISOString();
+
+  runInTransaction((tx) => {
+    tx.prepare(
+      "UPDATE users SET closed_at = ?, updated_at = ? WHERE id = ?"
+    ).run(now, now, params.userId);
+    tx.prepare(
+      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+    ).run(now, params.userId);
+    tx.prepare(
+      "UPDATE cards SET status = 'cancelled' WHERE user_id = ? AND status != 'cancelled'"
+    ).run(params.userId);
+    tx.prepare(
+      "UPDATE accounts SET status = 'closed' WHERE user_id = ?"
+    ).run(params.userId);
+  });
+
+  logSecurityEvent({
+    userId: params.userId,
+    eventType: "account_closed",
+    severity: "critical",
+    summary: "Conta encerrada pelo titular; sessões revogadas e cartões cancelados.",
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  logAuditEvent({
+    userId: params.userId,
+    action: "account.closed",
+    entityType: "user",
+    entityId: params.userId,
+    status: "success",
+    details: "Encerramento confirmado de conta de utilizador.",
+  });
+
+  return { closedAt: now };
 }

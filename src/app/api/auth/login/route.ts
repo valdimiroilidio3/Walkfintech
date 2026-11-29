@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getClientMeta,
   guardCsrfAndRateLimit,
+  isIframeBearerFallbackEnabled,
   jsonError,
   setSessionCookie,
 } from "@/lib/api-helpers";
@@ -31,7 +32,13 @@ export async function POST(request: NextRequest) {
       userAgent,
     });
 
-    const response = NextResponse.json({ user: result.user });
+    const allowFallback =
+      Boolean(body?.iframeFallback) && isIframeBearerFallbackEnabled();
+
+    const response = NextResponse.json({
+      user: result.user,
+      ...(allowFallback ? { fallbackSessionToken: result.sessionToken } : {}),
+    });
     setSessionCookie(response, result.sessionToken, result.expiresAt, request);
     return response;
   } catch (err) {

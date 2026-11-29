@@ -19,6 +19,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { setIframeFallbackToken } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import { formatDatePt, formatRelativeGroupPt } from "@/lib/utils";
 import {
@@ -75,11 +76,23 @@ export default function MovimentosPage() {
     [category, currency, dateFrom, dateTo, direction, page, search, status]
   );
 
+  const [exportingFormat, setExportingFormat] = useState<"csv" | "json" | null>(
+    null
+  );
+
   const loadTransactions = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/transactions?${buildQueryString()}`);
+      const res = await fetch(`/api/transactions?${buildQueryString()}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        setIframeFallbackToken(null);
+        window.location.replace("/entrar?expired=1");
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao carregar movimentos.");
       setItems(data.items || []);
@@ -91,6 +104,39 @@ export default function MovimentosPage() {
       setLoading(false);
     }
   }, [buildQueryString]);
+
+  async function handleExport(format: "csv" | "json") {
+    setExportingFormat(format);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/transactions?${buildQueryString({ format })}`,
+        { credentials: "include", cache: "no-store" }
+      );
+      if (res.status === 401) {
+        setIframeFallbackToken(null);
+        window.location.replace("/entrar?expired=1");
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Erro ao exportar extrato.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `walk-extrato-${new Date().toISOString().slice(0, 10)}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao exportar extrato.");
+    } finally {
+      setExportingFormat(null);
+    }
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -138,18 +184,24 @@ export default function MovimentosPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <a
-            href={`/api/transactions?${buildQueryString({ format: "csv" })}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-walk-border-strong bg-white px-3 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt"
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={exportingFormat === "csv"}
+            onClick={() => void handleExport("csv")}
           >
             <Download className="h-3.5 w-3.5" /> Extrato CSV
-          </a>
-          <a
-            href={`/api/transactions?${buildQueryString({ format: "json" })}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-walk-border-strong bg-white px-3 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt"
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={exportingFormat === "json"}
+            onClick={() => void handleExport("json")}
           >
             <Download className="h-3.5 w-3.5" /> Extrato JSON
-          </a>
+          </Button>
         </div>
       </div>
 

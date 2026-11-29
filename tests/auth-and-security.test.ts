@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import { resetDbConnectionForTests } from "@/lib/db";
-import { isHttpsRequest, setSessionCookie, clearSessionCookie } from "@/lib/api-helpers";
+import {
+  clearSessionCookie,
+  extractSessionToken,
+  isHttpsRequest,
+  setSessionCookie,
+} from "@/lib/api-helpers";
 import {
   authenticateUser,
   createPasswordReset,
@@ -245,5 +250,69 @@ describe("Authentication, Sessions, Multi-User Isolation, Validation & Rate Limi
     expect(setCookieHttp).toContain("HttpOnly");
     expect(setCookieHttp.toLowerCase()).toContain("samesite=lax");
     expect(setCookieHttp).not.toContain("Secure");
+  });
+
+  it("extracts session tokens from HttpOnly cookies first and allows iframe Bearer fallback only outside WALK_MODE=production", () => {
+    const prevMode = process.env.WALK_MODE;
+    try {
+      delete process.env.WALK_MODE;
+      const bearerReq = new NextRequest("http://127.0.0.1:3000/api/auth/me", {
+        headers: {
+          authorization: "Bearer tok_iframe_fallback_1234567890",
+        },
+      });
+      expect(extractSessionToken(bearerReq)).toBe(
+        "tok_iframe_fallback_1234567890"
+      );
+
+      // Cookie takes precedence over Bearer header
+      const bothReq = new NextRequest("http://127.0.0.1:3000/api/auth/me", {
+        headers: {
+          cookie: "walk_session=tok_cookie_primary_1234567890",
+          authorization: "Bearer tok_iframe_fallback_1234567890",
+        },
+      });
+      expect(extractSessionToken(bothReq)).toBe(
+        "tok_cookie_primary_1234567890"
+      );
+
+      // In production mode, Bearer fallback is strictly disabled
+      process.env.WALK_MODE = "production";
+      expect(extractSessionToken(bearerReq)).toBeUndefined();
+      expect(extractSessionToken(bothReq)).toBe(
+        "tok_cookie_primary_1234567890"
+      );
+    } finally {
+      if (prevMode === undefined) {
+        delete process.env.WALK_MODE;
+      } else {
+        process.env.WALK_MODE = prevMode;
+      }
+    }
+  });
+
+  it("maintains HMAC-signed session validity across cold serverless instances while rejecting tampering and revocations", () => {
+    const login = authenticateUser({
+      email: "daniel@walk.demo",
+      password: "WalkDemo2026!",
+      rememberMe: true,
+      ipAddress: "127.0.0.1",
+      userAgent: "Chrome/130 macOS",
+    });
+
+    // Simulate a separate serverless container with a fresh ephemeral DB
+    resetDbConnectionForTests();
+
+    const recovered = getSessionByRawToken(login.sessionToken);
+    expect(recovered).not.toBeNull();
+    expect(recovered?.user.email).toBe("daniel@walk.demo");
+
+    // Tampered token must always be rejected
+    const tampered = `${login.sessionToken.slice(0, -2)}AA`;
+    expect(getSessionByRawToken(tampered)).toBeNull();
+
+    // Explicit revocation must immediately invalidate the session
+    revokeSessionByRawToken(login.sessionToken);
+    expect(getSessionByRawToken(login.sessionToken)).toBeNull();
   });
 });

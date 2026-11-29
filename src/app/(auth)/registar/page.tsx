@@ -4,6 +4,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Check, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { AlertBanner, Button, Input } from "@/components/ui/primitives";
+import {
+  installIframeAuthFetchPatch,
+  isEmbeddedInIframe,
+  setIframeFallbackToken,
+} from "@/lib/client-auth";
 
 const COUNTRIES = [
   "Portugal",
@@ -38,6 +43,7 @@ export default function RegistarPage() {
     e.preventDefault();
     setError(null);
     setCookieBlockedInFrame(false);
+    setIframeFallbackToken(null);
     if (!acceptTerms) {
       setError("Aceita os Termos e a Política de Privacidade para continuar.");
       return;
@@ -45,6 +51,7 @@ export default function RegistarPage() {
 
     setLoading(true);
     try {
+      const inIframe = isEmbeddedInIframe();
       const res = await fetch("/api/auth/register", {
         method: "POST",
         credentials: "include",
@@ -55,6 +62,7 @@ export default function RegistarPage() {
           country,
           password,
           acceptTerms: true,
+          iframeFallback: inIframe,
         }),
       });
       const data = await res.json();
@@ -75,11 +83,33 @@ export default function RegistarPage() {
         cache: "no-store",
       });
       if (!verifyRes.ok) {
-        setCookieBlockedInFrame(true);
-        setError(
-          "A conta foi criada, mas o teu navegador bloqueou os cookies de sessão na janela embutida. Abre a WALK num novo separador para iniciar sessão."
-        );
-        return;
+        if (inIframe && typeof data.fallbackSessionToken === "string") {
+          setIframeFallbackToken(data.fallbackSessionToken);
+          installIframeAuthFetchPatch();
+          const fallbackVerifyRes = await fetch("/api/auth/me", {
+            credentials: "include",
+            cache: "no-store",
+            headers: {
+              Authorization: `Bearer ${data.fallbackSessionToken}`,
+            },
+          });
+          if (!fallbackVerifyRes.ok) {
+            setIframeFallbackToken(null);
+            setCookieBlockedInFrame(true);
+            setError(
+              "A conta foi criada, mas o navegador bloqueou a sessão na janela embutida. Abre a WALK num novo separador para iniciar sessão."
+            );
+            return;
+          }
+        } else {
+          setCookieBlockedInFrame(true);
+          setError(
+            "A conta foi criada, mas o teu navegador bloqueou os cookies de sessão na janela embutida. Abre a WALK num novo separador para iniciar sessão."
+          );
+          return;
+        }
+      } else {
+        setIframeFallbackToken(null);
       }
 
       window.location.assign("/onboarding");
