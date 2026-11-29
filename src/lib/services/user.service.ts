@@ -5,6 +5,7 @@ import type {
   AuditEventRecord,
   BeneficiaryRecord,
   CurrencyCode,
+  LanguageCode,
   NotificationRecord,
   SecurityEventRecord,
   SupportTicketRecord,
@@ -15,10 +16,17 @@ export function updateUserProfile(
   userId: string,
   updates: {
     fullName?: string;
+    avatarUrl?: string | null;
     phone?: string | null;
     country?: string;
+    preferredLanguage?: LanguageCode;
+    timezone?: string;
     displayCurrency?: CurrencyCode;
     hideBalancesDefault?: boolean;
+    notifyTransactions?: boolean;
+    notifySecurity?: boolean;
+    notifyFxAlerts?: boolean;
+    compactMode?: boolean;
     dailyTransferLimitMinor?: number;
     travelModeCountry?: string | null;
     travelModeCurrency?: CurrencyCode | null;
@@ -28,17 +36,57 @@ export function updateUserProfile(
 ): UserProfile {
   const existing = getUserProfileById(userId);
   if (!existing) throw new Error("Utilizador não encontrado.");
+  if (existing.closedAt) throw new Error("Esta conta encontra-se encerrada.");
 
   const now = new Date().toISOString();
+  const normalizedPhone =
+    updates.phone !== undefined
+      ? updates.phone && updates.phone.trim().length > 0
+        ? updates.phone.trim()
+        : null
+      : existing.phone;
+
+  const changedFields: string[] = [];
+  if (updates.fullName !== undefined && updates.fullName !== existing.fullName)
+    changedFields.push("nome");
+  if (updates.avatarUrl !== undefined && updates.avatarUrl !== existing.avatarUrl)
+    changedFields.push("fotografia");
+  if (normalizedPhone !== existing.phone) changedFields.push("telefone");
+  if (updates.country !== undefined && updates.country !== existing.country)
+    changedFields.push("país");
+  if (
+    updates.preferredLanguage !== undefined &&
+    updates.preferredLanguage !== existing.preferredLanguage
+  )
+    changedFields.push("idioma");
+  if (updates.timezone !== undefined && updates.timezone !== existing.timezone)
+    changedFields.push("fuso horário");
+  if (
+    updates.displayCurrency !== undefined &&
+    updates.displayCurrency !== existing.displayCurrency
+  )
+    changedFields.push("moeda de apresentação");
+  if (
+    updates.dailyTransferLimitMinor !== undefined &&
+    updates.dailyTransferLimitMinor !== existing.dailyTransferLimitMinor
+  )
+    changedFields.push("limite diário");
 
   runInTransaction((db) => {
     db.prepare(`
       UPDATE users SET
         full_name = ?,
+        avatar_url = ?,
         phone = ?,
         country = ?,
+        preferred_language = ?,
+        timezone = ?,
         display_currency = ?,
         hide_balances_default = ?,
+        notify_transactions = ?,
+        notify_security = ?,
+        notify_fx_alerts = ?,
+        compact_mode = ?,
         daily_transfer_limit_minor = ?,
         travel_mode_country = ?,
         travel_mode_currency = ?,
@@ -48,14 +96,45 @@ export function updateUserProfile(
       WHERE id = ?
     `).run(
       updates.fullName ?? existing.fullName,
-      updates.phone !== undefined ? updates.phone : existing.phone,
+      updates.avatarUrl !== undefined ? updates.avatarUrl : existing.avatarUrl,
+      normalizedPhone,
       updates.country ?? existing.country,
+      updates.preferredLanguage ?? existing.preferredLanguage,
+      updates.timezone ?? existing.timezone,
       updates.displayCurrency ?? existing.displayCurrency,
       updates.hideBalancesDefault !== undefined
         ? updates.hideBalancesDefault
           ? 1
           : 0
         : existing.hideBalancesDefault
+          ? 1
+          : 0,
+      updates.notifyTransactions !== undefined
+        ? updates.notifyTransactions
+          ? 1
+          : 0
+        : existing.notifyTransactions
+          ? 1
+          : 0,
+      updates.notifySecurity !== undefined
+        ? updates.notifySecurity
+          ? 1
+          : 0
+        : existing.notifySecurity
+          ? 1
+          : 0,
+      updates.notifyFxAlerts !== undefined
+        ? updates.notifyFxAlerts
+          ? 1
+          : 0
+        : existing.notifyFxAlerts
+          ? 1
+          : 0,
+      updates.compactMode !== undefined
+        ? updates.compactMode
+          ? 1
+          : 0
+        : existing.compactMode
           ? 1
           : 0,
       updates.dailyTransferLimitMinor ?? existing.dailyTransferLimitMinor,
@@ -96,7 +175,10 @@ export function updateUserProfile(
     entityType: "user",
     entityId: userId,
     status: "success",
-    details: "Preferências de perfil atualizadas.",
+    details:
+      changedFields.length > 0
+        ? `Perfil atualizado: ${changedFields.join(", ")}.`
+        : "Preferências de perfil atualizadas.",
   });
 
   return getUserProfileById(userId)!;

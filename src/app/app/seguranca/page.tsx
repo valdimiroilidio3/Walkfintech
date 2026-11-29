@@ -19,6 +19,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { setIframeFallbackToken } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import { formatDatePt } from "@/lib/utils";
 import type {
@@ -55,10 +56,15 @@ export default function SegurancaAppPage() {
     setLoading(true);
     try {
       const [sesRes, webRes, evtRes] = await Promise.all([
-        fetch("/api/auth/sessions"),
-        fetch("/api/auth/webauthn"),
-        fetch("/api/security/events"),
+        fetch("/api/auth/sessions", { credentials: "include", cache: "no-store" }),
+        fetch("/api/auth/webauthn", { credentials: "include", cache: "no-store" }),
+        fetch("/api/security/events", { credentials: "include", cache: "no-store" }),
       ]);
+      if (sesRes.status === 401 || webRes.status === 401 || evtRes.status === 401) {
+        setIframeFallbackToken(null);
+        window.location.replace("/entrar?expired=1");
+        return;
+      }
       if (sesRes.ok) {
         const s = await sesRes.json();
         setSessions(s.sessions || []);
@@ -72,6 +78,8 @@ export default function SegurancaAppPage() {
         setSecEvents(e.securityEvents || []);
         setAuditEvents(e.auditEvents || []);
       }
+    } catch {
+      setError("Erro de rede ao carregar dados de segurança.");
     } finally {
       setLoading(false);
     }
@@ -87,14 +95,26 @@ export default function SegurancaAppPage() {
     const url = id
       ? `/api/auth/sessions?sessionId=${encodeURIComponent(id)}`
       : "/api/auth/sessions?allOthers=true";
-    const res = await fetch(url, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await fetch(url, { method: "DELETE", credentials: "include" });
+      if (res.status === 401) {
+        setIframeFallbackToken(null);
+        window.location.replace("/entrar?expired=1");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Não foi possível encerrar a sessão.");
+        return;
+      }
       setFeedback(
         id
           ? "Sessão encerrada com sucesso."
           : "Todas as outras sessões foram encerradas."
       );
       await loadAll();
+    } catch {
+      setError("Erro de rede ao encerrar sessão.");
     }
   }
 

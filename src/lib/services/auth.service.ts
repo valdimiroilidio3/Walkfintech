@@ -13,6 +13,7 @@ import {
 } from "../security/crypto";
 import type {
   CurrencyCode,
+  LanguageCode,
   SessionRecord,
   UserProfile,
   VerificationStatus,
@@ -29,10 +30,21 @@ function mapUserRow(row: Record<string, unknown>): UserProfile {
     email: String(row.email),
     emailVerified: Boolean(row.email_verified),
     fullName: String(row.full_name),
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
     phone: row.phone ? String(row.phone) : null,
     country: String(row.country),
+    preferredLanguage: (row.preferred_language
+      ? String(row.preferred_language)
+      : "pt-PT") as LanguageCode,
+    timezone: row.timezone ? String(row.timezone) : "Europe/Lisbon",
     displayCurrency: String(row.display_currency) as CurrencyCode,
     hideBalancesDefault: Boolean(row.hide_balances_default),
+    notifyTransactions:
+      row.notify_transactions === undefined ? true : Boolean(row.notify_transactions),
+    notifySecurity:
+      row.notify_security === undefined ? true : Boolean(row.notify_security),
+    notifyFxAlerts: Boolean(row.notify_fx_alerts),
+    compactMode: Boolean(row.compact_mode),
     onboardingStep: Number(row.onboarding_step),
     onboardingCompleted: Boolean(row.onboarding_completed),
     verificationStatus: String(row.verification_status) as VerificationStatus,
@@ -46,7 +58,9 @@ function mapUserRow(row: Record<string, unknown>): UserProfile {
     termsAcceptedAt: row.terms_accepted_at ? String(row.terms_accepted_at) : null,
     privacyAcceptedAt: row.privacy_accepted_at ? String(row.privacy_accepted_at) : null,
     isDemoAccount: Boolean(row.is_demo_account),
+    closedAt: row.closed_at ? String(row.closed_at) : null,
     createdAt: String(row.created_at),
+    updatedAt: row.updated_at ? String(row.updated_at) : String(row.created_at),
   };
 }
 
@@ -279,6 +293,12 @@ export function authenticateUser(input: {
     throw new Error("E-mail ou palavra-passe incorretos.");
   }
 
+  if (row.closed_at) {
+    throw new Error(
+      "Esta conta foi encerrada e não permite novos inícios de sessão."
+    );
+  }
+
   const user = mapUserRow(row);
   const session = createSessionForUser({
     userId: user.id,
@@ -323,6 +343,7 @@ export function getSessionByRawToken(
 
   if (row) {
     if (row.revoked_at) return null;
+    if (row.closed_at) return null;
     if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
 
     // Touch last_active_at
@@ -355,7 +376,7 @@ export function getSessionByRawToken(
           .get(verified.email.toLowerCase())
       : undefined);
 
-  if (!userRow) return null;
+  if (!userRow || userRow.closed_at) return null;
 
   const userId = String(userRow.id);
   const expiresIso = new Date(verified.exp).toISOString();
@@ -853,4 +874,76 @@ export function updateOnboardingProgress(
   }
 
   return getUserProfileById(userId)!;
+}
+
+export function closeUserAccount(params: {
+  userId: string;
+  currentPassword: string;
+  ipAddress: string;
+  userAgent: string;
+}): { closedAt: string } {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM users WHERE id = ?")
+    .get(params.userId);
+
+  if (!row) {
+    throw new Error("Utilizador não encontrado.");
+  }
+  if (row.closed_at) {
+    throw new Error("Esta conta já se encontra encerrada.");
+  }
+  if (Boolean(row.is_demo_account)) {
+    throw new Error(
+      "A conta de demonstração partilhada (daniel@walk.demo) não pode ser encerrada permanentemente. Para testar o encerramento de conta, cria uma conta própria em /registar."
+    );
+  }
+  if (!verifyPassword(params.currentPassword, String(row.password_hash))) {
+    logSecurityEvent({
+      userId: params.userId,
+      eventType: "account_closure_failed",
+      severity: "warning",
+      summary: "Tentativa de encerramento de conta com palavra-passe incorreta.",
+      ipAddress: params.ipAddress,
+      userAgent: params.userAgent,
+    });
+    throw new Error("A palavra-passe atual está incorreta.");
+  }
+
+  const now = new Date().toISOString();
+
+  runInTransaction((tx) => {
+    tx.prepare(
+      "UPDATE users SET closed_at = ?, updated_at = ? WHERE id = ?"
+    ).run(now, now, params.userId);
+    tx.prepare(
+      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+    ).run(now, params.userId);
+    tx.prepare(
+      "UPDATE cards SET status = 'cancelled' WHERE user_id = ? AND status != 'cancelled'"
+    ).run(params.userId);
+    tx.prepare(
+      "UPDATE accounts SET status = 'closed' WHERE user_id = ?"
+    ).run(params.userId);
+  });
+
+  logSecurityEvent({
+    userId: params.userId,
+    eventType: "account_closed",
+    severity: "critical",
+    summary: "Conta encerrada pelo titular; sessões revogadas e cartões cancelados.",
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  logAuditEvent({
+    userId: params.userId,
+    action: "account.closed",
+    entityType: "user",
+    entityId: params.userId,
+    status: "success",
+    details: "Encerramento confirmado de conta de utilizador.",
+  });
+
+  return { closedAt: now };
 }

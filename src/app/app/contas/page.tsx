@@ -26,6 +26,7 @@ import {
   Modal,
   Skeleton,
 } from "@/components/ui/primitives";
+import { setIframeFallbackToken } from "@/lib/client-auth";
 import { formatMinorMoney, parseMoneyInputToMinor } from "@/lib/money";
 import { formatDatePt } from "@/lib/utils";
 import {
@@ -62,9 +63,17 @@ function ContasInner() {
     setError(null);
     try {
       const [accRes, txRes] = await Promise.all([
-        fetch("/api/accounts"),
-        fetch(`/api/transactions?currency=${selectedCurrency}&pageSize=15`),
+        fetch("/api/accounts", { credentials: "include", cache: "no-store" }),
+        fetch(`/api/transactions?currency=${selectedCurrency}&pageSize=15`, {
+          credentials: "include",
+          cache: "no-store",
+        }),
       ]);
+      if (accRes.status === 401 || txRes.status === 401) {
+        setIframeFallbackToken(null);
+        window.location.replace("/entrar?expired=1");
+        return;
+      }
       if (!accRes.ok || !txRes.ok) throw new Error("Falha ao carregar contas.");
       const accData = await accRes.json();
       const txData = await txRes.json();

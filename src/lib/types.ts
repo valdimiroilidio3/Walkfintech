@@ -85,6 +85,30 @@ export type TransactionType =
   | "demo_topup"
   | "refund";
 
+export const SUPPORTED_LANGUAGES = ["pt-PT", "pt-MZ", "en-GB", "en-US"] as const;
+export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
+
+export const LANGUAGE_META: Record<LanguageCode, { label: string; region: string }> = {
+  "pt-PT": { label: "Português (Portugal)", region: "Europa · EUR" },
+  "pt-MZ": { label: "Português (Moçambique)", region: "África Austral · MZN" },
+  "en-GB": { label: "English (United Kingdom)", region: "Reino Unido · GBP" },
+  "en-US": { label: "English (United States)", region: "Estados Unidos · USD" },
+};
+
+export const SUPPORTED_TIMEZONES = [
+  { value: "Europe/Lisbon", label: "Europe/Lisbon (WET/WEST · UTC+0/+1)" },
+  { value: "Africa/Maputo", label: "Africa/Maputo (CAT · UTC+2)" },
+  { value: "Europe/London", label: "Europe/London (GMT/BST · UTC+0/+1)" },
+  { value: "America/New_York", label: "America/New_York (EST/EDT · UTC-5/-4)" },
+  { value: "Europe/Madrid", label: "Europe/Madrid (CET/CEST · UTC+1/+2)" },
+  { value: "Europe/Paris", label: "Europe/Paris (CET/CEST · UTC+1/+2)" },
+  { value: "Europe/Berlin", label: "Europe/Berlin (CET/CEST · UTC+1/+2)" },
+  { value: "America/Sao_Paulo", label: "America/Sao_Paulo (BRT · UTC-3)" },
+  { value: "UTC", label: "UTC (Tempo Universal Coordenado)" },
+] as const;
+
+export const SUPPORTED_TIMEZONE_VALUES = SUPPORTED_TIMEZONES.map((t) => t.value);
+
 export type VerificationStatus = "unverified" | "pending" | "demo_only";
 
 export interface UserProfile {
@@ -92,10 +116,17 @@ export interface UserProfile {
   email: string;
   emailVerified: boolean;
   fullName: string;
+  avatarUrl: string | null;
   phone: string | null;
   country: string;
+  preferredLanguage: LanguageCode;
+  timezone: string;
   displayCurrency: CurrencyCode;
   hideBalancesDefault: boolean;
+  notifyTransactions: boolean;
+  notifySecurity: boolean;
+  notifyFxAlerts: boolean;
+  compactMode: boolean;
   onboardingStep: number;
   onboardingCompleted: boolean;
   verificationStatus: VerificationStatus;
@@ -107,7 +138,9 @@ export interface UserProfile {
   termsAcceptedAt: string | null;
   privacyAcceptedAt: string | null;
   isDemoAccount: boolean;
+  closedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface SessionRecord {

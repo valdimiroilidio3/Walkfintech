@@ -76,6 +76,28 @@ export function seedExchangeRatesIfNeeded(db: SqlDatabase): void {
   }
 }
 
+function ensureUserColumnsMigration(db: SqlDatabase): void {
+  const columns = db.prepare("PRAGMA table_info(users)").all();
+  const existing = new Set(columns.map((c) => String(c.name)));
+
+  const additions: Array<[string, string]> = [
+    ["avatar_url", "TEXT"],
+    ["preferred_language", "TEXT NOT NULL DEFAULT 'pt-PT'"],
+    ["timezone", "TEXT NOT NULL DEFAULT 'Europe/Lisbon'"],
+    ["notify_transactions", "INTEGER NOT NULL DEFAULT 1"],
+    ["notify_security", "INTEGER NOT NULL DEFAULT 1"],
+    ["notify_fx_alerts", "INTEGER NOT NULL DEFAULT 0"],
+    ["compact_mode", "INTEGER NOT NULL DEFAULT 0"],
+    ["closed_at", "TEXT"],
+  ];
+
+  for (const [col, def] of additions) {
+    if (!existing.has(col)) {
+      db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+    }
+  }
+}
+
 export function getDb(): SqlDatabase {
   const targetPath = resolveDbPath();
   if (globalForDb.__walkDb && globalForDb.__walkDbPath === targetPath) {
@@ -96,6 +118,7 @@ export function getDb(): SqlDatabase {
 
   const db = openDatabaseSync(targetPath);
   db.exec(SQLITE_SCHEMA);
+  ensureUserColumnsMigration(db);
   seedExchangeRatesIfNeeded(db);
 
   globalForDb.__walkDb = db;

@@ -1,8 +1,19 @@
 import { z } from "zod";
-import { EXPENSE_CATEGORIES, SUPPORTED_CURRENCIES } from "./types";
+import {
+  EXPENSE_CATEGORIES,
+  SUPPORTED_CURRENCIES,
+  SUPPORTED_LANGUAGES,
+  SUPPORTED_TIMEZONE_VALUES,
+} from "./types";
 
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES);
 export const categorySchema = z.enum(EXPENSE_CATEGORIES);
+export const languageSchema = z.enum(SUPPORTED_LANGUAGES);
+
+const SAFE_AVATAR_DATA_URL_REGEX =
+  /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const PHONE_REGEX = /^\+?[0-9\s\-()]{7,24}$/;
 
 export const passwordSchema = z
   .string()
@@ -177,16 +188,73 @@ export const budgetUpsertSchema = z.object({
 });
 
 export const profileUpdateSchema = z.object({
-  fullName: z.string().trim().min(2).max(100).optional(),
-  phone: z.string().trim().max(32).optional().nullable(),
-  country: z.string().trim().min(2).max(60).optional(),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "O nome completo deve ter pelo menos 2 caracteres.")
+    .max(100, "O nome completo não pode exceder 100 caracteres.")
+    .optional(),
+  avatarUrl: z
+    .string()
+    .max(350_000, "A fotografia de perfil excede o limite permitido (250 KB).")
+    .regex(
+      SAFE_AVATAR_DATA_URL_REGEX,
+      "Formato de imagem inválido. Utiliza PNG, JPEG ou WebP."
+    )
+    .optional()
+    .nullable(),
+  phone: z
+    .string()
+    .trim()
+    .max(32, "Número de telefone demasiado longo.")
+    .refine(
+      (val) => val.length === 0 || PHONE_REGEX.test(val),
+      "Introduz um número de telefone válido (ex.: +351 912 345 678)."
+    )
+    .optional()
+    .nullable(),
+  country: z
+    .string()
+    .trim()
+    .min(2, "Indica o país de residência.")
+    .max(60, "Nome de país demasiado longo.")
+    .optional(),
+  preferredLanguage: languageSchema.optional(),
+  timezone: z
+    .string()
+    .trim()
+    .refine(
+      (tz) => SUPPORTED_TIMEZONE_VALUES.includes(tz as (typeof SUPPORTED_TIMEZONE_VALUES)[number]),
+      "Seleciona um fuso horário suportado."
+    )
+    .optional(),
   displayCurrency: currencySchema.optional(),
   hideBalancesDefault: z.boolean().optional(),
-  dailyTransferLimitMinor: z.number().int().min(10_000).max(10_000_000).optional(),
+  notifyTransactions: z.boolean().optional(),
+  notifySecurity: z.boolean().optional(),
+  notifyFxAlerts: z.boolean().optional(),
+  compactMode: z.boolean().optional(),
+  dailyTransferLimitMinor: z
+    .number()
+    .int()
+    .min(10_000, "O limite diário mínimo é 100,00 EUR.")
+    .max(10_000_000, "O limite diário máximo em demonstração é 100.000,00 EUR.")
+    .optional(),
   travelModeCountry: z.string().trim().max(60).optional().nullable(),
   travelModeCurrency: currencySchema.optional().nullable(),
   marketingConsent: z.boolean().optional(),
   analyticsConsent: z.boolean().optional(),
+});
+
+export const closeAccountSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, "Introduz a tua palavra-passe atual para confirmar."),
+  confirmationText: z.literal("ENCERRAR", {
+    errorMap: () => ({
+      message: 'Escreve exatamente "ENCERRAR" para confirmar o encerramento.',
+    }),
+  }),
 });
 
 export const contactFormSchema = z.object({

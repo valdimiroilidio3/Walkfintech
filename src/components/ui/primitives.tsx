@@ -1,6 +1,12 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { AlertCircle, CheckCircle2, Info, Loader2, ShieldAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -220,13 +226,24 @@ export function Modal({
   description?: string;
   children: ReactNode;
 }) {
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -234,7 +251,9 @@ export function Modal({
       <div className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white border border-walk-border shadow-walk-lg p-6">
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-walk-border">
           <div>
-            <h2 className="text-lg font-bold text-walk-ink">{title}</h2>
+            <h2 id={titleId} className="text-lg font-bold text-walk-ink">
+              {title}
+            </h2>
             {description && (
               <p className="mt-1 text-xs text-walk-ink-secondary">{description}</p>
             )}
