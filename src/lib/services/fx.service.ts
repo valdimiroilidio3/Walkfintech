@@ -11,6 +11,7 @@ import {
   getUserAccountByCurrency,
   postBalancedLedgerEntries,
 } from "./ledger.service";
+import { isNotificationChannelEnabled } from "./user.service";
 import type {
   CurrencyCode,
   ExchangeQuoteRecord,
@@ -347,16 +348,18 @@ export function executeFxQuote(params: {
       nowIso
     );
 
-    tx.prepare(`
-      INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
-      VALUES (?, ?, 'transaction', ?, ?, NULL, '/app/movimentos', ?)
-    `).run(
-      generateId("ntf"),
-      params.userId,
-      `Câmbio ${fromCurrency} → ${toCurrency} concluído (Demo)`,
-      `Taxa aplicada: ${offeredRateDisplay}. Operação registada com referência ${reference}.`,
-      nowIso
-    );
+    if (isNotificationChannelEnabled(tx, params.userId, "transactions")) {
+      tx.prepare(`
+        INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
+        VALUES (?, ?, 'transaction', ?, ?, NULL, '/app/movimentos', ?)
+      `).run(
+        generateId("ntf"),
+        params.userId,
+        `Câmbio ${fromCurrency} → ${toCurrency} concluído (Demo)`,
+        `Taxa aplicada: ${offeredRateDisplay}. Operação registada com referência ${reference}.`,
+        nowIso
+      );
+    }
 
     const outcome: FxExecutionResult = {
       quoteId: params.quoteId,

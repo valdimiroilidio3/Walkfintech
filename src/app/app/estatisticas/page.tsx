@@ -19,6 +19,10 @@ import {
 export default function EstatisticasPage() {
   const { user, hideBalances } = useAppContext();
   const [currency, setCurrency] = useState<CurrencyCode>(user.displayCurrency);
+
+  useEffect(() => {
+    setCurrency(user.displayCurrency);
+  }, [user.displayCurrency]);
   const [days, setDays] = useState(30);
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [loading, setLoading] = useState(true);

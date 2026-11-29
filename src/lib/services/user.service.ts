@@ -184,6 +184,20 @@ export function updateUserProfile(
   return getUserProfileById(userId)!;
 }
 
+export function isNotificationChannelEnabled(
+  db: ReturnType<typeof getDb>,
+  userId: string,
+  channel: "transactions" | "security"
+): boolean {
+  const column =
+    channel === "transactions" ? "notify_transactions" : "notify_security";
+  const row = db
+    .prepare(`SELECT ${column} as enabled FROM users WHERE id = ?`)
+    .get(userId) as { enabled?: number } | undefined;
+  if (!row || row.enabled === undefined) return true;
+  return Boolean(row.enabled);
+}
+
 export function listBeneficiaries(userId: string): BeneficiaryRecord[] {
   const db = getDb();
   const rows = db

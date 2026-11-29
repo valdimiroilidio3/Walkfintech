@@ -2,6 +2,7 @@ import { getDb } from "../db";
 import { generateId } from "../security/crypto";
 import { getUserProfileById, logAuditEvent } from "./auth.service";
 import { getUserAccountById } from "./ledger.service";
+import { isNotificationChannelEnabled } from "./user.service";
 import type {
   CardAccent,
   CardKind,
@@ -131,18 +132,20 @@ export function createUserCard(params: {
     now.toISOString()
   );
 
-  db.prepare(`
-    INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
-    VALUES (?, ?, 'card', ?, ?, NULL, '/app/cartoes', ?)
-  `).run(
-    generateId("ntf"),
-    params.userId,
-    params.kind === "physical"
-      ? `Pedido de cartão físico registado (Demo)`
-      : `Cartão virtual criado · •••• ${last4}`,
-    `Cartão conceptual ${params.label} configurado em ambiente de demonstração.`,
-    now.toISOString()
-  );
+  if (isNotificationChannelEnabled(db, params.userId, "transactions")) {
+    db.prepare(`
+      INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
+      VALUES (?, ?, 'card', ?, ?, NULL, '/app/cartoes', ?)
+    `).run(
+      generateId("ntf"),
+      params.userId,
+      params.kind === "physical"
+        ? `Pedido de cartão físico registado (Demo)`
+        : `Cartão virtual criado · •••• ${last4}`,
+      `Cartão conceptual ${params.label} configurado em ambiente de demonstração.`,
+      now.toISOString()
+    );
+  }
 
   logAuditEvent({
     userId: params.userId,

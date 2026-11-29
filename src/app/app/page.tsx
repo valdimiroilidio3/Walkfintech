@@ -50,6 +50,10 @@ export default function DashboardPage() {
   const [displayCurrency, setDisplayCurrency] = useState<CurrencyCode>(
     user.displayCurrency
   );
+
+  useEffect(() => {
+    setDisplayCurrency(user.displayCurrency);
+  }, [user.displayCurrency]);
   const [rangeDays, setRangeDays] = useState<number>(30);
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [loading, setLoading] = useState(true);

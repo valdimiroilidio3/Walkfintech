@@ -1,22 +1,31 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { RefreshCw, WifiOff } from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { AppContextProvider } from "@/components/app/AppContext";
 import { AppShell } from "@/components/app/AppShell";
+import { Button } from "@/components/ui/primitives";
 import {
   getIframeFallbackToken,
   installIframeAuthFetchPatch,
   setIframeFallbackToken,
 } from "@/lib/client-auth";
+import { isValidUserProfilePayload } from "@/lib/profile-form";
 import type { UserProfile } from "@/lib/types";
+
+const SESSION_CHECK_TIMEOUT_MS = 10_000;
 
 export function AppAuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [checking, setChecking] = useState(true);
+  const [status, setStatus] = useState<"checking" | "ready" | "error">(
+    "checking"
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  const verifySession = useCallback(async () => {
     installIframeAuthFetchPatch();
 
     const fallbackToken = getIframeFallbackToken();
@@ -25,55 +34,144 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       return;
     }
 
-    let cancelled = false;
+    setStatus("checking");
+    setErrorMessage(null);
 
-    async function verifySession() {
-      try {
-        const meRes = await fetch("/api/auth/me", {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!meRes.ok) {
-          setIframeFallbackToken(null);
-          window.location.replace("/entrar?expired=1");
-          return;
-        }
-        const meData = (await meRes.json()) as { user: UserProfile };
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, SESSION_CHECK_TIMEOUT_MS);
 
-        let unread = 0;
-        try {
-          const notifRes = await fetch("/api/notifications", {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (notifRes.ok) {
-            const notifData = (await notifRes.json()) as { unreadCount?: number };
-            unread = Number(notifData.unreadCount || 0);
-          }
-        } catch {
-          // Non-blocking notification count
-        }
+    try {
+      const meRes = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+        signal: controller.signal,
+      });
 
-        if (!cancelled) {
-          setUser(meData.user);
-          setUnreadCount(unread);
-          setChecking(false);
-        }
-      } catch {
+      if (meRes.status === 401 || meRes.status === 403) {
         setIframeFallbackToken(null);
         window.location.replace("/entrar?expired=1");
+        return;
       }
-    }
 
-    void verifySession();
-    return () => {
-      cancelled = true;
-    };
+      if (!meRes.ok) {
+        setErrorMessage(
+          `Não foi possível validar a sessão no servidor (HTTP ${meRes.status}). Tenta novamente.`
+        );
+        setStatus("error");
+        return;
+      }
+
+      let meData: unknown;
+      try {
+        meData = await meRes.json();
+      } catch {
+        setErrorMessage(
+          "Resposta inválida ao verificar a sessão. Tenta novamente."
+        );
+        setStatus("error");
+        return;
+      }
+
+      const candidateUser =
+        meData && typeof meData === "object"
+          ? (meData as { user?: unknown }).user
+          : undefined;
+
+      if (!isValidUserProfilePayload(candidateUser)) {
+        setErrorMessage(
+          "Dados de sessão incompletos recebidos do servidor. Tenta novamente."
+        );
+        setStatus("error");
+        return;
+      }
+
+      let unread = 0;
+      try {
+        const notifRes = await fetch("/api/notifications", {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (notifRes.ok) {
+          const notifData = (await notifRes.json()) as { unreadCount?: number };
+          unread = Number(notifData.unreadCount || 0);
+        }
+      } catch {
+        // Non-blocking notification badge load
+      }
+
+      setUser(candidateUser);
+      setUnreadCount(unread);
+      setStatus("ready");
+    } catch (err) {
+      const isTimeout =
+        err instanceof DOMException && err.name === "AbortError";
+      setErrorMessage(
+        isTimeout
+          ? "A validação da sessão excedeu o tempo limite. Verifica a tua ligação e tenta novamente."
+          : "Falha de rede ao contactar o servidor WALK. A tua sessão não foi descartada."
+      );
+      setStatus("error");
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }, []);
 
-  if (checking || !user) {
+  useEffect(() => {
+    void verifySession();
+  }, [verifySession]);
+
+  if (status === "error") {
     return (
-      <div className="min-h-screen bg-walk-surface-alt flex flex-col items-center justify-center gap-4 p-6">
+      <div className="min-h-screen bg-walk-surface-alt flex flex-col items-center justify-center p-6">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-2xl border border-walk-border bg-white p-6 text-center space-y-5 shadow-walk-sm"
+        >
+          <div className="flex justify-center">
+            <WalkLogo variant="dark" size="sm" />
+          </div>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-walk-warning-bg text-amber-800">
+            <WifiOff className="h-5 w-5" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-base font-bold text-walk-ink">
+              Não foi possível validar a sessão
+            </h1>
+            <p className="text-xs text-walk-ink-secondary leading-relaxed">
+              {errorMessage}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void verifySession()}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Tentar novamente
+            </Button>
+            <Link
+              href="/entrar"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-walk-border-strong bg-white px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
+            >
+              Ir para iniciar sessão
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "checking" || !user) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen bg-walk-surface-alt flex flex-col items-center justify-center gap-4 p-6"
+      >
         <WalkLogo variant="dark" size="md" />
         <div className="h-1.5 w-36 overflow-hidden rounded-full bg-walk-muted">
           <div className="h-full w-1/2 animate-pulse rounded-full bg-walk-green" />

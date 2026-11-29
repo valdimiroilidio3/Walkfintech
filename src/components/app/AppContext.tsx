@@ -4,9 +4,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { isValidUserProfilePayload } from "@/lib/profile-form";
 import type { UserProfile } from "@/lib/types";
 
 interface AppContextValue {
@@ -17,7 +19,11 @@ interface AppContextValue {
   toggleHideBalances: () => void;
   unreadNotifications: number;
   setUnreadNotifications: (n: number) => void;
-  refreshUser: () => Promise<{ ok: boolean; expired?: boolean }>;
+  refreshUser: () => Promise<{
+    ok: boolean;
+    expired?: boolean;
+    error?: string;
+  }>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -31,12 +37,24 @@ export function AppContextProvider({
   initialUnreadCount: number;
   children: ReactNode;
 }) {
-  const [user, setUser] = useState<UserProfile>(initialUser);
+  const [user, setUserState] = useState<UserProfile>(initialUser);
   const [hideBalances, setHideBalances] = useState<boolean>(
     initialUser.hideBalancesDefault
   );
   const [unreadNotifications, setUnreadNotifications] =
     useState<number>(initialUnreadCount);
+
+  const prevHideBalancesDefaultRef = useRef<boolean>(
+    initialUser.hideBalancesDefault
+  );
+
+  const setUser = useCallback((nextUser: UserProfile) => {
+    setUserState(nextUser);
+    if (nextUser.hideBalancesDefault !== prevHideBalancesDefaultRef.current) {
+      prevHideBalancesDefaultRef.current = nextUser.hideBalancesDefault;
+      setHideBalances(nextUser.hideBalancesDefault);
+    }
+  }, []);
 
   const toggleHideBalances = useCallback(() => {
     setHideBalances((v) => !v);
@@ -51,18 +69,34 @@ export function AppContextProvider({
       if (res.status === 401) {
         return { ok: false, expired: true };
       }
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user) {
-          setUser(data.user);
-          return { ok: true };
-        }
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Erro ao sincronizar sessão (HTTP ${res.status}).`,
+        };
       }
-      return { ok: false };
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        return { ok: false, error: "Resposta inválida ao validar sessão." };
+      }
+      const candidate =
+        data && typeof data === "object"
+          ? (data as { user?: unknown }).user
+          : undefined;
+      if (!isValidUserProfilePayload(candidate)) {
+        return { ok: false, error: "Dados de perfil inválidos recebidos." };
+      }
+      setUser(candidate);
+      return { ok: true };
     } catch {
-      return { ok: false };
+      return {
+        ok: false,
+        error: "Falha de rede ao sincronizar dados da sessão.",
+      };
     }
-  }, []);
+  }, [setUser]);
 
   return (
     <AppContext.Provider

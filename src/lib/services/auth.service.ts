@@ -73,6 +73,7 @@ export function logSecurityEvent(params: {
   userAgent: string;
 }): void {
   const db = getDb();
+  const nowIso = new Date().toISOString();
   db.prepare(`
     INSERT INTO security_events (id, user_id, event_type, severity, summary, ip_address, user_agent, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -84,8 +85,32 @@ export function logSecurityEvent(params: {
     params.summary,
     params.ipAddress,
     params.userAgent.slice(0, 200),
-    new Date().toISOString()
+    nowIso
   );
+
+  const notifiableEvents = new Set([
+    "password_changed",
+    "sessions_revoked_all",
+    "passkey_registered",
+    "passkey_removed",
+  ]);
+  if (notifiableEvents.has(params.eventType)) {
+    const pref = db
+      .prepare("SELECT notify_security FROM users WHERE id = ?")
+      .get(params.userId) as { notify_security?: number } | undefined;
+    if (pref?.notify_security === undefined || Boolean(pref.notify_security)) {
+      db.prepare(`
+        INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
+        VALUES (?, ?, 'security', ?, ?, NULL, '/app/seguranca', ?)
+      `).run(
+        generateId("ntf"),
+        params.userId,
+        "Alerta de segurança da conta",
+        params.summary,
+        nowIso
+      );
+    }
+  }
 }
 
 export function logAuditEvent(params: {
