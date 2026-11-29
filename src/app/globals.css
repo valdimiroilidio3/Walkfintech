@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Official WALK Brand Palette */
+  --walk-white: #FFFFFF;
+  --walk-green: #008542;
+  --walk-green-hover: #006E36;
+  --walk-green-pressed: #005A2C;
+  --walk-green-soft: #E8F5EE;
+  --walk-forest: #003328;
+  --walk-forest-deep: #00221B;
+  --walk-forest-light: #0A4D3E;
+  --walk-black: #0F0F0F;
+
+  /* Semantic Backgrounds & Surfaces */
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F6F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #EEF2F0;
+
+  /* Semantic Typography */
+  --text-primary: #0F0F0F;
+  --text-secondary: #4A5550;
+  --text-muted: #707C76;
+  --text-disabled: #A0ABA6;
+
+  /* Borders & Dividers */
+  --border-default: #E2E8E5;
+  --border-strong: #C9D3CE;
+  --border-focus: #008542;
+
+  /* Status Tokens (always paired with icon + text label) */
+  --status-success: #008542;
+  --status-success-bg: #E8F5EE;
+  --status-warning: #B45309;
+  --status-warning-bg: #FEF3C7;
+  --status-danger: #B91C1C;
+  --status-danger-bg: #FEE2E2;
+  --status-info: #0F5257;
+  --status-info-bg: #E6F4F4;
+
+  /* Financial Chart Palette */
+  --chart-1: #003328;
+  --chart-2: #008542;
+  --chart-3: #2CA366;
+  --chart-4: #6CC295;
+  --chart-5: #A7DCC0;
+  --chart-6: #D5ECE0;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural dot/grid backdrop for deep forest hero sections */
+.walk-forest-grid {
+  background-color: #003328;
+  background-image:
+    radial-gradient(circle at 80% 15%, rgba(0, 133, 66, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(0, 133, 66, 0.16) 0%, transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

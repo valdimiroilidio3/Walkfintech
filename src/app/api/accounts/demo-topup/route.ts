@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  guardCsrfAndRateLimit,
+  jsonError,
+  requireAuth,
+} from "@/lib/api-helpers";
+import { creditSyntheticDemoFunds } from "@/lib/services/ledger.service";
+import { currencySchema } from "@/lib/validation";
+import { z } from "zod";
+
+const topupSchema = z.object({
+  currency: currencySchema,
+  amountMinor: z.number().int().positive().max(10_000_000),
+  note: z.string().trim().max(120).optional(),
+});
+
+export async function POST(request: NextRequest) {
+  const blocked = guardCsrfAndRateLimit(request, "demo_topup", 15, 60_000);
+  if (blocked) return blocked;
+
+  const auth = requireAuth(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await request.json();
+    const parsed = topupSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonError(parsed.error.issues[0]?.message || "Dados inválidos.", 400);
+    }
+
+    const tx = creditSyntheticDemoFunds({
+      userId: auth.user.id,
+      currency: parsed.data.currency,
+      amountMinor: parsed.data.amountMinor,
+      note: parsed.data.note,
+    });
+
+    return NextResponse.json({ transaction: tx }, { status: 201 });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : "Erro ao creditar fundos de demonstração.",
+      400
+    );
+  }
+}
