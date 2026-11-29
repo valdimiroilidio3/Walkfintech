@@ -26,7 +26,6 @@ import {
   Modal,
   Skeleton,
 } from "@/components/ui/primitives";
-import { setIframeFallbackToken } from "@/lib/client-auth";
 import { formatMinorMoney, parseMoneyInputToMinor } from "@/lib/money";
 import { formatDatePt } from "@/lib/utils";
 import {
@@ -39,7 +38,13 @@ import {
 function ContasInner() {
   const searchParams = useSearchParams();
   const initialCurrency = searchParams.get("currency") as CurrencyCode | null;
-  const { hideBalances, refreshUser } = useAppContext();
+  const {
+    hideBalances,
+    refreshUser,
+    dataVersion,
+    markSessionExpired,
+    notifyFinancialMutation,
+  } = useAppContext();
 
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(
@@ -70,8 +75,7 @@ function ContasInner() {
         }),
       ]);
       if (accRes.status === 401 || txRes.status === 401) {
-        setIframeFallbackToken(null);
-        window.location.replace("/entrar?expired=1");
+        markSessionExpired();
         return;
       }
       if (!accRes.ok || !txRes.ok) throw new Error("Falha ao carregar contas.");
@@ -84,11 +88,11 @@ function ContasInner() {
     } finally {
       setLoading(false);
     }
-  }, [selectedCurrency]);
+  }, [selectedCurrency, markSessionExpired]);
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+  }, [loadData, dataVersion]);
 
   const activeAccount =
     accounts.find((a) => a.currency === selectedCurrency) ?? accounts[0];
@@ -113,6 +117,7 @@ function ContasInner() {
       });
       if (res.ok) {
         await refreshUser();
+        notifyFinancialMutation();
         await loadData();
       }
     } finally {
@@ -144,8 +149,13 @@ function ContasInner() {
         }),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        markSessionExpired();
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "Erro ao carregar fundos.");
       setTopupOpen(false);
+      notifyFinancialMutation();
       await loadData();
     } catch (err) {
       setTopupError(err instanceof Error ? err.message : "Falha no carregamento.");
@@ -425,7 +435,10 @@ function ContasInner() {
       <TransactionDetailModal
         transactionId={selectedTxId}
         onClose={() => setSelectedTxId(null)}
-        onUpdated={() => void loadData()}
+        onUpdated={() => {
+          notifyFinancialMutation();
+          void loadData();
+        }}
       />
     </div>
   );

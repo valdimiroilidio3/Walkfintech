@@ -4,8 +4,29 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
-import { createTransfer } from "@/lib/services/transfer.service";
+import {
+  createTransfer,
+  lookupTransferByIdempotencyKey,
+} from "@/lib/services/transfer.service";
 import { transferCreateSchema } from "@/lib/validation";
+
+export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (!auth.ok) return auth.response;
+
+  const { searchParams } = new URL(request.url);
+  const idempotencyKey = searchParams.get("idempotencyKey")?.trim();
+  if (!idempotencyKey) {
+    return jsonError("Parâmetro idempotencyKey obrigatório.", 400);
+  }
+
+  const result = lookupTransferByIdempotencyKey(auth.user.id, idempotencyKey);
+  if (!result) {
+    return NextResponse.json({ found: false, result: null }, { status: 200 });
+  }
+
+  return NextResponse.json({ found: true, result }, { status: 200 });
+}
 
 export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "transfer_create", 20, 60_000);
