@@ -34,7 +34,7 @@ E remover os ficheiros encriptados em `WALK_KYC_STORAGE_DIR` (por defeito `.data
 | `/api/auth/verify-email/otp/send` | `POST` | Emite novo OTP (10 min), invalida anteriores e envia via Resend | Auth + CSRF + Cooldown 60s + máx. 5 envios / 15 min |
 | `/api/auth/verify-email/otp` | `PATCH` | Corrige endereço de e-mail **antes** da confirmação e reemite OTP | Auth + CSRF + anti-enumeração + bloqueado se já verificado |
 
-- **Dependência externa para envio real:** `RESEND_API_KEY` + `EMAIL_FROM` (ver `docs/AUTH_SETUP.md`).
+- **Dependência externa para envio real:** `RESEND_API_KEY` + `RESEND_FROM_EMAIL` (ver `docs/AUTH_SETUP.md`).
 - **Logs:** nenhum código OTP em texto simples é alguma vez escrito em logs ou eventos de auditoria.
 
 ---

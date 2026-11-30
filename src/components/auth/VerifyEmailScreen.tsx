@@ -28,6 +28,7 @@ export interface VerifyEmailScreenProps {
   initialEmailVerified?: boolean;
   initialCooldownSeconds?: number;
   transactionalEmailConfigured?: boolean;
+  initialEmailDispatchStatus?: "accepted" | "failed" | "unconfigured";
 }
 
 export function VerifyEmailScreen({
@@ -37,6 +38,7 @@ export function VerifyEmailScreen({
   initialEmailVerified = false,
   initialCooldownSeconds = 0,
   transactionalEmailConfigured = false,
+  initialEmailDispatchStatus,
 }: VerifyEmailScreenProps) {
   const isOtpMode = !initialToken && mode === "otp";
 
@@ -55,9 +57,22 @@ export function VerifyEmailScreen({
   const [submittingOtp, setSubmittingOtp] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(initialCooldownSeconds);
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [otpInfo, setOtpInfo] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(
+    initialEmailDispatchStatus === "failed"
+      ? "A tua conta foi criada, mas não foi possível submeter o e-mail de confirmação agora. Usa a opção de reenvio abaixo."
+      : null
+  );
+  const [otpInfo, setOtpInfo] = useState<string | null>(
+    initialEmailDispatchStatus === "accepted"
+      ? "Pedido de envio de e-mail aceite pelo fornecedor. Verifica a tua caixa de entrada e a pasta de spam."
+      : null
+  );
   const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null);
+
+  // Public resend form state (for unauthenticated users landing on an expired/missing token link)
+  const [publicResendOpen, setPublicResendOpen] = useState(false);
+  const [publicResendEmail, setPublicResendEmail] = useState("");
+  const [publicResendEmailError, setPublicResendEmailError] = useState<string | null>(null);
 
   // Inline email correction before confirmation
   const [editingEmail, setEditingEmail] = useState(false);
@@ -191,6 +206,7 @@ export function VerifyEmailScreen({
         alreadyVerified?: boolean;
         cooldownSeconds?: number;
         retryAfterSeconds?: number;
+        emailDelivery?: { status?: "accepted" | "failed" | "unconfigured"; accepted?: boolean };
         message?: string;
         error?: string;
         devOtpCode?: string;
@@ -216,9 +232,16 @@ export function VerifyEmailScreen({
 
       setCooldown(data.cooldownSeconds ?? 60);
       setOtpCode("");
-      setOtpInfo(
-        data.message || "Novo código de 6 dígitos emitido com validade de 10 minutos."
-      );
+      if (data.emailDelivery?.status === "failed") {
+        setOtpError(
+          data.message ||
+            "Não foi possível submeter o e-mail do código neste momento. Tenta novamente em breve."
+        );
+      } else {
+        setOtpInfo(
+          data.message || "Novo código de 6 dígitos emitido com validade de 10 minutos."
+        );
+      }
       if (data.devOtpCode && !transactionalEmailConfigured) {
         setDemoOtpHint(data.devOtpCode);
         try {
@@ -256,6 +279,7 @@ export function VerifyEmailScreen({
       const data = (await res.json()) as {
         user?: { email: string };
         cooldownSeconds?: number;
+        emailDelivery?: { status?: "accepted" | "failed" | "unconfigured"; accepted?: boolean };
         message?: string;
         error?: string;
         devOtpCode?: string;
@@ -272,9 +296,16 @@ export function VerifyEmailScreen({
       setEditingEmail(false);
       setOtpCode("");
       setCooldown(data.cooldownSeconds ?? 60);
-      setOtpInfo(
-        data.message || "Endereço atualizado e novo código de 6 dígitos emitido."
-      );
+      if (data.emailDelivery?.status === "failed") {
+        setOtpError(
+          data.message ||
+            "Endereço atualizado, mas não foi possível submeter o e-mail do código agora."
+        );
+      } else {
+        setOtpInfo(
+          data.message || "Endereço atualizado e novo código de 6 dígitos emitido."
+        );
+      }
       if (data.devOtpCode && !transactionalEmailConfigured) {
         setDemoOtpHint(data.devOtpCode);
         try {
@@ -290,7 +321,7 @@ export function VerifyEmailScreen({
     }
   }
 
-  // Legacy resend button for expired/invalid token links
+  // Resend verification link (authenticated session first; falls back to non-enumerating email prompt)
   async function handleResendLegacyLink() {
     if (resending) return;
     setResending(true);
@@ -304,15 +335,16 @@ export function VerifyEmailScreen({
       });
       const data = (await res.json()) as {
         alreadyVerified?: boolean;
+        emailDelivery?: { status?: "accepted" | "failed" | "unconfigured" };
         message?: string;
         error?: string;
       };
+      if (res.status === 401) {
+        setPublicResendOpen(true);
+        return;
+      }
       if (!res.ok) {
-        setOtpError(
-          res.status === 401
-            ? "Inicia sessão na tua conta WALK para pedir um novo código de verificação."
-            : data.error || "Não foi possível reenviar agora."
-        );
+        setOtpError(data.error || "Não foi possível reenviar agora.");
         return;
       }
       if (data.alreadyVerified) {
@@ -320,9 +352,52 @@ export function VerifyEmailScreen({
         setTokenMessage(data.message || "O teu endereço de e-mail já está confirmado.");
         return;
       }
+      if (data.emailDelivery?.status === "failed") {
+        setOtpError(
+          data.message ||
+            "Não foi possível submeter o novo e-mail de confirmação neste momento."
+        );
+        return;
+      }
       setOtpInfo(data.message || "Novo pedido de verificação emitido.");
     } catch {
       setOtpError("Erro de rede ao reenviar verificação.");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  async function handlePublicResendByEmail(e: FormEvent) {
+    e.preventDefault();
+    if (resending) return;
+
+    const mailErr = validateEmailClient(publicResendEmail);
+    setPublicResendEmailError(mailErr);
+    if (mailErr) return;
+
+    setResending(true);
+    setOtpError(null);
+    setOtpInfo(null);
+
+    try {
+      const res = await fetch("/api/auth/verify-email/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: publicResendEmail.trim() }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setOtpError(data.error || "Não foi possível processar o pedido de reenvio.");
+        return;
+      }
+      setPublicResendOpen(false);
+      setPublicResendEmail("");
+      setOtpInfo(
+        data.message ||
+          "Se existir uma conta pendente de confirmação associada a este endereço, processámos o pedido de reenvio."
+      );
+    } catch {
+      setOtpError("Erro de rede ao pedir novo e-mail de confirmação.");
     } finally {
       setResending(false);
     }
@@ -418,7 +493,22 @@ export function VerifyEmailScreen({
                   tone="error"
                   title="Verificação não concluída"
                   description={otpError}
-                />
+                >
+                  {initialEmailDispatchStatus === "failed" && (
+                    <div className="pt-2">
+                      <AuthButton
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        loading={resending}
+                        onClick={handleResendLegacyLink}
+                      >
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        Tentar reenviar e-mail de confirmação
+                      </AuthButton>
+                    </div>
+                  )}
+                </AuthFeedback>
               )}
 
               {otpInfo && !otpError && (
@@ -602,16 +692,57 @@ export function VerifyEmailScreen({
             )}
 
             <div className="pt-2 space-y-2.5">
-              <AuthButton
-                type="button"
-                variant="secondary"
-                size="md"
-                loading={resending}
-                onClick={handleResendLegacyLink}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Reenviar link de verificação
-              </AuthButton>
+              {publicResendOpen ? (
+                <form
+                  onSubmit={handlePublicResendByEmail}
+                  noValidate
+                  className="text-left space-y-3 rounded-2xl border border-white/12 bg-[#080B0A]/65 p-4"
+                >
+                  <AuthField
+                    id="verify-public-resend-email"
+                    label="E-mail da conta"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    required
+                    value={publicResendEmail}
+                    onChange={(e) => {
+                      setPublicResendEmail(e.target.value);
+                      if (publicResendEmailError) setPublicResendEmailError(null);
+                    }}
+                    error={publicResendEmailError}
+                    placeholder="nome@exemplo.com"
+                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <AuthButton type="submit" size="md" loading={resending}>
+                      Pedir novo link
+                    </AuthButton>
+                    <AuthButton
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      disabled={resending}
+                      onClick={() => {
+                        setPublicResendOpen(false);
+                        setPublicResendEmailError(null);
+                      }}
+                    >
+                      Cancelar
+                    </AuthButton>
+                  </div>
+                </form>
+              ) : (
+                <AuthButton
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  loading={resending}
+                  onClick={handleResendLegacyLink}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Reenviar link de verificação
+                </AuthButton>
+              )}
               <Link
                 href="/entrar"
                 className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-white hover:bg-[#00994C] transition-colors"

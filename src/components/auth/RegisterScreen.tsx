@@ -112,6 +112,13 @@ export function RegisterScreen({
       let data: {
         error?: string;
         user?: { id?: string };
+        emailDispatched?: boolean;
+        emailDelivery?: {
+          status?: "accepted" | "failed" | "unconfigured";
+          accepted?: boolean;
+          canResend?: boolean;
+          message?: string;
+        };
         devVerificationToken?: string;
         devOtpCode?: string;
         fallbackSessionToken?: string;
@@ -172,8 +179,17 @@ export function RegisterScreen({
         setIframeFallbackToken(null);
       }
 
-      setSuccessMessage("Conta criada com sucesso. A preparar confirmação de e-mail...");
-      window.location.assign("/verificar-email?from=register");
+      const deliveryStatus = data.emailDelivery?.status;
+      setSuccessMessage(
+        deliveryStatus === "failed"
+          ? "Conta criada. A abrir verificação de e-mail para poderes reenviar o código..."
+          : "Conta criada com sucesso. A preparar confirmação de e-mail..."
+      );
+      const nextUrl =
+        deliveryStatus === "failed" || deliveryStatus === "accepted"
+          ? `/verificar-email?from=register&email_status=${deliveryStatus}`
+          : "/verificar-email?from=register";
+      window.location.assign(nextUrl);
     } catch {
       setFormError(
         "Erro de comunicação ao criar conta. Verifica a ligação e tenta novamente."

@@ -6,7 +6,9 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
+import { shouldExposeDevAuthTokens } from "@/lib/email/resend";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { logSecurityEvent } from "@/lib/services/auth.service";
 import {
   getEmailOtpCooldownStatus,
   OtpError,
@@ -16,6 +18,7 @@ import {
 import {
   isTransactionalEmailConfigured,
   sendEmailOtpMessage,
+  sendWelcomeEmailMessage,
 } from "@/lib/services/email.service";
 
 const verifyOtpSchema = z.object({
@@ -92,12 +95,32 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
+    const wasAlreadyVerified = auth.user.emailVerified;
     const result = verifyEmailOtpCode({
       userId: auth.user.id,
       code: parsed.data.code,
       ipAddress,
       userAgent,
     });
+
+    if (!wasAlreadyVerified && result.user.email) {
+      const welcomeDispatch = await sendWelcomeEmailMessage({
+        to: result.user.email,
+        fullName: result.user.fullName,
+        origin: request.nextUrl.origin,
+        idempotencyKey: `walk-welcome:${result.user.id}`,
+      });
+      if (welcomeDispatch.status === "failed") {
+        logSecurityEvent({
+          userId: result.user.id,
+          eventType: "welcome_email_dispatch_failed",
+          severity: "warning",
+          summary: `Falha operacional ao submeter e-mail de boas-vindas (${welcomeDispatch.errorCode || "provider_error"}).`,
+          ipAddress,
+          userAgent,
+        });
+      }
+    }
 
     return NextResponse.json({
       verified: true,
@@ -167,18 +190,39 @@ export async function PATCH(request: NextRequest) {
       to: updated.user.email,
       fullName: updated.user.fullName,
       otpCode: updated.rawOtpCode,
+      idempotencyKey: `walk-otp-email-update:${updated.user.id}:${updated.expiresAt}`,
     });
+
+    if (delivery.status === "failed") {
+      logSecurityEvent({
+        userId: updated.user.id,
+        eventType: "otp_email_dispatch_failed",
+        severity: "warning",
+        summary: `Falha operacional ao enviar código OTP após correção de e-mail (${delivery.errorCode || "provider_error"}).`,
+        ipAddress,
+        userAgent,
+      });
+    }
+
+    const exposeDev = shouldExposeDevAuthTokens();
+    const message =
+      delivery.status === "accepted"
+        ? "Endereço atualizado. Pedido de envio do novo código de 6 dígitos aceite."
+        : delivery.status === "failed"
+          ? "Endereço atualizado, mas não foi possível submeter o e-mail do código agora. Tenta reenviar dentro de instantes."
+          : "Endereço atualizado e novo código de 6 dígitos gerado no servidor.";
 
     return NextResponse.json({
       user: updated.user,
-      emailDispatched: delivery.delivered,
+      emailDispatched: delivery.accepted,
+      emailDelivery: {
+        status: delivery.status,
+        accepted: delivery.accepted,
+      },
       cooldownSeconds: updated.cooldownSeconds,
       expiresAt: updated.expiresAt,
-      message: delivery.delivered
-        ? "Endereço atualizado. Enviámos um novo código de 6 dígitos para o teu e-mail."
-        : "Endereço atualizado e novo código de 6 dígitos gerado no servidor.",
-      devOtpCode:
-        process.env.WALK_MODE !== "production" ? updated.rawOtpCode : undefined,
+      message,
+      devOtpCode: exposeDev ? updated.rawOtpCode : undefined,
     });
   } catch (err) {
     if (err instanceof OtpError) {
