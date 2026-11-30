@@ -883,9 +883,9 @@ export default function PerfilAppPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <nav
           aria-label="Secções do perfil"
-          className="lg:col-span-3 lg:sticky lg:top-24"
+          className="min-w-0 w-full max-w-full lg:col-span-3 lg:sticky lg:top-24"
         >
-          <div className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0 -mx-1 px-1 lg:mx-0 lg:px-0">
+          <div className="flex w-full max-w-full min-w-0 lg:flex-col gap-1.5 overflow-x-auto overscroll-x-contain pb-1 lg:pb-0">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               const hasPending =

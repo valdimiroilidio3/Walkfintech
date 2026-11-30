@@ -143,14 +143,14 @@ export function Card({
 }) {
   const pad = {
     none: "",
-    sm: "p-4",
-    md: "p-5 sm:p-6",
-    lg: "p-6 sm:p-8",
+    sm: "p-3.5 sm:p-4",
+    md: "p-4 sm:p-6",
+    lg: "p-5 sm:p-8",
   };
   return (
     <div
       className={cn(
-        "rounded-2xl border border-walk-border bg-walk-surface shadow-walk-xs",
+        "w-full max-w-full min-w-0 rounded-2xl border border-walk-border bg-walk-surface shadow-walk-xs",
         hover && "transition-all duration-200 ease-walk hover:border-walk-border-strong hover:shadow-walk-sm",
         pad[padding],
         className

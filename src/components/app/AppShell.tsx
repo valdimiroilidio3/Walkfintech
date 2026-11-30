@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="walk-app-shell min-h-screen bg-walk-surface-alt text-walk-ink flex">
+    <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-walk-border bg-walk-surface z-30">
         <div className="flex h-16 items-center justify-between px-6 border-b border-walk-border">
@@ -254,21 +254,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-20 h-16 border-b border-walk-border bg-walk-surface/90 backdrop-blur-md px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border bg-walk-surface/90 backdrop-blur-md pt-safe">
+          <div className="h-16 w-full max-w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-label="Abrir menu de navegação"
-              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink transition-colors"
+              className="lg:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink transition-colors"
             >
               <Menu className="h-5 w-5" />
             </button>
             <Link
               href="/app"
-              className="lg:hidden flex items-center gap-2"
+              className="lg:hidden flex items-center gap-2 shrink-0 py-1"
               aria-label="WALK Início"
             >
               <WalkBrandMark variant="avatar" size={24} decorative />
@@ -304,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Theme Toggle */}
             <button
               type="button"
@@ -319,7 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ? "Modo claro"
                   : "Modo escuro"
               }
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -335,7 +336,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-pressed={hideBalances}
               aria-label={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
               title={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface-alt px-2.5 sm:px-3 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="hidden min-[360px]:inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface-alt px-2.5 sm:px-3 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               {hideBalances ? (
                 <>
@@ -353,7 +354,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/seguranca"
               aria-label="Segurança da conta"
-              className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               <WalkIcon name="security" size={16} />
             </Link>
@@ -365,7 +366,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ? `Notificações (${unreadNotifications} por ler)`
                   : "Notificações"
               }
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               <WalkIcon name="notifications" size={16} />
               {unreadNotifications > 0 && (
@@ -378,7 +379,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/perfil"
               aria-label="Perfil e preferências"
-              className="ml-0.5 rounded-full focus-visible:ring-2 focus-visible:ring-walk-green"
+              className="ml-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-walk-green"
             >
               <UserAvatar
                 fullName={user.fullName}
@@ -386,6 +387,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 size="md"
               />
             </Link>
+          </div>
           </div>
         </header>
 
@@ -465,14 +467,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        {/* Page Container */}
+        {/* Page Container — fluid full width on mobile, comfortable reading cap on wide desktop */}
         <main
           data-compact={user.compactMode ? "true" : "false"}
           data-analytics-consent={user.analyticsConsent ? "granted" : "denied"}
           className={cn(
-            "flex-1 mx-auto w-full max-w-6xl pb-28 lg:pb-12",
+            "flex-1 mx-auto w-full max-w-full lg:max-w-7xl min-w-0 pb-mobile-nav-safe lg:pb-12",
             user.compactMode
-              ? "px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5"
+              ? "px-3 sm:px-5 lg:px-6 py-4 sm:py-5"
               : "px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7"
           )}
         >
@@ -481,18 +483,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             initial={{ opacity: 0.72, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
+            className="w-full max-w-full min-w-0"
           >
             {children}
           </motion.div>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — Compact, Ergonomic, Safe-Area Aware */}
+      {/* Mobile Bottom Navigation Bar — Full-Width, Ergonomic, Safe-Area Aware */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-walk-border bg-walk-surface/95 backdrop-blur-lg px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-walk-border bg-walk-surface/95 backdrop-blur-lg px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]"
         aria-label="Navegação inferior"
       >
-        <div className="mx-auto max-w-md grid grid-cols-5 items-center gap-1">
+        <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1">
           {MOBILE_BOTTOM_NAV.map((item) => {
             const active = isActive(item.href, item.exact);
 

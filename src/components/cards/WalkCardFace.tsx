@@ -412,14 +412,18 @@ export function WalkCardFace({
       </div>
 
       {/* MIDDLE ROW — Sculpted Metallic EMV Chip + Protected Card Number + Custom Engraving */}
-      <div className="relative z-10 flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-3">
-          <WalkCardChip finish={chipFinish} compact={compact} />
+      <div className="relative z-10 flex flex-col gap-1.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="shrink-0">
+            <WalkCardChip finish={chipFinish} compact={compact} />
+          </div>
           <p
             data-testid="walk-card-digits"
             className={cn(
-              "font-mono font-semibold tracking-[0.2em] tabular-nums",
-              compact ? "text-xs sm:text-sm" : "text-sm sm:text-base"
+              "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0",
+              compact
+                ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
+                : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
             )}
             style={{
               color: textPrimary,

@@ -54,7 +54,7 @@ export function WalkWalletCardSelector({
 
   return (
     <div
-      className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 -mx-1 px-1"
+      className="flex w-full max-w-full min-w-0 items-stretch gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-1 pb-1.5"
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -76,7 +76,7 @@ export function WalkWalletCardSelector({
             onClick={() => onSelect(card.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              "group flex shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+              "group flex w-[78%] min-w-[210px] max-w-[260px] sm:w-auto sm:min-w-[215px] shrink-0 snap-start items-center gap-3 rounded-2xl border px-3.5 py-2.5 min-h-[58px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
               isSelected
                 ? "border-walk-green bg-walk-surface shadow-walk-sm ring-1 ring-walk-green/25"
                 : "border-walk-border bg-walk-surface/75 hover:border-walk-border-strong hover:bg-walk-surface"

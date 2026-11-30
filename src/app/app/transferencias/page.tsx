@@ -158,7 +158,7 @@ function TransferenciasInner() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Main 4-stage Transfer Flow */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0 w-full max-w-full lg:col-span-7">
             <TransferFlow
               accounts={accounts}
               beneficiaries={beneficiaries}
