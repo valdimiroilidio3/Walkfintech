@@ -4,6 +4,7 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   SelectHTMLAttributes,
 } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -67,6 +68,7 @@ interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
   labelRight?: ReactNode;
   rightSlot?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function AuthField({
@@ -77,6 +79,7 @@ export function AuthField({
   labelRight,
   rightSlot,
   className,
+  ref,
   ...props
 }: AuthFieldProps) {
   const errorId = `${id}-error`;
@@ -98,6 +101,7 @@ export function AuthField({
       </div>
       <div className="relative">
         <input
+          ref={ref}
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}

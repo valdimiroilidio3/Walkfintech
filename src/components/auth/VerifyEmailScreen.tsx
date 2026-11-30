@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { AuthCardTransition } from "./AuthPrimitives";
+import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { AuthButton, AuthCardTransition, AuthFeedback } from "./AuthPrimitives";
 
 export function VerifyEmailScreen({
   initialToken = null,
@@ -17,6 +17,11 @@ export function VerifyEmailScreen({
   const [message, setMessage] = useState(
     initialToken ? "" : "Token de verificação em falta no endereço."
   );
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState<{
+    tone: "success" | "error" | "info";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!initialToken) return;
@@ -48,6 +53,56 @@ export function VerifyEmailScreen({
       active = false;
     };
   }, [initialToken]);
+
+  async function handleResendVerification() {
+    if (resending) return;
+    setResending(true);
+    setResendNotice(null);
+
+    try {
+      const res = await fetch("/api/auth/verify-email/resend", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        message?: string;
+        alreadyVerified?: boolean;
+      };
+
+      if (!res.ok) {
+        setResendNotice({
+          tone: "error",
+          text:
+            res.status === 401
+              ? "Inicia sessão na tua conta WALK para pedir um novo link de verificação."
+              : data.error || "Não foi possível reenviar o link agora.",
+        });
+        return;
+      }
+
+      if (data.alreadyVerified) {
+        setStatus("success");
+        setMessage(data.message || "O teu endereço de e-mail já está confirmado.");
+        return;
+      }
+
+      setResendNotice({
+        tone: "success",
+        text:
+          data.message ||
+          "Novo link de verificação emitido com sucesso.",
+      });
+    } catch {
+      setResendNotice({
+        tone: "error",
+        text: "Erro de rede ao pedir novo link de verificação.",
+      });
+    } finally {
+      setResending(false);
+    }
+  }
 
   return (
     <div className="w-full max-w-[440px] mx-auto">
@@ -103,7 +158,32 @@ export function VerifyEmailScreen({
               </h1>
               <p className="text-sm text-white/70">{message}</p>
             </div>
+
+            {resendNotice && (
+              <div className="text-left">
+                <AuthFeedback
+                  tone={resendNotice.tone}
+                  title={
+                    resendNotice.tone === "success"
+                      ? "Pedido processado"
+                      : "Atenção"
+                  }
+                  description={resendNotice.text}
+                />
+              </div>
+            )}
+
             <div className="pt-2 space-y-2.5">
+              <AuthButton
+                type="button"
+                variant="secondary"
+                size="md"
+                loading={resending}
+                onClick={handleResendVerification}
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Reenviar link de verificação
+              </AuthButton>
               <Link
                 href="/entrar"
                 className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-white hover:bg-[#00994C] transition-colors"

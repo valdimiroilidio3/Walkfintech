@@ -4,9 +4,12 @@ import {
   guardCsrfAndRateLimit,
   isIframeBearerFallbackEnabled,
   jsonError,
+  revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
 import { registerUser } from "@/lib/services/auth.service";
+import { sendEmailVerificationMessage } from "@/lib/services/email.service";
+import { resolveOAuthOrigin } from "@/lib/services/oauth.service";
 import { registerSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -34,13 +37,25 @@ export async function POST(request: NextRequest) {
       userAgent,
     });
 
+    // Strict session rotation on fresh registration
+    revokeExistingRequestSession(request);
+
+    // Send real verification email when a transactional provider (e.g. Resend) is configured
+    const emailDelivery = await sendEmailVerificationMessage({
+      to: result.user.email,
+      fullName: result.user.fullName,
+      rawToken: result.verificationTokenDev,
+      origin: resolveOAuthOrigin(request),
+    });
+
     const allowFallback =
       Boolean(body?.iframeFallback) && isIframeBearerFallbackEnabled();
 
     const response = NextResponse.json(
       {
         user: result.user,
-        // Exposed strictly in isolated demo/dev mode because no real SMTP provider is connected
+        emailDispatched: emailDelivery.delivered,
+        // Exposed strictly in isolated demo/dev mode when no real email provider is configured
         devVerificationToken:
           process.env.WALK_MODE !== "production"
             ? result.verificationTokenDev

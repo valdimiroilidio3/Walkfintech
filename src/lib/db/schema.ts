@@ -303,4 +303,44 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   message TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS oauth_identities (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK(provider IN ('google', 'apple')),
+  issuer TEXT NOT NULL,
+  provider_subject TEXT NOT NULL,
+  email TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  is_private_email INTEGER NOT NULL DEFAULT 0,
+  display_name TEXT,
+  created_at TEXT NOT NULL,
+  last_login_at TEXT NOT NULL,
+  UNIQUE(provider, issuer, provider_subject)
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_identities_user ON oauth_identities(user_id);
+
+CREATE TABLE IF NOT EXISTS oauth_used_states (
+  state_hash TEXT PRIMARY KEY,
+  provider TEXT NOT NULL CHECK(provider IN ('google', 'apple')),
+  consumed_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_pending_links (
+  id TEXT PRIMARY KEY,
+  existing_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK(provider IN ('google', 'apple')),
+  issuer TEXT NOT NULL,
+  provider_subject TEXT NOT NULL,
+  email TEXT NOT NULL,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  is_private_email INTEGER NOT NULL DEFAULT 0,
+  display_name TEXT,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_pending_links_user ON oauth_pending_links(existing_user_id);
 `;

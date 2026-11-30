@@ -20,6 +20,17 @@ import type {
   WebAuthnCredentialRecord,
 } from "../types";
 
+export class AuthError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly statusCode = 400
+  ) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
 export const SESSION_COOKIE_NAME = "walk_session";
 const SESSION_SHORT_MS = 1000 * 60 * 60 * 12; // 12 hours
 const SESSION_LONG_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
@@ -561,23 +572,29 @@ export function createPasswordReset(
   email: string,
   ipAddress: string,
   userAgent: string
-): { devResetToken: string | null } {
+): { devResetToken: string | null; recipientName: string | null } {
   ensureDemoSeeded();
   const db = getDb();
   const userRow = db
-    .prepare("SELECT id FROM users WHERE email = ?")
+    .prepare("SELECT id, full_name, closed_at FROM users WHERE email = ?")
     .get(email.toLowerCase());
 
   // Never disclose whether an email exists in production API responses;
   // in demo mode we return devResetToken only when found so flows can be tested end-to-end.
-  if (!userRow) {
-    return { devResetToken: null };
+  if (!userRow || userRow.closed_at) {
+    return { devResetToken: null, recipientName: null };
   }
 
   const userId = String(userRow.id);
+  const recipientName = String(userRow.full_name || "Cliente WALK");
   const rawToken = generateOpaqueToken(24);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
+
+  // Invalidate any previous unused password reset tokens for this user
+  db.prepare(
+    "UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+  ).run(now.toISOString(), userId);
 
   db.prepare(`
     INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at)
@@ -593,7 +610,7 @@ export function createPasswordReset(
     userAgent,
   });
 
-  return { devResetToken: rawToken };
+  return { devResetToken: rawToken, recipientName };
 }
 
 export function executePasswordReset(
@@ -666,6 +683,70 @@ export function verifyEmailByToken(rawToken: string): { verified: boolean; userI
   });
 
   return { verified: true, userId };
+}
+
+export function resendEmailVerification(params: {
+  userId: string;
+  ipAddress: string;
+  userAgent: string;
+}): {
+  alreadyVerified: boolean;
+  rawToken: string | null;
+  email: string;
+  fullName: string;
+} {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT id, email, full_name, email_verified, closed_at FROM users WHERE id = ?")
+    .get(params.userId);
+
+  if (!row || row.closed_at) {
+    throw new AuthError("user_not_found", "Conta não encontrada.", 404);
+  }
+
+  const email = String(row.email);
+  const fullName = String(row.full_name);
+
+  if (Boolean(row.email_verified)) {
+    return {
+      alreadyVerified: true,
+      rawToken: null,
+      email,
+      fullName,
+    };
+  }
+
+  const rawToken = generateOpaqueToken(24);
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+
+  runInTransaction((tx) => {
+    tx.prepare(
+      "UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+    ).run(nowIso, params.userId);
+
+    tx.prepare(
+      `INSERT INTO email_verifications (id, user_id, token_hash, expires_at, used_at, created_at)
+       VALUES (?, ?, ?, ?, NULL, ?)`
+    ).run(generateId("emv"), params.userId, hashToken(rawToken), expiresAt, nowIso);
+  });
+
+  logSecurityEvent({
+    userId: params.userId,
+    eventType: "email_verification_resent",
+    severity: "info",
+    summary: "Novo código de verificação de e-mail gerado.",
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  return {
+    alreadyVerified: false,
+    rawToken,
+    email,
+    fullName,
+  };
 }
 
 export function changeUserPassword(params: {

@@ -5,7 +5,12 @@ import { checkRateLimit } from "./security/rate-limit";
 import {
   SESSION_COOKIE_NAME,
   getSessionByRawToken,
+  revokeSessionByRawToken,
 } from "./services/auth.service";
+import {
+  OAUTH_LINK_COOKIE_NAME,
+  OAUTH_TX_COOKIE_NAME,
+} from "./services/oauth.service";
 import type { UserProfile } from "./types";
 
 export function getClientMeta(request: NextRequest): {
@@ -61,6 +66,36 @@ export function guardCsrfAndRateLimit(
   }
 
   return null;
+}
+
+export function guardRateLimitOnly(
+  request: NextRequest,
+  scope: string,
+  maxRequests = 30,
+  windowMs = 60_000
+): NextResponse | null {
+  const { ipAddress } = getClientMeta(request);
+  const rl = checkRateLimit(`${scope}:${ipAddress}`, maxRequests, windowMs);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: `Demasiados pedidos. Tenta novamente dentro de ${rl.retryAfterSeconds} segundos.`,
+        retryAfterSeconds: rl.retryAfterSeconds,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+  return null;
+}
+
+export function revokeExistingRequestSession(request: NextRequest): void {
+  const existingToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (existingToken) {
+    revokeSessionByRawToken(existingToken);
+  }
 }
 
 export function isIframeBearerFallbackEnabled(): boolean {
@@ -206,6 +241,73 @@ export function clearSessionCookie(
     sameSite: "lax",
     secure: false,
     path: "/",
+    maxAge: 0,
+  });
+}
+
+/**
+ * Sets the encrypted short-lived OAuth transaction cookie (`walk_oauth_tx`).
+ * Over HTTPS uses SameSite=None + Secure so Apple's cross-site POST `form_post`
+ * callback delivers the cookie reliably alongside the `state` parameter.
+ */
+export function setOAuthTxCookie(
+  response: NextResponse,
+  sealedValue: string,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  response.cookies.set(OAUTH_TX_COOKIE_NAME, sealedValue, {
+    httpOnly: true,
+    sameSite: secureContext ? "none" : "lax",
+    secure: secureContext,
+    path: "/api/auth/oauth",
+    maxAge: 600,
+  });
+}
+
+export function clearOAuthTxCookie(
+  response: NextResponse,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  response.cookies.set(OAUTH_TX_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: secureContext ? "none" : "lax",
+    secure: secureContext,
+    path: "/api/auth/oauth",
+    maxAge: 0,
+  });
+}
+
+/**
+ * Sets the encrypted short-lived pending account-link cookie (`walk_oauth_link`).
+ * Stored exclusively in an HttpOnly cookie so the link challenge never leaks in URLs or JS.
+ */
+export function setOAuthLinkCookie(
+  response: NextResponse,
+  sealedValue: string,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  response.cookies.set(OAUTH_LINK_COOKIE_NAME, sealedValue, {
+    httpOnly: true,
+    sameSite: secureContext ? "none" : "lax",
+    secure: secureContext,
+    path: "/api/auth/oauth",
+    maxAge: 600,
+  });
+}
+
+export function clearOAuthLinkCookie(
+  response: NextResponse,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  response.cookies.set(OAUTH_LINK_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: secureContext ? "none" : "lax",
+    secure: secureContext,
+    path: "/api/auth/oauth",
     maxAge: 0,
   });
 }

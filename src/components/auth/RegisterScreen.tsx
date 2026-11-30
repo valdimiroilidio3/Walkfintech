@@ -22,9 +22,18 @@ import {
   AuthSelect,
   PasswordStrengthMeter,
 } from "./AuthPrimitives";
+import {
+  DEFAULT_PROVIDERS_STATUS,
+  OAuthProviderButtons,
+  type ClientAuthProvidersStatus,
+} from "./OAuthProviderButtons";
 import { WalkAuthPhoneMockup } from "./WalkAuthPhoneMockup";
 
-export function RegisterScreen() {
+export function RegisterScreen({
+  providers = DEFAULT_PROVIDERS_STATUS,
+}: {
+  providers?: ClientAuthProvidersStatus;
+}) {
   const prefersReducedMotion = useReducedMotion();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -220,6 +229,8 @@ export function RegisterScreen() {
           {successMessage && (
             <AuthFeedback tone="success" title={successMessage} />
           )}
+
+          <OAuthProviderButtons providers={providers} disabled={loading} />
 
           {formError && (
             <AuthFeedback
