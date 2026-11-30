@@ -6,13 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/app/AppShell";
 import { DashboardCardsStrip } from "@/components/app/DashboardCardsStrip";
 import { ExpensesDonutChart } from "@/components/app/DashboardCharts";
+import { TransactionListItem } from "@/components/app/TransactionListItem";
 import {
   Card,
   PageHeader,
   ProgressMetric,
   SectionHeader,
 } from "@/components/ui/primitives";
-import type { AccountSummary, CardRecord } from "@/lib/types";
+import type { AccountSummary, CardRecord, TransactionRecord } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/app",
@@ -131,13 +132,15 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(html).toContain("bg-walk-green");
   });
 
-  it("renders AppShell with 4 balanced sidebar groups, active WALK green indicator, and low-chrome contextual header", () => {
+  it("renders AppShell with deep WALK Forest desktop spine, 4 balanced sidebar groups, active WALK green pill, and low-chrome header", () => {
     const html = renderToStaticMarkup(
       <AppShell>
         <div>Conteúdo principal</div>
       </AppShell>
     );
 
+    expect(html).toContain('data-testid="walk-desktop-sidebar"');
+    expect(html).toContain("bg-[#00221A]");
     expect(html).toContain("Principal");
     expect(html).toContain("Operações");
     expect(html).toContain("Análise");
@@ -147,6 +150,41 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(html).toContain("bg-walk-green");
     expect(html).not.toContain("border-l-");
     expect(html).toContain("Terminar sessão");
+  });
+
+  it("renders Billi-inspired TransactionListItem with day/weekday stamp, recurring icon, and clean right-aligned tabular amount", () => {
+    const recurringTx: TransactionRecord = {
+      id: "tx_netflix_1",
+      userId: "usr_overhaul",
+      accountId: "acc_eur",
+      type: "card_payment",
+      direction: "debit",
+      status: "completed",
+      title: "Netflix Portugal",
+      category: "Subscrições",
+      counterpartyName: "Netflix International B.V.",
+      description: null,
+      cardId: null,
+      fxQuoteId: null,
+      fxRateApplied: null,
+      isSimulated: true,
+      metadata: null,
+      amountMinor: 1199,
+      feeMinor: 0,
+      currency: "EUR",
+      reference: "WLK-SUB-01",
+      createdAt: "2026-11-29T10:15:00.000Z",
+      updatedAt: "2026-11-29T10:15:00.000Z",
+    };
+
+    const html = renderToStaticMarkup(
+      <TransactionListItem tx={recurringTx} />
+    );
+
+    expect(html).toContain("Netflix Portugal");
+    expect(html).toContain("29");
+    expect(html).toContain("11,99");
+    expect(html).toContain("lucide-refresh-cw");
   });
 
   it("renders DashboardCardsStrip with proportional compact ProgressMetric and hairline footer separation", () => {

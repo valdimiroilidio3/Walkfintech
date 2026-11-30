@@ -218,18 +218,21 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-canvas text-walk-ink flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-walk-border/80 bg-walk-surface z-30">
-        <div className="flex h-16 items-center justify-between px-5 border-b border-walk-border/60">
+      {/* Desktop Sidebar — Deep Architectural WALK Forest Spine */}
+      <aside
+        data-testid="walk-desktop-sidebar"
+        className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#0A3A2D] dark:border-walk-border/80 bg-[#00221A] dark:bg-[#0B120F] text-[#EEF3F0] z-30"
+      >
+        <div className="flex h-16 items-center justify-between px-5 border-b border-white/[0.08]">
           <Link
             href="/app"
             aria-label="WALK Dashboard"
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-lg py-1"
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65D499] rounded-lg py-1"
           >
             <WalkBrandMark variant="avatar" size={28} decorative />
-            <WalkLogo variant="auto" size="md" showMark={false} />
+            <WalkLogo variant="light" size="md" showMark={false} />
           </Link>
-          <span className="rounded-md bg-walk-muted/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-muted">
+          <span className="rounded-md bg-white/[0.09] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[#B7CEC3]">
             Demo
           </span>
         </div>
@@ -240,7 +243,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.title}>
-              <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-walk-ink-muted/85">
+              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#6F8F80]">
                 {group.title}
               </p>
               <ul className="space-y-0.5">
@@ -252,26 +255,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center justify-between rounded-xl px-3 py-2 text-[13.5px] font-medium transition-all duration-150 ease-walk",
+                          "group relative flex items-center justify-between rounded-xl px-3 py-2 text-[13.5px] font-medium transition-all duration-150 ease-walk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65D499]",
                           active
-                            ? "bg-walk-muted/90 text-walk-ink font-semibold"
-                            : "text-walk-ink-secondary hover:bg-walk-muted/45 hover:text-walk-ink"
+                            ? "bg-walk-green text-[#FAFBF9] font-semibold shadow-[0_6px_18px_rgba(0,133,66,0.34)]"
+                            : "text-[#B6C9BF] hover:bg-white/[0.07] hover:text-[#FAFBF9]"
                         )}
                       >
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-1 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-full bg-walk-green"
-                          />
-                        )}
                         <span className="flex items-center gap-3 min-w-0">
                           {renderNavIcon(
                             item,
                             cn(
                               "h-[17px] w-[17px] shrink-0 transition-colors",
                               active
-                                ? "text-walk-green-text"
-                                : "text-walk-ink-muted group-hover:text-walk-ink"
+                                ? "text-[#FAFBF9]"
+                                : "text-[#7B9B8C] group-hover:text-[#D5E6DD]"
                             ),
                             17
                           )}
@@ -279,7 +276,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </span>
                         {item.href === "/app/notificacoes" &&
                           unreadNotifications > 0 && (
-                            <span className="rounded-full bg-walk-green px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums leading-none">
+                            <span
+                              className={cn(
+                                "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none",
+                                active
+                                  ? "bg-[#FAFBF9] text-[#003328]"
+                                  : "bg-walk-green text-[#FAFBF9]"
+                              )}
+                            >
                               {unreadNotifications > 9 ? "9+" : unreadNotifications}
                             </span>
                           )}
@@ -292,10 +296,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-walk-border/70 p-3 space-y-1.5">
+        <div className="border-t border-white/[0.09] p-3 space-y-1.5">
           <Link
             href="/app/perfil"
-            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-walk-muted/55 transition-colors"
+            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/[0.07] transition-colors"
           >
             <UserAvatar
               fullName={user.fullName}
@@ -303,10 +307,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               size="md"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-walk-ink leading-tight">
+              <p className="truncate text-xs font-semibold text-[#F2F6F4] leading-tight">
                 {user.fullName}
               </p>
-              <p className="truncate text-[11px] text-walk-ink-muted leading-tight mt-0.5">
+              <p className="truncate text-[11px] text-[#8AA79A] leading-tight mt-0.5">
                 {user.email}
               </p>
             </div>
@@ -316,7 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-walk-ink-muted hover:bg-walk-danger-bg hover:text-walk-danger transition-colors"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#9AB5A8] hover:bg-red-500/15 hover:text-red-200 transition-colors"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{loggingOut ? "A terminar..." : "Terminar sessão"}</span>
