@@ -5,8 +5,8 @@ import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
-import { HeroCardShowcase } from "@/components/public/landing/HeroCardShowcase";
 import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
+import { WalkInteractiveCard3D } from "@/components/public/landing/WalkInteractiveCard3D";
 import {
   DEMO_EXPENSE_SERIES,
   DEMO_TRANSACTIONS_PREVIEW,
@@ -80,38 +80,36 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(DEMO_TRANSACTIONS_PREVIEW.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("renders the redesigned dark hero with lime-green WALK card, exact European Portuguese copy, functional Como funciona section, and zero third-party logos", () => {
+  it("renders the standalone 3D card dark hero with exact European Portuguese copy, functional Como funciona section, and zero third-party logos", () => {
     mockUsePathname.mockReturnValue("/");
     const html = renderToStaticMarkup(<HomePage />);
 
     // Deep obsidian #080908 canvas & lime-green / charcoal CTA tokens
     expect(html).toContain("#080908");
     expect(html).toContain("#B9F52F");
-    expect(html).toContain("#1F2220");
+    expect(html).toContain("#1C1E1D");
 
     // Exact European Portuguese Hero copy
+    expect(html).toContain("O teu dinheiro.");
+    expect(html).toContain("Sem fronteiras.");
     expect(html).toContain(
-      "Carrega a tua conta. Usa o cartão como qualquer outro."
+      "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro. Tudo num só lugar."
     );
-    expect(html).toContain(
-      "Cria e gere o teu cartão WALK diretamente na app. Descobre uma forma simples de acompanhar as tuas operações."
-    );
-    expect(html).toContain("Obter o cartão");
-    expect(html).toContain("Como funciona");
+    expect(html).toContain("Começar agora");
+    expect(html).toContain("Descobrir como funciona");
+    expect(html).toContain("Simples de usar");
+    expect(html).toContain("Segurança e controlo");
+    expect(html).toContain("Tudo na mesma app");
     expect(html).toContain('href="/registar"');
     expect(html).toContain('href="#como-funciona"');
     expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
 
-    // Hero smartphone + lime-green WALK card centerpiece rendered BEFORE copy on mobile (order-1 -> order-2)
+    // Standalone interactive 3D WALK card centerpiece (without smartphone mockup)
     expect(html).toContain('data-testid="walk-landing-hero"');
-    expect(html).toContain('data-testid="walk-hero-card-showcase"');
+    expect(html).toContain('data-testid="walk-hero-3d-card-stage"');
+    expect(html).toContain('data-testid="walk-card-cursor-mask"');
     expect(html).toContain("aspect-[1.586/1]");
-    expect(html).toContain("order-1");
-    expect(html).toContain("order-2");
-    expect(html).toContain(
-      "Cartão WALK verde-limão com símbolo oficial WALK e tecnologia contactless"
-    );
 
     // Functional "Como funciona" anchor target section
     expect(html).toContain('id="como-funciona"');
@@ -167,17 +165,17 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     );
   });
 
-  it("renders WalkHeroSection and HeroCardShowcase with accessible heading landmark and zero fake card numbers", () => {
+  it("renders WalkHeroSection and WalkInteractiveCard3D with accessible heading landmark and zero fake card numbers", () => {
     const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
     expect(heroHtml).toContain('aria-labelledby="walk-hero-heading"');
     expect(heroHtml).toContain('id="walk-hero-heading"');
     expect(heroHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
     expect(heroHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
 
-    const showcaseHtml = renderToStaticMarkup(<HeroCardShowcase />);
-    expect(showcaseHtml).toContain('data-testid="walk-hero-card-showcase"');
-    expect(showcaseHtml).toContain("aspect-[1.586/1]");
-    expect(showcaseHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
+    const cardHtml = renderToStaticMarkup(<WalkInteractiveCard3D />);
+    expect(cardHtml).toContain('data-testid="walk-hero-3d-card-stage"');
+    expect(cardHtml).toContain("aspect-[1.586/1]");
+    expect(cardHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
   });
 
   it("renders front and rear hero smartphone mockups with tabular balances, currency selector, SVG chart, and real app deep-links", () => {
@@ -267,14 +265,19 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders minimalist #080908 PublicHeader on / (icon only left + outlined Obter o cartão right) and preserves full nav on secondary pages", () => {
+  it("renders minimalist #080908 PublicHeader on / (icon only left + editorial nav + outlined Obter o meu cartão right) and preserves full nav on secondary pages", () => {
     mockUsePathname.mockReturnValue("/");
     const homeHeaderHtml = renderToStaticMarkup(<PublicHeader />);
     expect(homeHeaderHtml).toContain('data-testid="walk-home-header"');
     expect(homeHeaderHtml).toContain("#080908");
     expect(homeHeaderHtml).toContain("Saltar para o conteúdo principal");
     expect(homeHeaderHtml).toContain('aria-label="WALK — Página inicial"');
-    expect(homeHeaderHtml).toContain("Obter o cartão");
+    expect(homeHeaderHtml).toContain("Funcionalidades");
+    expect(homeHeaderHtml).toContain("Como funciona");
+    expect(homeHeaderHtml).toContain("Segurança");
+    expect(homeHeaderHtml).toContain("Suporte");
+    expect(homeHeaderHtml).toContain("Entrar");
+    expect(homeHeaderHtml).toContain("Obter o meu cartão");
     expect(homeHeaderHtml).toContain('href="/registar"');
     // No wordmark text next to the icon on "/"
     expect(homeHeaderHtml).not.toContain("FINTECH");

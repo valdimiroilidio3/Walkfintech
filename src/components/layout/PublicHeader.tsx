@@ -72,7 +72,7 @@ export function PublicHeader() {
     return (
       <header
         data-testid="walk-home-header"
-        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.07] bg-[#080908]/95 text-[#F5F7F6] backdrop-blur-md"
+        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.06] bg-[#080908]/95 text-[#F5F7F6] backdrop-blur-md"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <a
@@ -82,7 +82,7 @@ export function PublicHeader() {
           Saltar para o conteúdo principal
         </a>
 
-        <div className="mx-auto flex h-[72px] sm:h-[82px] w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+        <div className="mx-auto flex h-[72px] sm:h-[82px] w-full max-w-[1200px] items-center justify-between gap-2.5 sm:gap-4 px-4 sm:px-8 lg:px-10">
           {/* Top-left: Official WALK icon ONLY — zero text beside the logo */}
           <Link
             href="/"
@@ -92,14 +92,56 @@ export function PublicHeader() {
             <WalkBrandMark variant="negative" size={32} decorative />
           </Link>
 
-          {/* Top-right: Outlined "Obter o cartão ↗" CTA */}
-          <Link
-            href="/registar"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-transparent px-4 sm:px-5 text-[13px] sm:text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9F52F] hover:text-[#B9F52F] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+          {/* Center desktop links matching editorial reference */}
+          <nav
+            aria-label="Navegação principal"
+            className="hidden md:flex items-center gap-7 lg:gap-9 text-[13px] font-medium text-[#C8D0CB]"
           >
-            <span>Obter o cartão</span>
-            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
+            <Link
+              href="#funcionalidades"
+              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            >
+              Funcionalidades
+            </Link>
+            <Link
+              href="#como-funciona"
+              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            >
+              Como funciona
+            </Link>
+            <Link
+              href="#seguranca"
+              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            >
+              Segurança
+            </Link>
+            <Link
+              href="/ajuda"
+              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            >
+              Suporte
+            </Link>
+          </nav>
+
+          {/* Top-right: Entrar + Outlined lime-bordered "Obter o meu cartão ↗" */}
+          <div className="flex items-center gap-2.5 sm:gap-5 shrink-0">
+            <Link
+              href="/entrar"
+              className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-[13px] font-semibold whitespace-nowrap text-[#E2E7E4] transition-colors hover:text-[#B9F52F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            >
+              Entrar
+            </Link>
+            <Link
+              href="/registar"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#B9F52F]/70 bg-transparent px-3 sm:px-5 text-[12px] sm:text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9F52F] hover:bg-[#B9F52F]/10 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+            >
+              <span>Obter o meu cartão</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#B9F52F]"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
         </div>
       </header>
     );

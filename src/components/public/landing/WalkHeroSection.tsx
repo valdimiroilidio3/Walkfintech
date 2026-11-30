@@ -2,17 +2,24 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
-import { HeroCardShowcase } from "./HeroCardShowcase";
+import { Layers, Play, Send, ShieldCheck, Zap } from "lucide-react";
+import { WalkInteractiveCard3D } from "./WalkInteractiveCard3D";
 import { WALK_LANDING_TRANSITIONS } from "./landing-tokens";
 
+const HERO_PILLARS = [
+  { icon: Zap, label: "Simples de usar" },
+  { icon: ShieldCheck, label: "Segurança e controlo" },
+  { icon: Layers, label: "Tudo na mesma app" },
+] as const;
+
 /**
- * Redesigned WALK Fintech Landing Hero Section.
- * - Deep obsidian #080908 canvas with a subtle oversized WALK emblem watermark.
- * - Mobile-first visual order: Dark smartphone + Lime-green WALK card FIRST,
- *   followed by bold title, crisp description, and primary/secondary actions.
- * - Desktop adapts cleanly into a balanced 12-column editorial layout without
- *   over-scaling the card centerpiece.
+ * WALK Fintech Hero Section — Standalone Interactive 3D Card Experience
+ * (No smartphone mockup).
+ *
+ * Centered obsidian canvas (#080908) with subtle luminous lime orbital arcs,
+ * bold high-contrast headline, standalone physical 3D WALK card with cursor-mask
+ * lighting & mobile orientation sensors, clear conversion CTAs, and 3 honest
+ * product pillars.
  */
 export function WalkHeroSection() {
   const prefersReducedMotion = useReducedMotion();
@@ -23,111 +30,158 @@ export function WalkHeroSection() {
       data-testid="walk-landing-hero"
       className="relative w-full max-w-full overflow-x-clip bg-[#080908] text-[#F5F7F6]"
     >
-      {/* Subtle oversized WALK emblem watermark in the deep black background */}
+      {/* Subtle luminous orbital lime arcs behind the standalone 3D card (crisp SVG, zero blur halos) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden select-none"
       >
         <svg
-          viewBox="0 0 400 400"
+          viewBox="0 0 1440 920"
           fill="none"
-          className="absolute left-1/2 top-1/2 h-[540px] w-[540px] sm:h-[680px] sm:w-[680px] lg:left-[68%] lg:h-[760px] lg:w-[760px] -translate-x-1/2 -translate-y-1/2 opacity-[0.04]"
+          preserveAspectRatio="xMidYMid slice"
+          className="h-full w-full"
         >
+          <defs>
+            <radialGradient id="walk-hero-center-glow" cx="50%" cy="52%" r="42%">
+              <stop offset="0%" stopColor="#B9F52F" stopOpacity="0.16" />
+              <stop offset="48%" stopColor="#5CA812" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#080908" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="walk-arc-left" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#B9F52F" stopOpacity="0.48" />
+              <stop offset="55%" stopColor="#82D918" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#080908" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="walk-arc-right" x1="100%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#B9F52F" stopOpacity="0.45" />
+              <stop offset="55%" stopColor="#82D918" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#080908" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="720" cy="485" r="430" fill="url(#walk-hero-center-glow)" />
+
+          {/* Sweeping concentric orbital arcs echoing the reference composition */}
           <path
-            d={WALK_BRAND_EMBLEM_PATH}
-            fill="#B9F52F"
-            fillRule="evenodd"
-            clipRule="evenodd"
+            d="M 190 540 A 520 520 0 0 1 560 155"
+            stroke="url(#walk-arc-left)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 1245 450 A 520 520 0 0 1 920 790"
+            stroke="url(#walk-arc-right)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M -40 770 Q 170 835 320 940"
+            stroke="url(#walk-arc-left)"
+            strokeWidth="2"
+            strokeLinecap="round"
           />
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 pb-16 pt-6 sm:px-8 sm:pb-20 sm:pt-10 lg:px-10 lg:pb-24 lg:pt-14">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Card + Dark Smartphone Showcase: FIRST on mobile, right column on desktop */}
-          <div className="order-1 min-w-0 lg:order-2 lg:col-span-6">
-            <HeroCardShowcase />
-          </div>
+      <div className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-col items-center px-5 pb-16 pt-8 text-center sm:px-8 sm:pb-20 sm:pt-12 lg:px-10 lg:pb-24 lg:pt-14">
+        {/* Bold Two-Line Headline + Concise Subtitle */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.55,
+            ease: WALK_LANDING_TRANSITIONS.cinematicEase,
+          }}
+          className="max-w-[780px]"
+        >
+          <h1
+            id="walk-hero-heading"
+            className="text-[clamp(2.35rem,8.4vw,4.5rem)] font-bold leading-[1.03] tracking-[-0.035em] text-[#F5F7F6]"
+          >
+            <span className="block">O teu dinheiro.</span>
+            <span className="block text-[#B9F52F]">Sem fronteiras.</span>
+          </h1>
 
-          {/* Editorial Copy & CTAs: BELOW card on mobile, left column on desktop */}
-          <div className="order-2 min-w-0 text-left lg:order-1 lg:col-span-6">
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.55,
-                delay: 0.08,
-                ease: WALK_LANDING_TRANSITIONS.cinematicEase,
-              }}
-            >
-              <h1
-                id="walk-hero-heading"
-                className="text-[clamp(2.15rem,8.4vw,3.95rem)] font-bold leading-[1.05] tracking-[-0.035em] text-[#F5F7F6]"
-              >
-                Carrega a tua conta. Usa o cartão como qualquer outro.
-              </h1>
+          <p className="mx-auto mt-4 max-w-[540px] text-[1rem] leading-[1.58] text-[#B0B8B3] sm:mt-5 sm:text-[1.125rem]">
+            Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro.
+            Tudo num só lugar.
+          </p>
+        </motion.div>
 
-              <p className="mt-5 max-w-[500px] text-[1rem] leading-[1.6] text-[#A4ACA8] sm:mt-6 sm:text-[1.125rem]">
-                Cria e gere o teu cartão WALK diretamente na app. Descobre uma
-                forma simples de acompanhar as tuas operações.
-              </p>
-            </motion.div>
+        {/* Standalone Interactive 3D WALK Card Centerpiece (no phone mockup) */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.65,
+            delay: 0.08,
+            ease: WALK_LANDING_TRANSITIONS.cinematicEase,
+          }}
+          className="mt-7 sm:mt-9 lg:mt-10 w-full"
+        >
+          <WalkInteractiveCard3D />
+        </motion.div>
 
-            {/* Primary Lime-Green CTA + Secondary Charcoal CTA */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.55,
-                delay: 0.16,
-                ease: WALK_LANDING_TRANSITIONS.cinematicEase,
-              }}
-              className="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center"
-            >
-              <Link
-                href="/registar"
-                className="inline-flex min-h-[54px] w-full sm:w-auto items-center justify-center rounded-full bg-[#B9F52F] px-8 text-[15px] font-semibold text-[#080908] shadow-[0_12px_32px_rgba(185,245,47,0.22)] transition-all duration-200 hover:bg-[#C9FA4E] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2FF4C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
-              >
-                Obter o cartão
-              </Link>
+        {/* Primary Lime-Green CTA + Secondary Charcoal CTA */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.55,
+            delay: 0.16,
+            ease: WALK_LANDING_TRANSITIONS.cinematicEase,
+          }}
+          className="mt-8 sm:mt-10 flex w-full max-w-[540px] flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-3.5"
+        >
+          <Link
+            href="/registar"
+            className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-2xl bg-[#B9F52F] px-7 text-[15px] font-bold text-[#080908] shadow-[0_12px_32px_rgba(185,245,47,0.22)] transition-all duration-200 hover:bg-[#C9FA4E] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2FF4C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+          >
+            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Começar agora</span>
+          </Link>
 
-              <Link
-                href="#como-funciona"
-                className="inline-flex min-h-[54px] w-full sm:w-auto items-center justify-center rounded-full border border-white/[0.10] bg-[#1F2220] px-8 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-white/[0.22] hover:bg-[#2A2E2B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
-              >
-                Como funciona
-              </Link>
-            </motion.div>
+          <Link
+            href="#como-funciona"
+            className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-2xl border border-white/[0.10] bg-[#1C1E1D] px-7 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-white/[0.22] hover:bg-[#272A28] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+          >
+            <Play
+              className="h-4 w-4 shrink-0 fill-current"
+              aria-hidden="true"
+            />
+            <span>Descobrir como funciona</span>
+          </Link>
+        </motion.div>
 
-            {/* Discreet access links for returning users & demo exploration */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{
-                duration: 0.5,
-                delay: 0.24,
-                ease: WALK_LANDING_TRANSITIONS.cinematicEase,
-              }}
-              className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#8E9792]"
-            >
-              <Link
-                href="/entrar"
-                className="inline-flex min-h-[36px] items-center font-medium text-[#C5CCC8] transition-colors hover:text-[#B9F52F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] rounded-md"
+        {/* Minimalist 3-Pillar Product Strip */}
+        <motion.ul
+          aria-label="Benefícios principais WALK"
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{
+            duration: 0.5,
+            delay: 0.24,
+            ease: WALK_LANDING_TRANSITIONS.cinematicEase,
+          }}
+          className="mt-9 sm:mt-11 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[13px] font-medium text-[#C8D0CB] sm:divide-x sm:divide-white/15 sm:gap-x-0"
+        >
+          {HERO_PILLARS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li
+                key={item.label}
+                className="inline-flex items-center gap-2 sm:px-6 first:sm:pl-0 last:sm:pr-0"
               >
-                Já tens conta? Iniciar sessão
-              </Link>
-              <span aria-hidden="true" className="text-white/20">
-                ·
-              </span>
-              <Link
-                href="/entrar?demo=1"
-                className="inline-flex min-h-[36px] items-center font-medium text-[#8E9792] transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] rounded-md"
-              >
-                Explorar conta demo
-              </Link>
-            </motion.div>
-          </div>
-        </div>
+                <Icon
+                  className="h-4 w-4 shrink-0 text-[#B9F52F]"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <span>{item.label}</span>
+              </li>
+            );
+          })}
+        </motion.ul>
       </div>
     </section>
   );

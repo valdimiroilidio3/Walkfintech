@@ -19,16 +19,16 @@ import { WalkLandingScenery } from "@/components/public/WalkLandingScenery";
 import { WalkStackedCards3D } from "@/components/public/WalkStackedCards3D";
 
 export const metadata: Metadata = {
-  title: "WALK Fintech — Carrega a tua conta. Usa o cartão como qualquer outro.",
+  title: "WALK Fintech — O teu dinheiro. Sem fronteiras.",
   description:
-    "Cria e gere o teu cartão WALK diretamente na app. Gere contas em EUR, USD, GBP e MZN, limites configuráveis, câmbio transparente e acompanhamento simples das tuas operações.",
+    "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro em EUR, USD, GBP e MZN. Tudo num só lugar.",
   openGraph: {
     siteName: "WALK Fintech",
     locale: "pt_PT",
     type: "website",
-    title: "WALK Fintech — Carrega a tua conta. Usa o cartão como qualquer outro.",
+    title: "WALK Fintech — O teu dinheiro. Sem fronteiras.",
     description:
-      "Cria e gere o teu cartão WALK diretamente na app. Gere contas em EUR, USD, GBP e MZN e acompanha as tuas operações com simplicidade.",
+      "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro em EUR, USD, GBP e MZN. Tudo num só lugar.",
     images: [
       {
         url: "/icon-512.png",
