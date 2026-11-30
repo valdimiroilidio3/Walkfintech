@@ -1,11 +1,11 @@
 import React from "react";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
+import { WalkHeroCard3D } from "@/components/public/WalkHeroCard3D";
+import { WalkStackedCards3D } from "@/components/public/WalkStackedCards3D";
 import {
   HomeFaqAccordion,
   LANDING_FAQ_ITEMS,
@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 
-describe("Public Landing Page — SEO, Structure, Honesty & Accessibility", () => {
+describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Accessibility", () => {
   it("exports specific Portuguese SEO and Open Graph metadata", () => {
     expect(String(homeMetadata.title)).toContain("WALK Fintech");
     expect(String(homeMetadata.description)).toContain("EUR");
@@ -30,47 +30,79 @@ describe("Public Landing Page — SEO, Structure, Honesty & Accessibility", () =
     expect((homeMetadata.openGraph as { locale?: string })?.locale).toBe("pt_PT");
   });
 
-  it("renders full-screen dark WALK hero, rewards architecture without fake cashback, real app feature links, and zero third-party brand leakage", () => {
+  it("renders the dark-emerald reference layout with honest product capabilities, zero invented metrics or partners, and real routes", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
-    // Local optimized hero asset exists and is referenced (zero external image URLs)
-    expect(existsSync(join(process.cwd(), "public/images/walk-hero-bg.jpg"))).toBe(true);
-    expect(html).toContain("walk-hero-bg.jpg");
+    // Deep forest-obsidian canvas & luminous emerald system
+    expect(html).toContain("#07140D");
+    expect(html).toContain("#10241A");
+    expect(html).toContain("#19D83F");
 
-    // Core hero & primary/secondary CTAs
+    // Hero headline, subtitle & primary CTA
     expect(html).toContain("O teu dinheiro.");
-    expect(html).toContain("Mais possibilidades.");
-    expect(html).toContain("À tua maneira.");
-    expect(html).toContain("Explorar a WALK");
-    expect(html).toContain("Entrar na minha conta");
-    expect(html).toContain("Move-te com a WALK.");
+    expect(html).toContain("mundo.");
+    expect(html).toContain("WALK.");
+    expect(html).toContain("Começar agora");
     expect(html).toContain('href="/registar"');
-    expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
-    expect(html).toContain('href="#funcionalidades"');
 
-    // Anchor sections including rewards/advantages & multi-currency wallets
-    expect(html).toContain('id="cartoes"');
-    expect(html).toContain('id="recompensas"');
+    // 4-column verifiable capabilities panel (no fabricated user or transaction counts)
+    expect(html).toContain("4 moedas");
+    expect(html).toContain("EUR, USD, GBP e MZN");
+    expect(html).toContain("Dupla entrada");
+    expect(html).toContain("60s");
+    expect(html).toContain("2 formatos");
+
+    // Discreet capability pillars strip (zero fake third-party partners)
+    expect(html).toContain("Contas Multimoeda");
+    expect(html).toContain("Ledger Auditável");
+    expect(html).toContain("Cartões Instantâneos");
+    expect(html).toContain("Câmbio Transparente");
+    expect(html).toContain("Sessões Seguras");
+    expect(html).toContain("Controlo em Tempo Real");
+
+    // Core 3-feature section
     expect(html).toContain('id="funcionalidades"');
-    expect(html).toContain('id="carteiras"');
-    expect(html).toContain('id="como-funciona"');
-    expect(html).toContain('id="seguranca"');
-    expect(html).toContain('id="faq"');
+    expect(html).toContain("Tudo o que precisas para gerir o teu dinheiro.");
+    expect(html).toContain("Segurança da conta");
+    expect(html).toContain("Movimentação multimoeda");
+    expect(html).toContain("Gestão de cartões");
 
-    // Real implemented app routes linked from alternating feature showcase
-    expect(html).toContain('href="/app"');
+    // Featured stacked 3D cards section
+    expect(html).toContain('id="cartoes"');
+    expect(html).toContain("O teu cartão.");
+    expect(html).toContain("O teu controlo.");
+    expect(html).toContain("Configurar cartão");
+    expect(html).toContain('href="/cartoes"');
     expect(html).toContain('href="/app/cartoes"');
-    expect(html).toContain('href="/app/movimentos"');
-    expect(html).toContain('href="/app/transferencias"');
-    expect(html).toContain('href="/app/estatisticas"');
-    expect(html).toContain('href="/app/perfil"');
 
-    // Transparent demo disclosure & no fabricated cashback percentages or third-party claims
-    expect(html).toContain("Demonstração");
-    expect(html).toContain("não se apresenta aqui como banco licenciado");
+    // Compact security & closing CTA section
+    expect(html).toContain('id="seguranca"');
+    expect(html).toContain('href="/seguranca"');
+    expect(html).toContain('href="/entrar"');
+
+    // Strict honesty: zero real 16-digit PANs, zero CVV, zero invented cashback or third-party brands
+    expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+    expect(html).not.toMatch(/CVV\s+\d{3}/i);
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?%\s*(de\s+)?cashback/i);
-    expect(html).not.toMatch(/\b(Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard)\b/i);
+    expect(html).not.toMatch(
+      /\b(Upwork|Petal|Rakuten|Vice|Dell|Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard|GreenBank)\b/i
+    );
+  });
+
+  it("renders WalkHeroCard3D and WalkStackedCards3D with masked non-sensitive card visuals and accessible labels", () => {
+    const heroCardHtml = renderToStaticMarkup(<WalkHeroCard3D />);
+    expect(heroCardHtml).toContain('role="img"');
+    expect(heroCardHtml).toContain("Cartão WALK multimoeda");
+    expect(heroCardHtml).toContain("CLIENTE WALK");
+    expect(heroCardHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+
+    const stackedHtml = renderToStaticMarkup(<WalkStackedCards3D />);
+    expect(stackedHtml).toContain('role="img"');
+    expect(stackedHtml).toContain("WALK DARK");
+    expect(stackedHtml).toContain("WALK PREMIUM");
+    expect(stackedHtml).toContain("WALK PLUS");
+    expect(stackedHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
   });
 
   it("renders all 4 real WALK Card tiers in FannedCardsShowcase without exposing CVV", () => {
@@ -119,17 +151,15 @@ describe("Public Landing Page — SEO, Structure, Honesty & Accessibility", () =
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders PublicHeader and PublicFooter with accessible landmarks and valid links", () => {
+  it("renders PublicHeader and PublicFooter with accessible landmarks and real routes", () => {
     const headerHtml = renderToStaticMarkup(<PublicHeader />);
     expect(headerHtml).toContain("Saltar para o conteúdo principal");
-    expect(headerHtml).toContain('href="#cartoes"');
     expect(headerHtml).toContain('href="#funcionalidades"');
-    expect(headerHtml).toContain('href="#recompensas"');
-    expect(headerHtml).toContain('href="#como-funciona"');
+    expect(headerHtml).toContain('href="#cartoes"');
     expect(headerHtml).toContain('href="#seguranca"');
+    expect(headerHtml).toContain('href="/sobre"');
     expect(headerHtml).toContain('href="/entrar"');
-    expect(headerHtml).toContain('href="/registar"');
-    expect(headerHtml).toContain("Abrir conta");
+    expect(headerHtml).toContain("Aceder à conta");
 
     const footerHtml = renderToStaticMarkup(<PublicFooter />);
     expect(footerHtml).toContain('href="/legal/privacidade"');
