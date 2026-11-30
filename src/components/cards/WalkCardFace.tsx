@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import {
   WALK_BRAND_EMBLEM_PATH,
   WalkBrandMark,
@@ -5,6 +6,10 @@ import {
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WalkCardArtwork } from "./WalkCardArtwork";
 import { WalkCardChip } from "./WalkCardChip";
+import {
+  WalkCardLiquidRevealOverlay,
+  type WalkCardLiquidRevealHandle,
+} from "./WalkCardLiquidRevealOverlay";
 import {
   WalkCardCustomIconMark,
   WalkCardFullImageLayer,
@@ -72,6 +77,8 @@ export interface WalkCardFaceProps {
   specularY?: number;
   parallaxX?: number;
   parallaxY?: number;
+  liquidRevealRef?: RefObject<WalkCardLiquidRevealHandle | null>;
+  liquidRevealEnabled?: boolean;
 }
 
 /**
@@ -114,6 +121,8 @@ export function WalkCardFace({
   specularY = 22,
   parallaxX = 0,
   parallaxY = 0,
+  liquidRevealRef,
+  liquidRevealEnabled = false,
 }: WalkCardFaceProps) {
   const effectiveColorPreset = studioDesign?.colorPreset ?? colorPreset;
   const effectivePlanTier = studioDesign?.planTier ?? planTier;
@@ -424,6 +433,19 @@ export function WalkCardFace({
           textLayer={studioDesign.textLayer}
           iconLayer={studioDesign.iconLayer}
           isLightSurface={effectiveIsLight}
+        />
+      )}
+
+      {/* Desktop Fine-Pointer Strong Organic Liquid Cursor Reveal Layer */}
+      {liquidRevealEnabled && (
+        <WalkCardLiquidRevealOverlay
+          ref={liquidRevealRef}
+          variant={effectiveIsLight ? "app-light" : "app-dark"}
+          disabled={!liquidRevealEnabled}
+          className={cn(
+            "z-[7]",
+            hasFullImage && "mix-blend-screen opacity-90"
+          )}
         />
       )}
 
