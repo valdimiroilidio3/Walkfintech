@@ -10,7 +10,6 @@ import {
   type PointerEvent,
 } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Compass, RotateCcw } from "lucide-react";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import {
   DEFAULT_CARD_3D_LIMITS,
@@ -25,28 +24,49 @@ import {
   type OrientationSample,
 } from "@/lib/card-3d-physics";
 
-type SensorMode =
-  | "idle"
-  | "needs-permission"
-  | "active"
-  | "denied"
-  | "unsupported";
-
 interface DeviceOrientationConstructorWithPermission {
   requestPermission?: () => Promise<"granted" | "denied">;
 }
 
 /**
- * Standalone physical-grade Interactive 3D WALK Card (no smartphone mockup).
+ * Computes a natural, organic multi-axis floating 3D tilt pose + sweeping
+ * specular light for the card's default active state (no permission prompt needed).
+ */
+function computeAmbientTiltState(
+  elapsedSec: number,
+  lowPower: boolean
+): Card3DState {
+  const rxAmp = lowPower ? 2.6 : 5.4;
+  const ryAmp = lowPower ? 3.4 : 7.6;
+  const rx = 2.4 + Math.sin(elapsedSec * 0.85) * rxAmp;
+  const ry = -3.2 + Math.cos(elapsedSec * 0.62) * ryAmp;
+  const normX = ry / 12;
+  const normY = -rx / 11;
+
+  return {
+    rx,
+    ry,
+    cx: 46 + Math.cos(elapsedSec * 0.62) * 24,
+    cy: 34 + Math.sin(elapsedSec * 0.85) * 18,
+    px: normX,
+    py: normY,
+    glare: 0.42 + (Math.sin(elapsedSec * 0.62 + 0.8) * 0.5 + 0.5) * 0.32,
+  };
+}
+
+/**
+ * Standalone physical-grade Interactive 3D WALK Card.
  *
- * - Desktop: Smooth rAF-damped 3D X/Y rotation, cursor-following radial light,
- *   cursor-following specular luminance mask revealing surface texture & WALK
- *   emblem sheen, multi-layer optical depth parallax, smooth reset on leave,
- *   and full keyboard arrow-key tilt accessibility.
- * - Mobile: Passive / explicitly authorized DeviceOrientationEvent sensor tilt
- *   with neutral-pose calibration, recalibration control, deadzone & smoothing,
- *   and seamless touch-drag / subtle drift fallback when sensors are unavailable
- *   or denied — never blocking navigation, login, or registration.
+ * - Always-on fluid 3D tilt right on load (no authorization prompt or permission
+ *   button required): organic multi-axis physical tilt + sweeping specular light
+ *   immediately active as the card's natural behavior.
+ * - Mobile: Passively layers real DeviceOrientationEvent tilt on browsers that do
+ *   not require permission prompts, plus instant tactile touch-drag tilt
+ *   (touch-pan-y never blocks vertical scroll) with seamless return to fluid 3D tilt.
+ * - Desktop: Smooth rAF-damped cursor-following X/Y tilt, radial specular light,
+ *   cursor-following luminance mask (mask-image) revealing brushed texture & WALK
+ *   emblem sheen, multi-layer optical parallax, and keyboard arrow-key support.
+ * - Respects prefers-reduced-motion, low-capability devices, and tab visibility.
  */
 export function WalkInteractiveCard3D() {
   const prefersReducedMotion = useReducedMotion();
@@ -55,15 +75,12 @@ export function WalkInteractiveCard3D() {
 
   const currentRef = useRef<Card3DState>({ ...RESTING_CARD_3D_STATE });
   const targetRef = useRef<Card3DState>({ ...RESTING_CARD_3D_STATE });
-  const rafIdRef = useRef<number | null>(null);
   const isPointerActiveRef = useRef(false);
+  const isKeyboardActiveRef = useRef(false);
+  const hasPassiveSensorRef = useRef(false);
   const neutralOrientationRef = useRef<OrientationSample | null>(null);
-  const lastOrientationRef = useRef<OrientationSample | null>(null);
 
   const [lowPower, setLowPower] = useState(false);
-  const [sensorMode, setSensorMode] = useState<SensorMode>("idle");
-  const [sensorSignalReady, setSensorSignalReady] = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   const limits = lowPower ? LOW_POWER_CARD_3D_LIMITS : DEFAULT_CARD_3D_LIMITS;
 
@@ -79,207 +96,130 @@ export function WalkInteractiveCard3D() {
     el.style.setProperty("--glare", state.glare.toFixed(3));
   }, []);
 
-  const stopRaf = useCallback(() => {
-    if (rafIdRef.current !== null) {
-      window.cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
-  }, []);
-
-  const ensureRafRunning = useCallback(() => {
-    if (prefersReducedMotion || rafIdRef.current !== null) return;
-
-    const tick = () => {
-      const next = lerpCard3DState(currentRef.current, targetRef.current, 0.12);
-      currentRef.current = next;
-      applyStateToDom(next);
-
-      if (isCard3DSettled(next, targetRef.current)) {
-        currentRef.current = { ...targetRef.current };
-        applyStateToDom(currentRef.current);
-        rafIdRef.current = null;
-        return;
-      }
-
-      rafIdRef.current = window.requestAnimationFrame(tick);
-    };
-
-    rafIdRef.current = window.requestAnimationFrame(tick);
-  }, [applyStateToDom, prefersReducedMotion]);
-
-  const setTarget = useCallback(
-    (nextTarget: Card3DState) => {
-      targetRef.current = nextTarget;
-      if (prefersReducedMotion) {
-        currentRef.current = { ...RESTING_CARD_3D_STATE };
-        applyStateToDom(currentRef.current);
-        return;
-      }
-      ensureRafRunning();
-    },
-    [applyStateToDom, ensureRafRunning, prefersReducedMotion]
-  );
-
-  // Detect device capabilities & sensor availability on mount
+  // Detect device capability on mount
   useEffect(() => {
     setLowPower(detectLowCapabilityDevice());
+  }, []);
 
-    const coarse =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(pointer: coarse)").matches;
-    setIsTouchDevice(coarse);
-
-    if (prefersReducedMotion) {
-      applyStateToDom(RESTING_CARD_3D_STATE);
-      return;
-    }
-
-    if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) {
-      setSensorMode("unsupported");
-      return;
-    }
-
-    const ctor = window.DeviceOrientationEvent as unknown as DeviceOrientationConstructorWithPermission;
-    if (typeof ctor.requestPermission === "function") {
-      // iOS 13+ requires an explicit non-blocking user gesture button
-      setSensorMode(coarse ? "needs-permission" : "idle");
-    } else if (coarse) {
-      // Android / non-permission mobile devices can activate passively
-      setSensorMode("active");
-    } else {
-      setSensorMode("idle");
-    }
-  }, [applyStateToDom, prefersReducedMotion]);
-
-  // Attach DeviceOrientationEvent listener only while sensorMode === "active"
+  // Passively attach DeviceOrientationEvent ONLY on devices that do not require permission prompts
   useEffect(() => {
-    if (sensorMode !== "active" || prefersReducedMotion) return;
+    if (prefersReducedMotion || typeof window === "undefined") return;
+    if (!("DeviceOrientationEvent" in window)) return;
 
-    let receivedEvent = false;
+    const ctor =
+      window.DeviceOrientationEvent as unknown as DeviceOrientationConstructorWithPermission;
+    if (typeof ctor.requestPermission === "function") {
+      // Never ask for permission; seamless automatic 3D tilt + touch-drag stay active immediately
+      return;
+    }
+
     const handleOrientation = (event: DeviceOrientationEvent) => {
       if (event.beta === null || event.gamma === null) return;
-
-      if (!receivedEvent) {
-        receivedEvent = true;
-        setSensorSignalReady(true);
-      }
-
-      if (isPointerActiveRef.current) return;
+      hasPassiveSensorRef.current = true;
+      if (isPointerActiveRef.current || isKeyboardActiveRef.current) return;
 
       const sample: OrientationSample = {
         beta: event.beta,
         gamma: event.gamma,
       };
-      lastOrientationRef.current = sample;
-
       if (!neutralOrientationRef.current) {
         neutralOrientationRef.current = { ...sample };
       }
 
-      const mapped = mapOrientationToCard3D(
+      targetRef.current = mapOrientationToCard3D(
         sample,
         neutralOrientationRef.current,
         limits
       );
-      setTarget(mapped);
     };
 
     window.addEventListener("deviceorientation", handleOrientation, {
       passive: true,
     });
-
-    // If a mobile browser exposes DeviceOrientationEvent silently blocked without emitting events,
-    // gracefully step down to tactile touch + gentle resting drift after 2.5s.
-    const fallbackTimer = window.setTimeout(() => {
-      if (!receivedEvent && !lastOrientationRef.current) {
-        setSensorMode("unsupported");
-      }
-    }, 2500);
-
     return () => {
-      window.clearTimeout(fallbackTimer);
       window.removeEventListener("deviceorientation", handleOrientation);
     };
-  }, [limits, prefersReducedMotion, sensorMode, setTarget]);
+  }, [limits, prefersReducedMotion]);
 
-  // Subtle resting specular drift fallback on touch devices when sensors are denied/unsupported
+  // Unified, visibility-aware requestAnimationFrame loop powering immediate 3D tilt
   useEffect(() => {
-    if (
-      prefersReducedMotion ||
-      lowPower ||
-      !isTouchDevice ||
-      (sensorMode !== "denied" && sensorMode !== "unsupported")
-    ) {
+    if (prefersReducedMotion) {
+      const neutral: Card3DState = {
+        rx: 0,
+        ry: 0,
+        cx: 38,
+        cy: 26,
+        px: 0,
+        py: 0,
+        glare: 0.28,
+      };
+      currentRef.current = neutral;
+      targetRef.current = neutral;
+      applyStateToDom(neutral);
       return;
     }
 
-    let animFrame = 0;
-    const start = performance.now();
-    const runDrift = (now: number) => {
-      if (!isPointerActiveRef.current) {
-        const t = (now - start) / 1000;
-        const rx = Math.sin(t * 0.75) * 3.2;
-        const ry = Math.cos(t * 0.6) * 4.2;
-        const cx = 50 + Math.cos(t * 0.6) * 18;
-        const cy = 36 + Math.sin(t * 0.75) * 14;
-        const state: Card3DState = {
-          rx,
-          ry,
-          cx,
-          cy,
-          px: ry / 10,
-          py: -rx / 10,
-          glare: 0.48,
-        };
-        currentRef.current = state;
-        applyStateToDom(state);
+    let rafId: number | null = null;
+    const startTime = performance.now();
+
+    const tick = (now: number) => {
+      if (typeof document !== "undefined" && document.hidden) {
+        rafId = null;
+        return;
       }
-      animFrame = window.requestAnimationFrame(runDrift);
+
+      // When user is not actively steering via pointer, keyboard, or passive hardware sensor,
+      // drive the card's natural living 3D sculptural tilt automatically from the first frame.
+      if (
+        !isPointerActiveRef.current &&
+        !isKeyboardActiveRef.current &&
+        !hasPassiveSensorRef.current
+      ) {
+        const elapsedSec = (now - startTime) / 1000;
+        targetRef.current = computeAmbientTiltState(elapsedSec, lowPower);
+      }
+
+      const alpha = isPointerActiveRef.current ? 0.14 : 0.085;
+      const next = lerpCard3DState(currentRef.current, targetRef.current, alpha);
+      currentRef.current = next;
+      applyStateToDom(next);
+
+      if (
+        (isKeyboardActiveRef.current || hasPassiveSensorRef.current) &&
+        isCard3DSettled(next, targetRef.current)
+      ) {
+        currentRef.current = { ...targetRef.current };
+        applyStateToDom(currentRef.current);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
     };
-    animFrame = window.requestAnimationFrame(runDrift);
-    return () => window.cancelAnimationFrame(animFrame);
-  }, [applyStateToDom, isTouchDevice, lowPower, prefersReducedMotion, sensorMode]);
 
-  // Clean up any active rAF loop on unmount
-  useEffect(() => {
-    return () => stopRaf();
-  }, [stopRaf]);
-
-  const handleRequestSensorPermission = async () => {
-    if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) {
-      setSensorMode("unsupported");
-      return;
-    }
-    const ctor = window.DeviceOrientationEvent as unknown as DeviceOrientationConstructorWithPermission;
-    if (typeof ctor.requestPermission === "function") {
-      try {
-        const result = await ctor.requestPermission();
-        if (result === "granted") {
-          neutralOrientationRef.current = null;
-          setSensorSignalReady(true);
-          setSensorMode("active");
-        } else {
-          setSensorMode("denied");
-        }
-      } catch {
-        setSensorMode("denied");
+    const startLoop = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(tick);
       }
-    } else {
-      neutralOrientationRef.current = null;
-      setSensorSignalReady(true);
-      setSensorMode("active");
-    }
-  };
+    };
 
-  const handleRecalibrate = () => {
-    if (lastOrientationRef.current) {
-      neutralOrientationRef.current = { ...lastOrientationRef.current };
-    } else {
-      neutralOrientationRef.current = null;
-    }
-    setTarget(RESTING_CARD_3D_STATE);
-  };
+    const handleVisibilityChange = () => {
+      if (document.hidden && rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      } else if (!document.hidden) {
+        startLoop();
+      }
+    };
+
+    startLoop();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [applyStateToDom, lowPower, prefersReducedMotion]);
 
   const updateFromPointer = (clientX: number, clientY: number) => {
     const el = stageRef.current;
@@ -288,11 +228,12 @@ export function WalkInteractiveCard3D() {
     if (rect.width <= 0 || rect.height <= 0) return;
     const u = (clientX - rect.left) / rect.width;
     const v = (clientY - rect.top) / rect.height;
-    setTarget(mapPointerToCard3D(u, v, limits));
+    targetRef.current = mapPointerToCard3D(u, v, limits);
   };
 
   const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
+    isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
     updateFromPointer(e.clientX, e.clientY);
   };
@@ -300,21 +241,21 @@ export function WalkInteractiveCard3D() {
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
     if (e.pointerType === "touch" && !isPointerActiveRef.current) return;
+    isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
     updateFromPointer(e.clientX, e.clientY);
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
+    isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
     updateFromPointer(e.clientX, e.clientY);
   };
 
   const handlePointerLeaveOrUp = () => {
     isPointerActiveRef.current = false;
-    if (sensorMode !== "active" || !lastOrientationRef.current) {
-      setTarget(RESTING_CARD_3D_STATE);
-    }
+    isKeyboardActiveRef.current = false;
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -325,19 +266,40 @@ export function WalkInteractiveCard3D() {
 
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      setTarget(mapPointerToCard3D(Math.min(1, curU + step), curV, limits));
+      isKeyboardActiveRef.current = true;
+      targetRef.current = mapPointerToCard3D(
+        Math.min(1, curU + step),
+        curV,
+        limits
+      );
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      setTarget(mapPointerToCard3D(Math.max(0, curU - step), curV, limits));
+      isKeyboardActiveRef.current = true;
+      targetRef.current = mapPointerToCard3D(
+        Math.max(0, curU - step),
+        curV,
+        limits
+      );
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setTarget(mapPointerToCard3D(curU, Math.max(0, curV - step), limits));
+      isKeyboardActiveRef.current = true;
+      targetRef.current = mapPointerToCard3D(
+        curU,
+        Math.max(0, curV - step),
+        limits
+      );
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setTarget(mapPointerToCard3D(curU, Math.min(1, curV + step), limits));
+      isKeyboardActiveRef.current = true;
+      targetRef.current = mapPointerToCard3D(
+        curU,
+        Math.min(1, curV + step),
+        limits
+      );
     } else if (e.key === "Escape" || e.key === "Home") {
       e.preventDefault();
-      setTarget(RESTING_CARD_3D_STATE);
+      isKeyboardActiveRef.current = false;
+      targetRef.current = { ...RESTING_CARD_3D_STATE };
     }
   };
 
@@ -367,7 +329,13 @@ export function WalkInteractiveCard3D() {
             <stop offset="100%" stopColor="#050505" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <ellipse cx="300" cy="220" rx="285" ry="195" fill="url(#walk-card-studio-glow)" />
+        <ellipse
+          cx="300"
+          cy="220"
+          rx="285"
+          ry="195"
+          fill="url(#walk-card-studio-glow)"
+        />
       </svg>
 
       {/* Interactive 3D Perspective Stage — touch-action: pan-y ensures vertical page scroll is never blocked */}
@@ -378,7 +346,7 @@ export function WalkInteractiveCard3D() {
         data-testid="walk-hero-3d-card-stage"
         data-reduced-motion={prefersReducedMotion ? "true" : "false"}
         data-low-power={lowPower ? "true" : "false"}
-        aria-label="Cartão WALK interativo em 3D. Move o cursor ou usa as setas do teclado para inclinar o cartão."
+        aria-label="Cartão WALK interativo em 3D. Move o cursor, toca no cartão ou usa as setas do teclado para inclinar o cartão."
         onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerDown={handlePointerDown}
@@ -652,33 +620,6 @@ export function WalkInteractiveCard3D() {
           </div>
         </div>
       </div>
-
-      {/* Non-blocking Mobile Sensor Authorization / Calibration Controls (never auto-prompted on load) */}
-      {!prefersReducedMotion &&
-        (sensorMode === "needs-permission" ||
-          (sensorMode === "active" && sensorSignalReady)) && (
-          <div className="relative z-10 mt-1 flex items-center justify-center">
-            {sensorMode === "needs-permission" ? (
-              <button
-                type="button"
-                onClick={handleRequestSensorPermission}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#121512]/90 px-3.5 py-1.5 text-[11px] font-medium text-[#C8D0CB] transition-colors hover:border-[#B9FF00]/50 hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
-              >
-                <Compass className="h-3.5 w-3.5 text-[#B9FF00]" aria-hidden="true" />
-                <span>Ativar inclinação 3D</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleRecalibrate}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.09] bg-[#121512]/80 px-3 py-1 text-[11px] font-medium text-[#A1A7A4] transition-colors hover:border-[#B9FF00]/45 hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
-              >
-                <RotateCcw className="h-3 w-3 text-[#B9FF00]" aria-hidden="true" />
-                <span>Centrar inclinação</span>
-              </button>
-            )}
-          </div>
-        )}
     </div>
   );
 }

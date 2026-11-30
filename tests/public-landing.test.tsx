@@ -309,6 +309,13 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     mockUsePathname.mockReturnValue("/");
 
     const footerHtml = renderToStaticMarkup(<PublicFooter />);
+    expect(footerHtml).toContain('data-testid="walk-public-footer"');
+    expect(footerHtml).toContain('data-testid="walk-footer-nav-grid"');
+    expect(footerHtml).toContain("grid-cols-2");
+    expect(footerHtml).toContain("lg:grid-cols-4");
+    expect(footerHtml).toContain("#B9FF00");
+    expect(footerHtml).toContain("Obter o cartão");
+    expect(footerHtml).toContain("Entrar");
     expect(footerHtml).toContain('href="/legal/privacidade"');
     expect(footerHtml).toContain('href="/legal/termos"');
     expect(footerHtml).toContain('href="/legal/regulamentar"');

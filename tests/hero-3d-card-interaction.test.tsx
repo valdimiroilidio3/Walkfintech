@@ -131,13 +131,15 @@ describe("WALK Hero — Interactive 3D Card Physics, Cursor Mask & Mobile Orient
     expect(cardHtml).toContain('tabindex="0"');
     expect(cardHtml).toContain("focus-visible:ring-2");
 
-    // No smartphone mockup frame, no unauthorized VISA/Mastercard logos, no fake 16-digit PANs
+    // No smartphone mockup frame, no permission prompt button, no unauthorized VISA/Mastercard logos, no fake 16-digit PANs
     expect(cardHtml).not.toContain("Dynamic Island");
+    expect(cardHtml).not.toContain("Ativar inclinação 3D");
+    expect(cardHtml).not.toContain("Centrar inclinação");
     expect(cardHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
     expect(cardHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
   });
 
-  it("renders the complete single-page 2-column WalkHeroSection with exact copy, benefits, CTAs, bottom 3-highlight strip, and legal/security access without CSS blur halos", () => {
+  it("renders the complete single-page 2-column WalkHeroSection with exact copy, benefits, CTAs, bottom 3-highlight strip, and legal/security access without inline login line or CSS blur halos", () => {
     const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
 
     // Exact Eyebrow, 3-line Headline, Description
@@ -154,11 +156,13 @@ describe("WALK Hero — Interactive 3D Card Physics, Cursor Mask & Mobile Orient
     expect(heroHtml).toContain("Cartão virtual e físico.");
     expect(heroHtml).toContain("Gestão simples através da app.");
 
-    // Real CTAs
+    // Real CTAs (and NO inline "Já tens conta? Entrar / Testar conta demo" line under hero CTAs)
     expect(heroHtml).toContain("Obter o cartão");
     expect(heroHtml).toContain("Descobrir a WALK");
     expect(heroHtml).toContain('href="/registar"');
     expect(heroHtml).toContain('href="#funcionalidades"');
+    expect(heroHtml).not.toContain("Já tens conta?");
+    expect(heroHtml).not.toContain("Testar conta demo");
 
     // Two-column desktop layout + dominant 3D card + compact bottom highlights & legal/security bar
     expect(heroHtml).toContain("lg:grid-cols-12");

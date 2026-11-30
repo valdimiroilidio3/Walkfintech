@@ -19,8 +19,6 @@ const HOME_MOBILE_SECONDARY_LINKS = [
   { href: "#funcionalidades", label: "Funcionalidades" },
   { href: "#seguranca", label: "Segurança" },
   { href: "#como-funciona", label: "Como funciona" },
-  { href: "/entrar", label: "Entrar na conta" },
-  { href: "/entrar?demo=1", label: "Explorar conta demo" },
   { href: "/seguranca", label: "Detalhes de segurança" },
   { href: "/legal/privacidade", label: "Privacidade" },
   { href: "/legal/termos", label: "Termos de utilização" },
@@ -171,7 +169,7 @@ export function PublicHeader() {
           </div>
         </div>
 
-        {/* Compact Accessible Mobile Drawer for Secondary Links */}
+        {/* Compact Accessible Mobile Drawer for Secondary Links & Account Access */}
         {mobileOpen && (
           <div
             id="walk-home-mobile-menu"
@@ -180,6 +178,24 @@ export function PublicHeader() {
             className="md:hidden border-t border-white/[0.08] bg-[#0A0C0A]/98 px-4 pb-5 pt-4 shadow-[0_24px_56px_rgba(0,0,0,0.72)] backdrop-blur-lg"
             style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))" }}
           >
+            {/* Dedicated Returning-User & Demo Access Bar inside Mobile Menu */}
+            <div className="mb-3.5 grid grid-cols-2 gap-2.5">
+              <Link
+                href="/entrar"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[46px] items-center justify-center rounded-xl border border-[#B9FF00]/45 bg-[#121710] px-3.5 text-sm font-semibold text-[#B9FF00] transition-colors hover:border-[#B9FF00] hover:bg-[#B9FF00] hover:text-[#050505] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                Entrar
+              </Link>
+              <Link
+                href="/entrar?demo=1"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[46px] items-center justify-center rounded-xl border border-white/[0.12] bg-[#141714] px-3.5 text-sm font-semibold text-[#F5F7F6] transition-colors hover:border-white/[0.26] hover:bg-[#1E211E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                Conta demo
+              </Link>
+            </div>
+
             <nav
               aria-label="Links secundários de navegação"
               className="grid grid-cols-2 gap-2"
