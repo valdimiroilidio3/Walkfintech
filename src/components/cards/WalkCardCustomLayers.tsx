@@ -114,7 +114,7 @@ export function CustomIconGlyph({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="1.45"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -246,36 +246,54 @@ export function WalkCardCustomIconMark({
           ? "left-4 bottom-12"
           : "left-6 bottom-16"
         : compact
-          ? "right-11 top-4"
-          : "right-14 top-5";
+          ? "right-10 top-4"
+          : "right-12 sm:right-14 top-5 sm:top-6";
 
-  const sizeClasses =
+  const frameClasses =
     position === "center"
       ? compact
-        ? "h-12 w-12"
-        : "h-16 w-16"
+        ? "h-14 w-14"
+        : "h-20 w-20"
       : compact
-        ? "h-6 w-6"
-        : "h-8 w-8";
+        ? "h-7 w-7"
+        : "h-8 w-8 sm:h-9 sm:w-9";
+
+  const glyphClasses =
+    position === "center"
+      ? "h-full w-full"
+      : compact
+        ? "h-3.5 w-3.5"
+        : "h-4 w-4 sm:h-[18px] sm:w-[18px]";
 
   return (
     <div
       data-testid="walk-card-custom-icon"
       data-icon={icon}
+      data-engraved="true"
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute z-[6] flex items-center justify-center rounded-full",
         posClasses,
+        frameClasses,
         position === "center"
           ? isLightSurface
-            ? "opacity-20 text-[#003328]"
-            : "opacity-22 text-white"
+            ? "opacity-[0.14] text-[#003328]"
+            : "opacity-[0.15] text-white"
           : isLightSurface
-            ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20 p-1.5 backdrop-blur-[2px]"
-            : "bg-white/12 text-white/90 border border-white/22 p-1.5 backdrop-blur-[2px]"
+            ? "bg-[#003328]/[0.045] text-[#003328]/72 border border-[#003328]/[0.14]"
+            : "bg-white/[0.045] text-white/75 border border-white/[0.15]"
       )}
+      style={
+        position === "center"
+          ? undefined
+          : {
+              boxShadow: isLightSurface
+                ? "inset 0 1px 0 rgba(255,255,255,0.65)"
+                : "inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(0,0,0,0.22)",
+            }
+      }
     >
-      <CustomIconGlyph icon={icon} className={sizeClasses} />
+      <CustomIconGlyph icon={icon} className={glyphClasses} />
     </div>
   );
 }

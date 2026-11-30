@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, Eye, EyeOff, Palette, RotateCw, ShieldCheck } from "lucide-react";
+import {
+  Ban,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Loader2,
+  Palette,
+  RotateCw,
+  ShieldCheck,
+} from "lucide-react";
 import { WalkIcon } from "@/components/brand/WalkIcon";
 import type { CurrencyCode } from "@/lib/types";
 import type { EffectiveCardStatus } from "@/lib/wallet-helpers";
@@ -16,6 +25,9 @@ export interface WalkCardActionsProps {
   onToggleSensitive: () => void;
   detailsOpen: boolean;
   onToggleDetails: () => void;
+  numbersRevealed?: boolean;
+  numbersLoading?: boolean;
+  onToggleNumbers?: () => void;
   customizeHref?: string;
   hasDraft?: boolean;
   saving?: boolean;
@@ -38,6 +50,9 @@ export function WalkCardActions({
   onToggleSensitive,
   detailsOpen,
   onToggleDetails,
+  numbersRevealed = false,
+  numbersLoading = false,
+  onToggleNumbers,
   customizeHref,
   hasDraft = false,
   saving = false,
@@ -50,6 +65,30 @@ export function WalkCardActions({
 
   return (
     <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 pt-1">
+      {onToggleNumbers && canCancel && (
+        <button
+          type="button"
+          data-testid="wallet-deck-view-numbers"
+          disabled={numbersLoading}
+          onClick={onToggleNumbers}
+          aria-expanded={numbersRevealed}
+          className={`col-span-2 sm:col-span-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] ${
+            numbersRevealed
+              ? "bg-white text-[#003328] hover:bg-emerald-50 shadow-sm"
+              : "border border-white/25 bg-white/14 text-white hover:bg-white/22 shadow-sm"
+          }`}
+        >
+          {numbersLoading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : numbersRevealed ? (
+            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {numbersRevealed ? "Ocultar números" : "Ver números"}
+        </button>
+      )}
+
       {customizeHref && canCancel && (
         <Link
           href={customizeHref}

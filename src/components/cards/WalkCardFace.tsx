@@ -1,4 +1,7 @@
-import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import {
+  WALK_BRAND_EMBLEM_PATH,
+  WalkBrandMark,
+} from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WalkCardArtwork } from "./WalkCardArtwork";
 import { WalkCardChip } from "./WalkCardChip";
@@ -57,8 +60,11 @@ export interface WalkCardFaceProps {
   customImageOpacity?: number;
   studioDesign?: CardStudioDesign | null;
   disposableUsesCount?: number;
+  contactlessEnabled?: boolean;
   maskSensitive?: boolean;
   compact?: boolean;
+  showcase?: boolean;
+  hideLabel?: boolean;
   interactive?: boolean;
   specularX?: number;
   specularY?: number;
@@ -95,8 +101,11 @@ export function WalkCardFace({
   customImageOpacity = 85,
   studioDesign,
   disposableUsesCount = 0,
+  contactlessEnabled = true,
   maskSensitive = false,
   compact = false,
+  showcase = false,
+  hideLabel = false,
   interactive = true,
   specularX = 50,
   specularY = 22,
@@ -192,8 +201,8 @@ export function WalkCardFace({
         <div className="px-5 sm:px-6 pt-3.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em]">
           <span style={{ color: textMuted }}>
             {planBadge}
-            {network
-              ? ` · ${network.toUpperCase()} ${cardFunction === "credit" ? "CRÉDITO" : "DÉBITO"}`
+            {effectiveNetwork
+              ? ` · ${effectiveNetwork.toUpperCase()} ${effectiveCardFunction === "credit" ? "CRÉDITO" : "DÉBITO"}`
               : ""}
           </span>
           <span style={{ color: textMuted }}>
@@ -285,8 +294,12 @@ export function WalkCardFace({
       data-card-variant={spec.id}
       data-color-preset={effectiveColorPreset ?? undefined}
       className={cn(
-        "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden] [container-type:inline-size]",
-        compact ? "p-4 sm:p-5" : "p-5 sm:p-6"
+        "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between font-sans [backface-visibility:hidden] [container-type:inline-size]",
+        showcase
+          ? "p-5 sm:p-7"
+          : compact
+            ? "p-4 sm:p-5"
+            : "p-5 sm:p-6"
       )}
       style={{
         background: surfaceGradient,
@@ -302,6 +315,31 @@ export function WalkCardFace({
         parallaxX={parallaxX}
         parallaxY={parallaxY}
       />
+
+      {/* Subtle architectural WALK emblem watermark calibrated for dark & light surfaces */}
+      {!hasFullImage && (
+        <div
+          aria-hidden="true"
+          data-testid="walk-card-brand-watermark"
+          className="pointer-events-none absolute -right-[8%] -top-[14%] z-[1] h-[94%] aspect-square select-none"
+          style={{
+            opacity: effectiveIsLight ? 0.055 : 0.075,
+          }}
+        >
+          <svg
+            viewBox="0 0 512 512"
+            fill="none"
+            className="h-full w-full"
+          >
+            <path
+              d={WALK_BRAND_EMBLEM_PATH}
+              fill={effectiveIsLight ? "#003328" : "#FFFFFF"}
+              fillRule="evenodd"
+              clipRule="evenodd"
+            />
+          </svg>
+        </div>
+      )}
 
       {/* Full-card custom image or art gallery skin (when configured) */}
       {hasFullImage && effectiveImageData && (
@@ -374,13 +412,13 @@ export function WalkCardFace({
         }}
       />
 
-      {/* TOP ROW — Original WALK Brand Mark + Wordmark + Plan/Kind + Status + NFC */}
-      <div className="relative z-10 flex items-start justify-between gap-2">
+      {/* TOP ROW — Official WALK Brand Mark + Refined Wordmark + Essential Status & Contactless */}
+      <div className="relative z-10 flex items-start justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <WalkBrandMark
               variant="card"
-              size={compact ? 18 : 22}
+              size={showcase ? 24 : compact ? 18 : 22}
               decorative
               className={effectiveIsLight ? "text-[#008542]" : "text-white"}
             />
@@ -388,11 +426,14 @@ export function WalkCardFace({
               variant={effectiveIsLight ? "dark" : "light"}
               size="sm"
               showMark={false}
-              className={compact ? "h-4" : "h-[18px]"}
+              className={showcase ? "h-[20px]" : compact ? "h-4" : "h-[18px]"}
             />
           </div>
           <p
-            className="mt-1.5 text-[9.5px] font-semibold tracking-[0.16em] uppercase truncate"
+            className={cn(
+              "mt-1.5 font-medium tracking-[0.16em] uppercase truncate",
+              showcase ? "text-[10px]" : "text-[9.5px]"
+            )}
             style={{ color: textSecondary }}
           >
             {planBadge} · {kindBadge}
@@ -400,11 +441,11 @@ export function WalkCardFace({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {kind === "disposable" && status === "active" && (
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-wider border",
+                "rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider border",
                 effectiveIsLight
                   ? "bg-emerald-100 text-emerald-900 border-emerald-300"
                   : "bg-[#19D83F]/20 text-emerald-100 border-[#19D83F]/45"
@@ -436,27 +477,33 @@ export function WalkCardFace({
             </span>
           )}
 
-          {/* Precision Contactless NFC waves */}
-          <svg
-            viewBox="0 0 24 24"
-            className={compact ? "h-4 w-4" : "h-5 w-5"}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            style={{ color: textSecondary }}
-            aria-hidden="true"
-          >
-            <path d="M8.5 16.5a6.5 6.5 0 0 1 0-9" />
-            <path d="M12 19a10 10 0 0 1 0-14" />
-            <path d="M15.5 21.5a13.5 13.5 0 0 1 0-19" />
-          </svg>
+          {/* Precision Contactless NFC waves (rendered only when supported/enabled) */}
+          {contactlessEnabled && (
+            <svg
+              viewBox="0 0 24 24"
+              data-testid="walk-card-contactless"
+              className={cn(
+                "opacity-80",
+                showcase ? "h-[21px] w-[21px]" : compact ? "h-4 w-4" : "h-[19px] w-[19px]"
+              )}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              style={{ color: textSecondary }}
+              aria-hidden="true"
+            >
+              <path d="M8.5 16.5a6.5 6.5 0 0 1 0-9" />
+              <path d="M12 19a10 10 0 0 1 0-14" />
+              <path d="M15.5 21.5a13.5 13.5 0 0 1 0-19" />
+            </svg>
+          )}
         </div>
       </div>
 
       {/* MIDDLE ROW — Sculpted Metallic EMV Chip + Protected Card Number + Custom Engraving */}
-      <div className="relative z-10 flex flex-col gap-1.5 min-w-0">
-        <div className="flex items-center justify-between gap-2 min-w-0">
+      <div className="relative z-10 flex flex-col gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-3 min-w-0">
           <div className="shrink-0">
             <WalkCardChip finish={chipFinish} compact={compact} />
           </div>
@@ -464,15 +511,17 @@ export function WalkCardFace({
             data-testid="walk-card-digits"
             className={cn(
               "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0",
-              compact
-                ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
-                : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
+              showcase
+                ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.15em] sm:tracking-[0.21em]"
+                : compact
+                  ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
+                  : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
             )}
             style={{
               color: textPrimary,
               textShadow: effectiveIsLight
                 ? "none"
-                : "0 1px 2px rgba(0, 0, 0, 0.36)",
+                : "0 1px 2px rgba(0, 0, 0, 0.32)",
             }}
           >
             •••• •••• •••• {visibleLast4}
@@ -484,7 +533,7 @@ export function WalkCardFace({
             data-testid="walk-card-custom-text"
             className={cn(
               "truncate font-mono uppercase tracking-[0.22em] font-semibold",
-              compact ? "text-[8.5px]" : "text-[10px]"
+              showcase ? "text-[10.5px]" : compact ? "text-[8.5px]" : "text-[10px]"
             )}
             style={{
               color: textSecondary,
@@ -498,19 +547,27 @@ export function WalkCardFace({
         )}
       </div>
 
-      {/* BOTTOM ROW — Holder, Expiry & Network Badge (Visa / Mastercard + Debit/Credit) */}
-      <div className="relative z-10 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p
-            className="text-[8.5px] font-medium uppercase tracking-[0.16em] truncate"
-            style={{ color: textMuted }}
-          >
-            {label || `${spec.name} · MODO DEMO`}
-          </p>
+      {/* BOTTOM ROW — Clean Holder Name, Monospaced Expiry & Payment Network Badge */}
+      <div className="relative z-10 flex items-end justify-between gap-3 min-w-0">
+        <div className="min-w-0 flex-1">
           <p
             className={cn(
-              "truncate font-semibold tracking-[0.12em] uppercase mt-0.5",
-              compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-[13px]"
+              "font-medium uppercase tracking-[0.18em] truncate",
+              showcase ? "text-[9px] sm:text-[9.5px]" : "text-[8.5px]"
+            )}
+            style={{ color: textMuted }}
+          >
+            {hideLabel || showcase || !label ? "Titular" : label}
+          </p>
+          <p
+            data-testid="walk-card-holder"
+            className={cn(
+              "whitespace-nowrap truncate font-semibold tracking-[0.11em] uppercase mt-0.5 leading-tight",
+              showcase
+                ? "text-xs sm:text-[14px]"
+                : compact
+                  ? "text-[11px] sm:text-xs"
+                  : "text-xs sm:text-[13px]"
             )}
             style={{ color: textPrimary }}
           >
@@ -518,17 +575,23 @@ export function WalkCardFace({
           </p>
         </div>
 
-        <div className="flex items-end gap-3 shrink-0">
+        <div className="flex items-end gap-3.5 shrink-0">
           <div className="text-right">
             <p
-              className="text-[8.5px] uppercase tracking-[0.14em]"
+              className={cn(
+                "font-medium uppercase tracking-[0.16em]",
+                showcase ? "text-[9px] sm:text-[9.5px]" : "text-[8.5px]"
+              )}
               style={{ color: textMuted }}
             >
-              VAL.
+              Val.
             </p>
             <p
               data-testid="walk-card-expiry"
-              className="font-mono text-xs font-medium tabular-nums"
+              className={cn(
+                "font-mono font-semibold tabular-nums mt-0.5 leading-tight",
+                showcase ? "text-xs sm:text-[13.5px]" : "text-xs"
+              )}
               style={{ color: textPrimary }}
             >
               {visibleExpiry}

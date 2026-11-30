@@ -25,6 +25,7 @@ class CardServiceError extends Error {
   }
 }
 import type {
+  AuthorizedCardRevealData,
   CardAccent,
   CardColorPreset,
   CardCustomIcon,
@@ -1069,3 +1070,68 @@ export function regenerateDisposableCard(
     };
   });
 }
+
+const AUTHORIZED_REVEAL_TTL_SECONDS = 60;
+
+/**
+ * Returns strictly authorized, time-bounded card disclosure details for the
+ * authenticated owner. Never fabricates fake 16-digit PANs or plaintext CVVs:
+ * exposes only genuinely persisted attributes (masked PAN / last4, expiry,
+ * holder, network, mode) and honestly marks PCI-protected fields unavailable
+ * in Demo Mode.
+ */
+export function revealAuthorizedCardDetails(
+  userId: string,
+  cardId: string
+): AuthorizedCardRevealData {
+  const db = getDb();
+  const row = assertOwnedCard(db, userId, cardId);
+  const status = String(row.status) as CardStatus;
+
+  if (status === "cancelled") {
+    throw new CardServiceError(
+      "Não é possível visualizar os dados numéricos de um cartão cancelado.",
+      400,
+      "CARD_CANCELLED"
+    );
+  }
+
+  const now = new Date();
+  const revealedAt = now.toISOString();
+  const expiresAt = new Date(
+    now.getTime() + AUTHORIZED_REVEAL_TTL_SECONDS * 1000
+  ).toISOString();
+  const last4 = String(row.last4);
+
+  logAuditEvent({
+    userId,
+    action: "card_details_revealed",
+    entityType: "card",
+    entityId: cardId,
+    status: "success",
+    details: `Visualização autorizada dos dados do cartão (•••• ${last4}, TTL ${AUTHORIZED_REVEAL_TTL_SECONDS}s)`,
+  });
+
+  return {
+    cardId,
+    holderName: String(row.holder_name),
+    maskedPan: `•••• •••• •••• ${last4}`,
+    last4,
+    expiryDisplay: String(row.expiry_display),
+    fullPanAvailable: false,
+    fullPanNotice:
+      "Número completo (PAN) protegido: não é gerado nem armazenado em modo Demo; requer emissor PCI-DSS.",
+    cvvAvailable: false,
+    cvvNotice:
+      "Código CVV protegido: nunca é armazenado nem simulado em texto simples neste ambiente.",
+    network: row.network ? (String(row.network) as CardNetwork) : null,
+    cardFunction: (String(row.card_function || "debit") as CardFunction),
+    kind: String(row.kind) as CardKind,
+    status,
+    isDemoMode: true,
+    ttlSeconds: AUTHORIZED_REVEAL_TTL_SECONDS,
+    revealedAt,
+    expiresAt,
+  };
+}
+

@@ -49,12 +49,25 @@ export function WalkWalletCardSelector({
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       onSelect(cards[(index - 1 + cards.length) % cards.length].id);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onSelect(cards[0].id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      onSelect(cards[cards.length - 1].id);
     }
   }
 
+  const useDesktopGrid = cards.length <= 6;
+
   return (
     <div
-      className="flex w-full max-w-full min-w-0 items-stretch gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-1 pb-1.5"
+      data-testid="walk-wallet-selector"
+      className={cn(
+        "flex w-full max-w-full min-w-0 items-stretch gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-1 pb-1.5",
+        useDesktopGrid &&
+          "md:grid md:grid-cols-2 xl:grid-cols-3 md:overflow-visible md:pb-0"
+      )}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -64,28 +77,53 @@ export function WalkWalletCardSelector({
         const meta = CARD_STATUS_DISPLAY[eff];
         const cur = resolveCardCurrency(card, accounts, "EUR");
         const spec = getCardVariantSpec(card.tier);
-        const preset = getCardColorPreset(card.colorPreset);
+        const effectivePresetId = card.studioDesign?.colorPreset ?? card.colorPreset;
+        const preset = getCardColorPreset(effectivePresetId);
+        const effectiveNetwork = card.studioDesign?.network ?? card.network;
+
+        const statusDotClass =
+          eff === "active"
+            ? "bg-walk-green"
+            : eff === "frozen"
+              ? "bg-walk-warning"
+              : eff === "cancelled"
+                ? "bg-walk-danger"
+                : "bg-walk-ink-muted";
+
+        const statusTextClass =
+          eff === "active"
+            ? "text-walk-green-text"
+            : eff === "frozen"
+              ? "text-walk-warning"
+              : eff === "cancelled"
+                ? "text-walk-danger"
+                : "text-walk-ink-muted";
 
         return (
           <button
             key={card.id}
             type="button"
             role="tab"
+            data-testid={`selector-card-${card.id}`}
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(card.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              "group flex w-[78%] min-w-[210px] max-w-[260px] sm:w-auto sm:min-w-[215px] shrink-0 snap-start items-center gap-3 rounded-2xl border px-3.5 py-2.5 min-h-[58px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+              "group relative flex shrink-0 snap-start items-center gap-3.5 rounded-2xl border px-3.5 py-3 min-h-[68px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+              useDesktopGrid
+                ? "w-[82%] min-w-[244px] max-w-[300px] md:w-full md:min-w-0 md:max-w-none"
+                : "w-[82%] min-w-[244px] max-w-[290px] sm:w-[262px]",
               isSelected
-                ? "border-walk-green bg-walk-surface shadow-walk-sm ring-1 ring-walk-green/25"
-                : "border-walk-border bg-walk-surface/75 hover:border-walk-border-strong hover:bg-walk-surface"
+                ? "border-walk-green bg-walk-surface shadow-walk-sm ring-2 ring-walk-green/25"
+                : "border-walk-border bg-walk-surface/80 hover:border-walk-border-strong hover:bg-walk-surface"
             )}
           >
             {/* Miniature edition-faithful card swatch */}
             <span
               className={cn(
-                "flex h-9 w-14 shrink-0 flex-col justify-between rounded-lg p-1.5 shadow-walk-xs",
+                "flex h-10 w-[62px] shrink-0 flex-col justify-between rounded-[9px] p-1.5 shadow-walk-xs transition-transform duration-150",
+                isSelected && "scale-[1.02]",
                 eff !== "active" && "opacity-70 saturate-50"
               )}
               style={{
@@ -95,49 +133,57 @@ export function WalkWalletCardSelector({
               }}
               aria-hidden="true"
             >
-              <span className="flex items-center justify-between">
+              <span className="flex items-center justify-between gap-1">
                 <WalkBrandMark variant="card" size={10} decorative />
-                <span className="text-[7px] font-bold opacity-85">{cur}</span>
+                <span className="text-[7.5px] font-semibold tracking-wider opacity-85">
+                  {cur}
+                </span>
               </span>
-              <span className="font-mono text-[8px] leading-none tracking-tight opacity-95">
+              <span className="font-mono text-[8.5px] leading-none tracking-tight tabular-nums opacity-95">
                 {maskSensitive ? "••••" : `••${card.last4}`}
               </span>
             </span>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate max-w-[136px] text-xs font-bold text-walk-ink">
+            {/* Card Title, Network, Last 4 Digits & Status */}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <p className="truncate text-[13px] font-semibold text-walk-ink leading-tight">
                   {card.label}
                 </p>
-                {card.network && (
-                  <span className="rounded bg-walk-surface-muted px-1 py-[1px] text-[9px] font-bold uppercase text-walk-ink-secondary">
-                    {card.network === "mastercard" ? "MC" : "VISA"}
+                {effectiveNetwork && (
+                  <span className="shrink-0 rounded-md border border-walk-border bg-walk-surface-alt px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-walk-ink-secondary leading-none">
+                    {effectiveNetwork === "mastercard" ? "MC" : "VISA"}
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-walk-ink-muted">
-                {card.kind === "disposable" ? (
-                  <RefreshCw className="h-3 w-3 shrink-0 text-walk-green" aria-hidden="true" />
-                ) : card.kind === "virtual" ? (
-                  <Smartphone className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : (
-                  <WalkIcon name="cards" size={12} className="shrink-0" />
-                )}
-                <span className="font-mono">
-                  {maskSensitive ? "•••• ••••" : `•••• ${card.last4}`}
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-walk-ink-muted min-w-0">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  {card.kind === "disposable" ? (
+                    <RefreshCw
+                      className="h-3 w-3 shrink-0 text-walk-green"
+                      aria-hidden="true"
+                    />
+                  ) : card.kind === "virtual" ? (
+                    <Smartphone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <WalkIcon name="cards" size={12} className="shrink-0" />
+                  )}
+                  <span className="font-mono tabular-nums truncate">
+                    {maskSensitive ? "•••• ••••" : `•••• ${card.last4}`}
+                  </span>
                 </span>
-                <span>·</span>
+
                 <span
-                  className={
-                    eff === "active"
-                      ? "text-walk-green-text font-semibold"
-                      : eff === "frozen"
-                        ? "text-walk-warning font-semibold"
-                        : eff === "cancelled"
-                          ? "text-walk-danger font-semibold"
-                          : "text-walk-ink-muted font-semibold"
-                  }
+                  className={cn(
+                    "inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold",
+                    statusTextClass
+                  )}
                 >
+                  <span
+                    className={cn("h-1.5 w-1.5 rounded-full", statusDotClass)}
+                    aria-hidden="true"
+                  />
                   {meta.label}
                 </span>
               </div>

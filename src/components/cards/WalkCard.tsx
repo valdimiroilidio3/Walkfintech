@@ -48,6 +48,8 @@ export interface WalkCardProps {
   customImageOpacity?: number;
   studioDesign?: CardStudioDesign | null;
   studioMode?: boolean;
+  showcase?: boolean;
+  contactlessEnabled?: boolean;
   disposableUsesCount?: number;
   interactive?: boolean;
   flipped?: boolean;
@@ -86,6 +88,8 @@ export function WalkCard({
   customImageOpacity = 85,
   studioDesign,
   studioMode = false,
+  showcase = false,
+  contactlessEnabled = true,
   disposableUsesCount = 0,
   interactive = true,
   flipped = false,
@@ -122,13 +126,22 @@ export function WalkCard({
     const centeredX = nx - 0.5;
     const centeredY = ny - 0.5;
 
+    const tiltScale = showcase ? 0.55 : 1;
     setTilt({
-      rx: Number((-centeredY * WALK_BRAND_TOKENS.depth3d.maxTiltXDeg * 2).toFixed(2)),
-      ry: Number((centeredX * WALK_BRAND_TOKENS.depth3d.maxTiltYDeg * 2).toFixed(2)),
+      rx: Number(
+        (-centeredY * WALK_BRAND_TOKENS.depth3d.maxTiltXDeg * 2 * tiltScale).toFixed(2)
+      ),
+      ry: Number(
+        (centeredX * WALK_BRAND_TOKENS.depth3d.maxTiltYDeg * 2 * tiltScale).toFixed(2)
+      ),
       gx: Math.round(nx * 100),
       gy: Math.round(ny * 100),
-      px: Number((-centeredX * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2).toFixed(2)),
-      py: Number((-centeredY * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2).toFixed(2)),
+      px: Number(
+        (-centeredX * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2 * tiltScale).toFixed(2)
+      ),
+      py: Number(
+        (-centeredY * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2 * tiltScale).toFixed(2)
+      ),
     });
   }
 
@@ -158,15 +171,18 @@ export function WalkCard({
     <div
       data-walk-card="true"
       data-variant={spec.id}
+      data-showcase={showcase ? "true" : "false"}
       data-flipped={flipped ? "true" : "false"}
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className={cn(
         "relative select-none mx-auto max-w-full",
         studioMode
           ? "w-full"
-          : compact
-            ? "w-[min(100%,380px)]"
-            : "w-[min(100%,410px)]",
+          : showcase
+            ? "w-[min(100%,460px)] sm:w-[min(100%,490px)] lg:w-[min(100%,510px)]"
+            : compact
+              ? "w-[min(100%,380px)]"
+              : "w-[min(100%,410px)]",
         className
       )}
       style={{ perspective: `${WALK_BRAND_TOKENS.depth3d.perspectivePx}px` }}
@@ -239,9 +255,12 @@ export function WalkCard({
           customImageData={customImageData}
           customImageOpacity={customImageOpacity}
           studioDesign={studioDesign}
+          contactlessEnabled={contactlessEnabled}
           disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}
+          showcase={showcase}
+          hideLabel={showcase || studioMode}
           interactive={canTilt}
           specularX={tilt.gx}
           specularY={tilt.gy}
@@ -268,9 +287,12 @@ export function WalkCard({
           planTier={planTier}
           colorPreset={colorPreset}
           studioDesign={studioDesign}
+          contactlessEnabled={contactlessEnabled}
           disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}
+          showcase={showcase}
+          hideLabel={showcase || studioMode}
           interactive={false}
         />
       </div>

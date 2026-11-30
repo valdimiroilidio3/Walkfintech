@@ -585,6 +585,26 @@ export interface CardPaymentReceipt {
   };
 }
 
+export interface AuthorizedCardRevealData {
+  cardId: string;
+  holderName: string;
+  maskedPan: string;
+  last4: string;
+  expiryDisplay: string;
+  fullPanAvailable: boolean;
+  fullPanNotice: string;
+  cvvAvailable: boolean;
+  cvvNotice: string;
+  network: CardNetwork | null;
+  cardFunction: CardFunction;
+  kind: CardKind;
+  status: CardStatus;
+  isDemoMode: boolean;
+  ttlSeconds: number;
+  revealedAt: string;
+  expiresAt: string;
+}
+
 export interface ExchangeRateRecord {
   baseCurrency: CurrencyCode;
   quoteCurrency: CurrencyCode;
