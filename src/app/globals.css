@@ -50,6 +50,16 @@
   --shadow-lg: 0 20px 44px rgba(0, 51, 40, 0.12), 0 4px 12px rgba(20, 23, 22, 0.06);
   --shadow-card: 0 18px 40px rgba(10, 26, 20, 0.24), 0 6px 14px rgba(20, 23, 22, 0.14);
 
+  /* Typography, Radii & Motion System Tokens */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-hero: 1.5rem;
+  --ease-walk: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+
   /* Financial Chart Palette */
   --chart-1: #003328;
   --chart-2: #008542;
@@ -287,13 +297,25 @@ html.dark .walk-app-shell option {
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Solid deep architectural forest surface for balance hero — zero radial glow halos */
+/* Solid deep architectural forest surface for balance hero — clean subtle depth */
 .walk-balance-hero {
   background-color: #10211B;
+  background-image: linear-gradient(155deg, #132A22 0%, #0D1E18 58%, #091612 100%);
 }
 
 html.dark .walk-balance-hero {
   background-color: #13221C;
+  background-image: linear-gradient(155deg, #172B23 0%, #111F1A 60%, #0C1713 100%);
+}
+
+/* Smooth manual theme switch transitions (active only on explicit user toggle; never flashes on initial load) */
+html.walk-theme-transitioning,
+html.walk-theme-transitioning .walk-app-shell,
+html.walk-theme-transitioning .walk-app-shell aside,
+html.walk-theme-transitioning .walk-app-shell header,
+html.walk-theme-transitioning .walk-app-shell main,
+html.walk-theme-transitioning .walk-app-shell nav {
+  transition: background-color 180ms var(--ease-walk), border-color 180ms var(--ease-walk), color 180ms var(--ease-walk);
 }
 
 /* Crisp solid WALK Forest surface — zero background glow circles */

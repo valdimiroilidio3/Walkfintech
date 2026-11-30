@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   Eye,
@@ -84,19 +84,22 @@ export const MOBILE_BOTTOM_NAV: NavItem[] = [
   { href: "/app", label: "Início", walkIcon: "home", exact: true },
   { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
   { href: "/app/transferencias", label: "Enviar", walkIcon: "transfers", accent: true },
-  { href: "/app/estatisticas", label: "Atividade", icon: PieChart },
+  { href: "/app/estatisticas", label: "Análise", icon: PieChart },
   { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const {
     user,
     hideBalances,
     toggleHideBalances,
     unreadNotifications,
+    lastSyncedAt,
     isSyncing,
+    syncError,
     isOffline,
     sessionExpired,
   } = useAppContext();
@@ -104,6 +107,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const syncedTimeLabel = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    try {
+      return new Intl.DateTimeFormat("pt-PT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(lastSyncedAt));
+    } catch {
+      return null;
+    }
+  }, [lastSyncedAt]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -290,9 +305,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border bg-walk-surface/90 backdrop-blur-md pt-safe">
-          <div className="h-16 w-full max-w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+        <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border bg-walk-surface/95 backdrop-blur-md pt-safe">
+          <div className="h-16 w-full max-w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
@@ -303,40 +318,74 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <Link
               href="/app"
-              className="lg:hidden flex items-center gap-2 shrink-0 py-1"
+              className="lg:hidden flex items-center gap-2 shrink-0 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
               aria-label="WALK Início"
             >
               <WalkBrandMark variant="avatar" size={24} decorative />
               <WalkLogo variant="auto" size="sm" showMark={false} />
             </Link>
-            <span
-              className={cn(
-                "hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors",
-                isOffline
-                  ? "border-amber-500/30 bg-walk-warning-bg text-walk-warning"
-                  : isSyncing
-                    ? "border-walk-green/30 bg-walk-green-soft text-walk-green-text"
-                    : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary"
-              )}
-              aria-live="polite"
-            >
-              {isOffline ? (
-                <>
-                  <WifiOff className="h-3 w-3" aria-hidden="true" />
-                  Sem ligação à rede
-                </>
-              ) : isSyncing ? (
-                <>
-                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  A atualizar dados…
-                </>
-              ) : (
-                <>
-                  <span className="h-1.5 w-1.5 rounded-full bg-walk-green" />
-                  Modo Demo · Ledger sincronizado
-                </>
-              )}
-            </span>
+
+            {/* Real Connectivity & Server Sync Status (never fabricates synced state on error) */}
+            <div className="hidden sm:flex items-center gap-2 min-w-0">
+              <span
+                data-testid="app-sync-status"
+                data-sync-state={
+                  isOffline
+                    ? "offline"
+                    : isSyncing
+                      ? "syncing"
+                      : syncError
+                        ? "error"
+                        : lastSyncedAt
+                          ? "synced"
+                          : "idle"
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors max-w-[230px] md:max-w-none truncate",
+                  isOffline
+                    ? "border-amber-500/30 bg-walk-warning-bg text-walk-warning"
+                    : isSyncing
+                      ? "border-walk-green/30 bg-walk-green-soft text-walk-green-text"
+                      : syncError
+                        ? "border-walk-danger/30 bg-walk-danger-bg text-walk-danger"
+                        : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary"
+                )}
+                aria-live="polite"
+                title={syncError || undefined}
+              >
+                {isOffline ? (
+                  <>
+                    <WifiOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Sem ligação</span>
+                  </>
+                ) : isSyncing ? (
+                  <>
+                    <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+                    <span className="truncate">A atualizar dados…</span>
+                  </>
+                ) : syncError ? (
+                  <>
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Falha na sincronização</span>
+                  </>
+                ) : syncedTimeLabel ? (
+                  <>
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-walk-green" />
+                    <span className="truncate tabular-nums">
+                      Atualizado às {syncedTimeLabel}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-walk-ink-muted" />
+                    <span className="truncate">Sessão ativa</span>
+                  </>
+                )}
+              </span>
+              <span className="hidden xl:inline-flex items-center rounded-full border border-walk-border bg-walk-surface-alt px-2.5 py-1 text-[10px] font-semibold tracking-wide text-walk-ink-muted shrink-0">
+                Ambiente Demo
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -363,24 +412,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </button>
 
-            {/* Balance Privacy Toggle */}
+            {/* Balance Privacy Toggle — accessible on all breakpoints */}
             <button
               type="button"
               onClick={toggleHideBalances}
               aria-pressed={hideBalances}
               aria-label={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
               title={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
-              className="hidden min-[360px]:inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface-alt px-2.5 sm:px-3 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface-alt px-2.5 xl:px-3 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               {hideBalances ? (
                 <>
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden md:inline">Revelar</span>
+                  <span className="hidden xl:inline">Revelar</span>
                 </>
               ) : (
                 <>
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden md:inline">Ocultar</span>
+                  <span className="hidden xl:inline">Ocultar</span>
                 </>
               )}
             </button>
@@ -388,7 +437,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/seguranca"
               aria-label="Segurança da conta"
-              className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              title="Segurança"
+              className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
               <WalkIcon name="security" size={16} />
             </Link>
@@ -514,9 +564,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <motion.div
             key={pathname}
-            initial={{ opacity: 0.72, y: 5 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.72, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: "easeOut" }}
             className="w-full max-w-full min-w-0"
           >
             {children}
@@ -635,25 +685,45 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            {/* Quick appearance switch inside drawer */}
-            <div className="flex items-center justify-between rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5">
-              <span className="text-xs font-semibold text-walk-ink">
-                Aparência da interface
-              </span>
+            {/* Quick appearance & privacy switches inside drawer */}
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface px-3 py-1.5 text-xs font-semibold text-walk-ink"
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 text-xs font-semibold text-walk-ink"
               >
-                {resolvedTheme === "dark" ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-amber-400" /> Modo Claro
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" /> Modo Escuro
-                  </>
-                )}
+                <span className="truncate">Tema</span>
+                <span className="inline-flex items-center gap-1.5 text-walk-ink-secondary shrink-0">
+                  {resolvedTheme === "dark" ? (
+                    <>
+                      <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Claro
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Escuro
+                    </>
+                  )}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleHideBalances}
+                aria-pressed={hideBalances}
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 text-xs font-semibold text-walk-ink"
+              >
+                <span className="truncate">Saldos</span>
+                <span className="inline-flex items-center gap-1.5 text-walk-ink-secondary shrink-0">
+                  {hideBalances ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Revelar
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Ocultar
+                    </>
+                  )}
+                </span>
               </button>
             </div>
 

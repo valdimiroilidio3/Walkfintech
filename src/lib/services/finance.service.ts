@@ -43,12 +43,45 @@ export function getDashboardAnalytics(
     0
   );
 
+  const totalPendingDebitDisplayMinor = accounts.reduce(
+    (sum, a) =>
+      sum + convertForValuation(a.pendingDebitMinor, a.currency, displayCurrency, rates),
+    0
+  );
+
+  const totalAvailableDisplayMinor = accounts.reduce(
+    (sum, a) =>
+      sum + convertForValuation(a.availableMinor, a.currency, displayCurrency, rates),
+    0
+  );
+
+  const activeNonZeroCurrencies = new Set(
+    accounts
+      .filter((a) => a.balanceMinor !== 0 || a.pendingDebitMinor > 0)
+      .map((a) => a.currency)
+  );
+  const hasMultiCurrencyAccounts =
+    activeNonZeroCurrencies.size > 1 ||
+    (activeNonZeroCurrencies.size === 1 && !activeNonZeroCurrencies.has(displayCurrency));
+
   const db = getDb();
   const now = new Date();
   const periodStart = new Date(now.getTime() - rangeDays * 86400 * 1000);
   const periodStartIso = periodStart.toISOString();
+  const nowIso = now.toISOString();
 
-  // Pull all completed transactions for accurate historical reconstruction
+  // Pull real user ledger postings for exact historical balance reconstruction
+  const userLedgerEntries = db
+    .prepare(`
+      SELECT le.currency, le.amount_minor, le.created_at
+      FROM ledger_entries le
+      INNER JOIN accounts a ON a.id = le.account_id
+      WHERE a.user_id = ?
+      ORDER BY le.created_at ASC
+    `)
+    .all(userId);
+
+  // Pull completed transactions for inflows/outflows/category breakdown (excluding FX & internal transfers to prevent double counting)
   const allCompleted = db
     .prepare(`
       SELECT currency, direction, type, amount_minor, fee_minor, category, created_at
@@ -58,10 +91,9 @@ export function getDashboardAnalytics(
     `)
     .all(userId);
 
-  // Compute net cashflow within period to reconstruct exact balance at start of period
+  // Compute real inflows, outflows (including fees), and category totals within the selected period
   let inflowsThisPeriodDisplay = 0;
   let outflowsThisPeriodDisplay = 0;
-  let netDeltaDuringPeriodDisplay = 0;
 
   const categoryTotals = new Map<TransactionCategory, { amount: number; count: number }>();
 
@@ -74,22 +106,18 @@ export function getDashboardAnalytics(
     const feeMinor = Number(row.fee_minor);
     const category = String(row.category) as TransactionCategory;
 
-    const eqAmount = convertForValuation(amountMinor, currency, displayCurrency, rates);
-    const eqFee = convertForValuation(feeMinor, currency, displayCurrency, rates);
-
     if (createdAt >= periodStartIso) {
-      if (direction === "credit") {
-        netDeltaDuringPeriodDisplay += eqAmount;
-        if (type !== "fx_conversion" && type !== "internal_transfer") {
+      if (type !== "fx_conversion" && type !== "internal_transfer") {
+        const eqAmount = convertForValuation(amountMinor, currency, displayCurrency, rates);
+        if (direction === "credit") {
           inflowsThisPeriodDisplay += eqAmount;
-        }
-      } else {
-        netDeltaDuringPeriodDisplay -= eqAmount + (type === "fx_conversion" ? 0 : eqFee);
-        if (type !== "fx_conversion" && type !== "internal_transfer") {
-          outflowsThisPeriodDisplay += eqAmount;
+        } else {
+          const eqFee = convertForValuation(feeMinor, currency, displayCurrency, rates);
+          const totalDebitEq = eqAmount + eqFee;
+          outflowsThisPeriodDisplay += totalDebitEq;
           const prev = categoryTotals.get(category) ?? { amount: 0, count: 0 };
           categoryTotals.set(category, {
-            amount: prev.amount + eqAmount,
+            amount: prev.amount + totalDebitEq,
             count: prev.count + 1,
           });
         }
@@ -97,42 +125,68 @@ export function getDashboardAnalytics(
     }
   }
 
-  const previousPeriodBalanceDisplayMinor =
-    allCompleted.length > 0
-      ? totalBalanceDisplayMinor - netDeltaDuringPeriodDisplay
-      : null;
+  // Compute exact balance at start of period directly from ledger_entries
+  // grouped by currency first so per-currency rounding matches account valuation
+  const prePeriodByCurrency = new Map<CurrencyCode, number>();
+  for (const entry of userLedgerEntries) {
+    if (String(entry.created_at) < periodStartIso) {
+      const cur = String(entry.currency) as CurrencyCode;
+      prePeriodByCurrency.set(
+        cur,
+        (prePeriodByCurrency.get(cur) ?? 0) + Number(entry.amount_minor)
+      );
+    }
+  }
+
+  let previousPeriodBalanceDisplayMinor: number | null = null;
+  if (userLedgerEntries.length > 0) {
+    let preSum = 0;
+    for (const [cur, minor] of prePeriodByCurrency.entries()) {
+      preSum += convertForValuation(minor, cur, displayCurrency, rates);
+    }
+    previousPeriodBalanceDisplayMinor = preSum;
+  }
 
   const periodDeltaPercent =
     previousPeriodBalanceDisplayMinor !== null && previousPeriodBalanceDisplayMinor > 0
       ? computeDeltaPercent(totalBalanceDisplayMinor, previousPeriodBalanceDisplayMinor)
       : null;
 
-  // Build balance evolution series (step-by-step exact cumulative balance from ledger entries)
+  // Build balance evolution series directly from ledger_entries (exact reconciliation with account balances)
   const balanceSeries: DashboardAnalytics["balanceSeries"] = [];
-  if (allCompleted.length > 0) {
+  if (userLedgerEntries.length > 0) {
     const bucketCount = Math.min(10, Math.max(6, Math.round(rangeDays / 5)));
     const stepMs = (rangeDays * 86400 * 1000) / bucketCount;
 
     for (let i = 0; i <= bucketCount; i++) {
-      const pointDate = new Date(periodStart.getTime() + i * stepMs);
-      const pointIso = pointDate.toISOString();
+      const isLastBucket = i === bucketCount;
+      const pointDate = isLastBucket
+        ? now
+        : new Date(periodStart.getTime() + i * stepMs);
+      const pointIso = isLastBucket ? nowIso : pointDate.toISOString();
 
-      // Sum all completed ledger movements up to pointIso
-      let runningDisplay = 0;
-      for (const row of allCompleted) {
-        if (String(row.created_at) <= pointIso) {
-          const cur = String(row.currency) as CurrencyCode;
-          const amt = Number(row.amount_minor);
-          const fee = Number(row.fee_minor);
-          const dir = String(row.direction);
-          const typ = String(row.type);
-          const eqAmt = convertForValuation(amt, cur, displayCurrency, rates);
-          const eqFee = convertForValuation(fee, cur, displayCurrency, rates);
-          if (dir === "credit") {
-            runningDisplay += eqAmt;
-          } else {
-            runningDisplay -= eqAmt + (typ === "fx_conversion" ? 0 : eqFee);
+      let pointBalanceDisplay = 0;
+      if (isLastBucket) {
+        // Last point reconciles identically with current ledger consolidated balance
+        pointBalanceDisplay = totalBalanceDisplayMinor;
+      } else {
+        const runningByCurrency = new Map<CurrencyCode, number>();
+        for (const entry of userLedgerEntries) {
+          if (String(entry.created_at) <= pointIso) {
+            const cur = String(entry.currency) as CurrencyCode;
+            runningByCurrency.set(
+              cur,
+              (runningByCurrency.get(cur) ?? 0) + Number(entry.amount_minor)
+            );
           }
+        }
+        for (const [cur, minor] of runningByCurrency.entries()) {
+          pointBalanceDisplay += convertForValuation(
+            minor,
+            cur,
+            displayCurrency,
+            rates
+          );
         }
       }
 
@@ -142,7 +196,7 @@ export function getDashboardAnalytics(
           day: "2-digit",
           month: "short",
         }).format(pointDate),
-        balanceMinor: Math.max(0, runningDisplay),
+        balanceMinor: Math.max(0, pointBalanceDisplay),
       });
     }
   }
@@ -165,8 +219,17 @@ export function getDashboardAnalytics(
           displayCurrency,
           rates
         );
-        if (String(row.direction) === "credit") inflows += eqAmt;
-        else outflows += eqAmt;
+        if (String(row.direction) === "credit") {
+          inflows += eqAmt;
+        } else {
+          const eqFee = convertForValuation(
+            Number(row.fee_minor),
+            String(row.currency) as CurrencyCode,
+            displayCurrency,
+            rates
+          );
+          outflows += eqAmt + eqFee;
+        }
       }
     }
 
@@ -219,11 +282,17 @@ export function getDashboardAnalytics(
   return {
     displayCurrency,
     totalBalanceDisplayMinor,
+    totalAvailableDisplayMinor,
+    totalPendingDebitDisplayMinor,
     previousPeriodBalanceDisplayMinor,
     periodDeltaPercent,
     inflowsThisMonthDisplayMinor: inflowsThisPeriodDisplay,
     outflowsThisMonthDisplayMinor: outflowsThisPeriodDisplay,
     netCashflowDisplayMinor: inflowsThisPeriodDisplay - outflowsThisPeriodDisplay,
+    rangeDays,
+    periodStartDate: periodStartIso.slice(0, 10),
+    periodEndDate: nowIso.slice(0, 10),
+    hasMultiCurrencyAccounts,
     accounts: accountsWithEquiv,
     balanceSeries,
     cashflowSeries,
@@ -233,9 +302,9 @@ export function getDashboardAnalytics(
     rateMetadata: {
       providerName: sampleRate?.providerName ?? "WALK Demo Reference Feed",
       isSynthetic: sampleRate?.isSynthetic ?? true,
-      updatedAt: sampleRate?.updatedAt ?? now.toISOString(),
+      updatedAt: sampleRate?.updatedAt ?? nowIso,
     },
-    methodologyNote: `Valores agregados em ${displayCurrency} calculados diretamente a partir dos lançamentos concluídos no ledger nos últimos ${rangeDays} dias (excluindo transferências internas e conversões FX das métricas de receita/despesa para evitar dupla contagem).`,
+    methodologyNote: `Valores consolidados em ${displayCurrency} a partir dos lançamentos reais do ledger nos últimos ${rangeDays} dias (moedas diferentes convertidas pela taxa de referência sem soma direta; transferências internas e conversões FX excluídas de entradas/saídas para evitar dupla contagem).`,
   };
 }
 

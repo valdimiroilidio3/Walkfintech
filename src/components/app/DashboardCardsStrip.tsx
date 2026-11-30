@@ -27,6 +27,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { getCardColorPreset } from "@/lib/card-catalog";
 import { getCardVariantSpec } from "@/lib/design-tokens";
 import { formatMinorMoney } from "@/lib/money";
 import {
@@ -283,6 +284,8 @@ export function DashboardCardsStrip({
               customIconPosition={selected.customIconPosition}
               customImageData={selected.customImageData}
               customImageOpacity={selected.customImageOpacity}
+              studioDesign={selected.studioDesign}
+              contactlessEnabled={selected.contactlessEnabled}
               disposableUsesCount={selected.disposableUsesCount}
               flipped={flipped}
               maskSensitive={maskDigits}
@@ -311,6 +314,9 @@ export function DashboardCardsStrip({
               const active = idx === safeIndex;
               const cStatus = resolveCardEffectiveStatus(card);
               const spec = getCardVariantSpec(card.tier);
+              const preset = getCardColorPreset(
+                card.studioDesign?.colorPreset ?? card.colorPreset
+              );
               return (
                 <button
                   key={card.id}
@@ -328,16 +334,16 @@ export function DashboardCardsStrip({
                   }}
                   className={`group flex w-[78%] min-w-[205px] max-w-[250px] sm:w-auto sm:min-w-[210px] shrink-0 snap-start items-center gap-3 rounded-2xl border px-3.5 py-2.5 min-h-[56px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green ${
                     active
-                      ? "border-walk-ink bg-walk-surface-elevated shadow-walk-xs ring-1 ring-walk-ink/10"
+                      ? "border-walk-green bg-walk-surface-elevated shadow-walk-xs ring-1 ring-walk-green/20"
                       : "border-walk-border bg-walk-surface-alt/70 hover:border-walk-border-strong"
                   }`}
                 >
                   <span
                     className="flex h-8 w-12 shrink-0 flex-col justify-between rounded-md p-1.5"
                     style={{
-                      background: spec.swatchBackground,
-                      color: spec.swatchText,
-                      border: `1px solid ${spec.swatchBorder}`,
+                      background: preset ? preset.surfaceGradient : spec.swatchBackground,
+                      color: preset ? preset.textPrimary : spec.swatchText,
+                      border: `1px solid ${preset ? preset.borderColor : spec.swatchBorder}`,
                     }}
                     aria-hidden="true"
                   >
@@ -351,7 +357,9 @@ export function DashboardCardsStrip({
                       {card.label}
                     </p>
                     <p className="mt-0.5 text-[11px] text-walk-ink-muted flex items-center gap-1 truncate">
-                      {card.kind === "virtual" ? (
+                      {card.kind === "disposable" ? (
+                        <RefreshCw className="h-3 w-3 shrink-0 text-walk-green-text" aria-hidden="true" />
+                      ) : card.kind === "virtual" ? (
                         <Smartphone className="h-3 w-3 shrink-0" aria-hidden="true" />
                       ) : (
                         <WalkIcon name="cards" size={11} />
@@ -379,8 +387,12 @@ export function DashboardCardsStrip({
           <div className="flex items-center gap-2 min-w-0">
             <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
             <span className="text-walk-ink-muted truncate">
-              {selected.kind === "virtual" ? "Virtual" : "Físico"} · ••••{" "}
-              {maskDigits ? "••••" : selected.last4}
+              {selected.kind === "disposable"
+                ? "Descartável"
+                : selected.kind === "virtual"
+                  ? "Virtual"
+                  : "Físico"}{" "}
+              · •••• {maskDigits ? "••••" : selected.last4}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-walk-ink-muted shrink-0">

@@ -222,6 +222,7 @@ export function creditSyntheticDemoFunds(params: {
   currency: CurrencyCode;
   amountMinor: number;
   note?: string;
+  idempotencyKey?: string | null;
 }): TransactionRecord {
   if (!Number.isSafeInteger(params.amountMinor) || params.amountMinor <= 0) {
     throw new Error("O montante sintético deve ser superior a zero.");
@@ -229,6 +230,8 @@ export function creditSyntheticDemoFunds(params: {
   if (params.amountMinor > 10_000_000) {
     throw new Error("Limite máximo por carregamento de demonstração excedido.");
   }
+
+  const normalizedIdempotencyKey = params.idempotencyKey?.trim() || null;
 
   const account = getUserAccountByCurrency(params.userId, params.currency);
   if (!account) {
@@ -239,7 +242,22 @@ export function creditSyntheticDemoFunds(params: {
   const now = new Date().toISOString();
   const reference = generateReference("WLK-DEMO");
 
-  const record = runInTransaction((db) => {
+  const { record, replayed } = runInTransaction((db) => {
+    if (normalizedIdempotencyKey) {
+      const cached = db
+        .prepare(
+          "SELECT response_json FROM idempotency_keys WHERE user_id = ? AND scope = 'demo_topup' AND idempotency_key = ?"
+        )
+        .get(params.userId, normalizedIdempotencyKey);
+
+      if (cached) {
+        return {
+          record: JSON.parse(String(cached.response_json)) as TransactionRecord,
+          replayed: true,
+        };
+      }
+    }
+
     db.prepare(`
       INSERT INTO transactions (
         id, reference, user_id, account_id, currency, direction, type, status,
@@ -283,17 +301,35 @@ export function creditSyntheticDemoFunds(params: {
     );
 
     const row = db.prepare("SELECT * FROM transactions WHERE id = ?").get(txId)!;
-    return mapTransactionRow(row);
+    const createdRecord = mapTransactionRow(row);
+
+    if (normalizedIdempotencyKey) {
+      db.prepare(`
+        INSERT INTO idempotency_keys (
+          id, user_id, scope, idempotency_key, status_code, response_json, created_at
+        ) VALUES (?, ?, 'demo_topup', ?, 201, ?, ?)
+      `).run(
+        generateId("idem"),
+        params.userId,
+        normalizedIdempotencyKey,
+        JSON.stringify(createdRecord),
+        now
+      );
+    }
+
+    return { record: createdRecord, replayed: false };
   });
 
-  logAuditEvent({
-    userId: params.userId,
-    action: "demo.topup",
-    entityType: "transaction",
-    entityId: record.id,
-    status: "success",
-    details: `Dotação sintética de ${params.amountMinor} minor units em ${params.currency}.`,
-  });
+  if (!replayed) {
+    logAuditEvent({
+      userId: params.userId,
+      action: "demo.topup",
+      entityType: "transaction",
+      entityId: record.id,
+      status: "success",
+      details: `Dotação sintética de ${params.amountMinor} minor units em ${params.currency}.`,
+    });
+  }
 
   return record;
 }

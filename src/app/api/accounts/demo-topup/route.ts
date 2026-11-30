@@ -12,6 +12,7 @@ const topupSchema = z.object({
   currency: currencySchema,
   amountMinor: z.number().int().positive().max(10_000_000),
   note: z.string().trim().max(120).optional(),
+  idempotencyKey: z.string().trim().min(8).max(120).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -28,14 +29,26 @@ export async function POST(request: NextRequest) {
       return jsonError(parsed.error.issues[0]?.message || "Dados inválidos.", 400);
     }
 
+    const headerKey = request.headers.get("idempotency-key")?.trim() || undefined;
+    const idempotencyKey = parsed.data.idempotencyKey || headerKey;
+
     const tx = creditSyntheticDemoFunds({
       userId: auth.user.id,
       currency: parsed.data.currency,
       amountMinor: parsed.data.amountMinor,
       note: parsed.data.note,
+      idempotencyKey,
     });
 
-    return NextResponse.json({ transaction: tx }, { status: 201 });
+    return NextResponse.json(
+      { transaction: tx },
+      {
+        status: 201,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, private",
+        },
+      }
+    );
   } catch (err) {
     return jsonError(
       err instanceof Error ? err.message : "Erro ao creditar fundos de demonstração.",

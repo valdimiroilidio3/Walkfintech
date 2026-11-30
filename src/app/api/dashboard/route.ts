@@ -20,10 +20,18 @@ export async function GET(request: NextRequest) {
     }
 
     const analytics = getDashboardAnalytics(auth.user.id, displayCurrency, days);
-    return NextResponse.json({
-      user: auth.user,
-      analytics,
-    });
+    return NextResponse.json(
+      {
+        user: auth.user,
+        analytics,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, private",
+          Pragma: "no-cache",
+        },
+      }
+    );
   } catch (err) {
     return jsonError(
       err instanceof Error ? err.message : "Falha ao carregar dados do dashboard.",

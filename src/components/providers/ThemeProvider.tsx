@@ -88,9 +88,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const prefersDark =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const resolved = resolveThemePreference(next, prefersDark);
+
+    if (typeof document !== "undefined" && !prefersReducedMotion) {
+      const root = document.documentElement;
+      root.classList.add("walk-theme-transitioning");
+      applyThemeToDocument(resolved);
+      window.setTimeout(() => {
+        root.classList.remove("walk-theme-transitioning");
+      }, 220);
+    } else {
+      applyThemeToDocument(resolved);
+    }
+
     setResolvedTheme(resolved);
-    applyThemeToDocument(resolved);
   }, []);
 
   const toggleTheme = useCallback(() => {

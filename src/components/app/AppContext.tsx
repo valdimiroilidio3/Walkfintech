@@ -23,12 +23,15 @@ interface AppContextValue {
   setUnreadNotifications: (n: number) => void;
   /** Monotonic counter incremented after financial mutations (transfers, payments, cards, topups) */
   dataVersion: number;
-  /** ISO timestamp of the latest successful server data synchronization */
+  /** ISO timestamp of the latest successful server data synchronization (null until confirmed) */
   lastSyncedAt: string | null;
   /** True while a background or page-level financial refresh is in progress */
   isSyncing: boolean;
+  /** Latest non-null sync failure message, cleared on next successful sync */
+  syncError: string | null;
   setIsSyncing: (syncing: boolean) => void;
   markSynced: () => void;
+  markSyncError: (message: string | null) => void;
   /** Signals cross-page financial updates and refreshes unread notifications */
   notifyFinancialMutation: () => void;
   /** True if an API request returned 401 Unauthorized */
@@ -62,10 +65,9 @@ export function AppContextProvider({
   const [unreadNotifications, setUnreadNotifications] =
     useState<number>(initialUnreadCount);
   const [dataVersion, setDataVersion] = useState<number>(0);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() =>
-    new Date().toISOString()
-  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(false);
 
@@ -103,6 +105,12 @@ export function AppContextProvider({
 
   const markSynced = useCallback(() => {
     setLastSyncedAt(new Date().toISOString());
+    setSyncError(null);
+    setIsSyncing(false);
+  }, []);
+
+  const markSyncError = useCallback((message: string | null) => {
+    setSyncError(message);
     setIsSyncing(false);
   }, []);
 
@@ -133,12 +141,13 @@ export function AppContextProvider({
 
   const notifyFinancialMutation = useCallback(() => {
     setDataVersion((v) => v + 1);
-    setLastSyncedAt(new Date().toISOString());
+    setSyncError(null);
     void refreshNotifications();
   }, [refreshNotifications]);
 
   const refreshUser = useCallback(async () => {
     setIsSyncing(true);
+    setSyncError(null);
     try {
       const res = await fetch("/api/auth/me", {
         credentials: "include",
@@ -149,33 +158,36 @@ export function AppContextProvider({
         return { ok: false, expired: true };
       }
       if (!res.ok) {
-        return {
-          ok: false,
-          error: `Erro ao sincronizar sessão (HTTP ${res.status}).`,
-        };
+        const msg = `Erro ao sincronizar sessão (HTTP ${res.status}).`;
+        setSyncError(msg);
+        return { ok: false, error: msg };
       }
       let data: unknown;
       try {
         data = await res.json();
       } catch {
-        return { ok: false, error: "Resposta inválida ao validar sessão." };
+        const msg = "Resposta inválida ao validar sessão.";
+        setSyncError(msg);
+        return { ok: false, error: msg };
       }
       const candidate =
         data && typeof data === "object"
           ? (data as { user?: unknown }).user
           : undefined;
       if (!isValidUserProfilePayload(candidate)) {
-        return { ok: false, error: "Dados de perfil inválidos recebidos." };
+        const msg = "Dados de perfil inválidos recebidos.";
+        setSyncError(msg);
+        return { ok: false, error: msg };
       }
       setUser(candidate);
       setSessionExpired(false);
+      setSyncError(null);
       setLastSyncedAt(new Date().toISOString());
       return { ok: true };
     } catch {
-      return {
-        ok: false,
-        error: "Falha de rede ao sincronizar dados da sessão.",
-      };
+      const msg = "Falha de rede ao sincronizar dados da sessão.";
+      setSyncError(msg);
+      return { ok: false, error: msg };
     } finally {
       setIsSyncing(false);
     }
@@ -194,8 +206,10 @@ export function AppContextProvider({
         dataVersion,
         lastSyncedAt,
         isSyncing,
+        syncError,
         setIsSyncing,
         markSynced,
+        markSyncError,
         notifyFinancialMutation,
         sessionExpired,
         markSessionExpired,
