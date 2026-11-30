@@ -5,8 +5,8 @@ import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
-import { HeroCardShowcase } from "@/components/public/landing/HeroCardShowcase";
 import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
+import { WalkInteractiveCard3D } from "@/components/public/landing/WalkInteractiveCard3D";
 import {
   DEMO_EXPENSE_SERIES,
   DEMO_TRANSACTIONS_PREVIEW,
@@ -80,40 +80,50 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(DEMO_TRANSACTIONS_PREVIEW.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("renders the redesigned dark hero with lime-green WALK card, exact European Portuguese copy, functional Como funciona section, and zero third-party logos", () => {
+  it("renders the complete single-page 2-column dark hero with exact European Portuguese copy, interactive 3D card with EMV chip, bottom highlights strip, and zero third-party logos", () => {
     mockUsePathname.mockReturnValue("/");
     const html = renderToStaticMarkup(<HomePage />);
 
-    // Deep obsidian #080908 canvas & lime-green / charcoal CTA tokens
-    expect(html).toContain("#080908");
-    expect(html).toContain("#B9F52F");
-    expect(html).toContain("#1F2220");
+    // Deep obsidian #050505 canvas & WALK lime-green #B9FF00 tokens
+    expect(html).toContain("#050505");
+    expect(html).toContain("#B9FF00");
 
     // Exact European Portuguese Hero copy
+    expect(html).toContain("WALK FINTECH · O TEU DINHEIRO, AO TEU RITMO");
+    expect(html).toContain("O teu dinheiro.");
+    expect(html).toContain("O teu cartão.");
+    expect(html).toContain("O teu controlo.");
     expect(html).toContain(
-      "Carrega a tua conta. Usa o cartão como qualquer outro."
+      "Gere a tua conta, acompanha as tuas operações e utiliza o teu cartão WALK de forma simples, diretamente na app."
     );
-    expect(html).toContain(
-      "Cria e gere o teu cartão WALK diretamente na app. Descobre uma forma simples de acompanhar as tuas operações."
-    );
+    expect(html).toContain("Conta e operações num só lugar.");
+    expect(html).toContain("Cartão virtual e físico.");
+    expect(html).toContain("Gestão simples através da app.");
     expect(html).toContain("Obter o cartão");
-    expect(html).toContain("Como funciona");
+    expect(html).toContain("Descobrir a WALK");
     expect(html).toContain('href="/registar"');
-    expect(html).toContain('href="#como-funciona"');
+    expect(html).toContain('href="#funcionalidades"');
     expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
 
-    // Hero smartphone + lime-green WALK card centerpiece rendered BEFORE copy on mobile (order-1 -> order-2)
+    // Dominant interactive 3D WALK card centerpiece with EMV chip & cursor-mask
     expect(html).toContain('data-testid="walk-landing-hero"');
-    expect(html).toContain('data-testid="walk-hero-card-showcase"');
+    expect(html).toContain('data-testid="walk-hero-3d-card-stage"');
+    expect(html).toContain('data-testid="walk-card-cursor-mask"');
+    expect(html).toContain('data-testid="walk-card-emv-chip"');
     expect(html).toContain("aspect-[1.586/1]");
-    expect(html).toContain("order-1");
-    expect(html).toContain("order-2");
-    expect(html).toContain(
-      "Cartão WALK verde-limão com símbolo oficial WALK e tecnologia contactless"
-    );
 
-    // Functional "Como funciona" anchor target section
+    // Integrated bottom 3-highlight strip & legal/security access bar
+    expect(html).toContain('data-testid="walk-hero-highlights-strip"');
+    expect(html).toContain("Contas em 4 moedas");
+    expect(html).toContain("Como começar");
+    expect(html).toContain("Controlo imediato");
+    expect(html).toContain('data-testid="walk-hero-legal-bar"');
+    expect(html).toContain('href="/legal/privacidade"');
+    expect(html).toContain('href="/legal/termos"');
+    expect(html).toContain('href="/legal/regulamentar"');
+
+    // Functional "Como funciona" section
     expect(html).toContain('id="como-funciona"');
     expect(html).toContain("Como funciona o cartão WALK");
     expect(html).toContain("Cria a tua conta WALK");
@@ -167,17 +177,17 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     );
   });
 
-  it("renders WalkHeroSection and HeroCardShowcase with accessible heading landmark and zero fake card numbers", () => {
+  it("renders WalkHeroSection and WalkInteractiveCard3D with accessible heading landmark and zero fake card numbers", () => {
     const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
     expect(heroHtml).toContain('aria-labelledby="walk-hero-heading"');
     expect(heroHtml).toContain('id="walk-hero-heading"');
     expect(heroHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
     expect(heroHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
 
-    const showcaseHtml = renderToStaticMarkup(<HeroCardShowcase />);
-    expect(showcaseHtml).toContain('data-testid="walk-hero-card-showcase"');
-    expect(showcaseHtml).toContain("aspect-[1.586/1]");
-    expect(showcaseHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
+    const cardHtml = renderToStaticMarkup(<WalkInteractiveCard3D />);
+    expect(cardHtml).toContain('data-testid="walk-hero-3d-card-stage"');
+    expect(cardHtml).toContain("aspect-[1.586/1]");
+    expect(cardHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
   });
 
   it("renders front and rear hero smartphone mockups with tabular balances, currency selector, SVG chart, and real app deep-links", () => {
@@ -267,17 +277,25 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders minimalist #080908 PublicHeader on / (icon only left + outlined Obter o cartão right) and preserves full nav on secondary pages", () => {
+  it("renders compact sticky #050505 PublicHeader on / (official WALK logo + Cartão/Funcionalidades/Segurança nav + Obter o cartão CTA + mobile menu trigger) and preserves full nav on secondary pages", () => {
     mockUsePathname.mockReturnValue("/");
     const homeHeaderHtml = renderToStaticMarkup(<PublicHeader />);
     expect(homeHeaderHtml).toContain('data-testid="walk-home-header"');
-    expect(homeHeaderHtml).toContain("#080908");
+    expect(homeHeaderHtml).toContain("#050505");
+    expect(homeHeaderHtml).toContain("#B9FF00");
     expect(homeHeaderHtml).toContain("Saltar para o conteúdo principal");
     expect(homeHeaderHtml).toContain('aria-label="WALK — Página inicial"');
+    expect(homeHeaderHtml).toContain("Cartão");
+    expect(homeHeaderHtml).toContain('href="#cartoes"');
+    expect(homeHeaderHtml).toContain("Funcionalidades");
+    expect(homeHeaderHtml).toContain('href="#funcionalidades"');
+    expect(homeHeaderHtml).toContain("Segurança");
+    expect(homeHeaderHtml).toContain('href="#seguranca"');
+    expect(homeHeaderHtml).toContain("Entrar");
     expect(homeHeaderHtml).toContain("Obter o cartão");
     expect(homeHeaderHtml).toContain('href="/registar"');
-    // No wordmark text next to the icon on "/"
-    expect(homeHeaderHtml).not.toContain("FINTECH");
+    expect(homeHeaderHtml).toContain('aria-controls="walk-home-mobile-menu"');
+    expect(homeHeaderHtml).toContain('aria-label="Abrir menu de navegação"');
 
     mockUsePathname.mockReturnValue("/cartoes");
     const secondaryHeaderHtml = renderToStaticMarkup(<PublicHeader />);
