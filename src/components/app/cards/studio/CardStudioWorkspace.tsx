@@ -34,16 +34,22 @@ import {
 } from "@/components/ui/primitives";
 import {
   CARD_FORMAT_SPECS,
+  CARD_FUNCTION_SPECS,
+  CARD_NETWORK_SPECS,
+  CARD_PLAN_CATALOG,
   calculateCardCustomizationUpdatePricing,
 } from "@/lib/card-catalog";
 import {
   areStudioDesignsEqual,
   buildFactoryDefaultStudioDesign,
+  buildStudioDesignSummary,
   createStudioHistory,
   resolveInitialStudioDesign,
   resolveStudioStatusDisplay,
   studioHistoryReducer,
 } from "@/lib/card-studio";
+import { CARD_MATERIAL_META } from "@/lib/design-tokens";
+import { formatMinorMoney } from "@/lib/money";
 import { resolveCardCurrency } from "@/lib/wallet-helpers";
 import type {
   AccountSummary,
@@ -130,6 +136,7 @@ export function CardStudioWorkspace({
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>("");
 
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [reviewModal, setReviewModal] = useState<{
     open: boolean;
     mode: "saved" | "draft";
@@ -292,6 +299,11 @@ export function CardStudioWorkspace({
       hasImage: Boolean(design.imageLayer?.imageData),
     });
   }, [card, design]);
+
+  const summaryItems = useMemo(
+    () => buildStudioDesignSummary(design),
+    [design]
+  );
 
   const statusDisplay = useMemo(
     () =>
@@ -470,6 +482,21 @@ export function CardStudioWorkspace({
       announce("Design reposto para o estilo padrão WALK.");
     }
     setSelectedLayer(null);
+  }
+
+  function handleResetToFactoryOriginal() {
+    if (!card) return;
+    const factory = buildFactoryDefaultStudioDesign(card);
+    dispatch({ type: "RESET_TO_TARGET", target: factory });
+    setSelectedLayer(null);
+    setInlineNotice("Design reposto para o estilo original WALK.");
+    announce("Design reposto para o estilo original WALK.");
+  }
+
+  function requestSaveConfirmation() {
+    if (!card || isCancelled || isBusy) return;
+    setActionError(null);
+    setConfirmSaveOpen(true);
   }
 
   function requestExit() {
@@ -698,7 +725,7 @@ export function CardStudioWorkspace({
               data-testid="studio-save-design-button"
               loading={savingMode === "save"}
               disabled={isBusy || isCancelled}
-              onClick={() => void handleSaveFinalDesign()}
+              onClick={requestSaveConfirmation}
             >
               <Save className="h-3.5 w-3.5" />
               <span>Guardar design</span>
@@ -817,17 +844,105 @@ export function CardStudioWorkspace({
           />
         </div>
 
-        {/* Honest Demo Preview & Issuance Scope Notice */}
-        <p className="text-[11.5px] text-walk-ink-muted leading-relaxed px-1">
-          <strong className="font-semibold text-walk-ink-secondary">
-            Pré-visualização em ambiente Demo:
-          </strong>{" "}
-          o design é guardado e refletido imediatamente na tua carteira digital WALK. A produção física e aprovação bancária real dependem de integração futura com emissor certificado.
-        </p>
+        {/* Area C — Resumo da personalização (Card type, applied customizations, known costs, draft/reset/confirm) */}
+        <section
+          data-testid="studio-summary-panel"
+          aria-label="Resumo da personalização"
+          className="rounded-[24px] border border-walk-border bg-walk-surface p-5 sm:p-6 shadow-walk-xs space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-walk-border pb-4">
+            <div className="space-y-0.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-walk-green-text">
+                Resumo da personalização
+              </p>
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-walk-ink">
+                {CARD_FORMAT_SPECS[card.kind].name} · Plano{" "}
+                {CARD_PLAN_CATALOG[design.planTier].name}
+              </h2>
+              <p className="text-xs text-walk-ink-secondary">
+                {CARD_NETWORK_SPECS[design.network].name} ·{" "}
+                {CARD_FUNCTION_SPECS[design.cardFunction].label} ·{" "}
+                {CARD_MATERIAL_META[design.material]?.label ?? design.material}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-walk-border bg-walk-surface-alt px-4 py-2.5 text-left sm:text-right shrink-0">
+              <p className="text-[11px] font-medium text-walk-ink-muted">
+                Custo conhecido no sistema
+              </p>
+              <p
+                data-testid="studio-summary-cost"
+                className="font-mono text-base font-bold tabular-nums text-walk-ink"
+              >
+                {pricing.totalFeeEurMinor > 0
+                  ? formatMinorMoney(pricing.totalFeeEurMinor, "EUR")
+                  : "Sem custo adicional"}
+              </p>
+            </div>
+          </div>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {summaryItems.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-walk-border/80 bg-walk-surface-alt/65 px-3.5 py-2.5"
+              >
+                <dt className="text-[11px] font-medium text-walk-ink-muted">
+                  {item.label}
+                </dt>
+                <dd className="mt-0.5 text-xs font-semibold text-walk-ink truncate">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
+            <p className="text-[11.5px] text-walk-ink-muted leading-relaxed max-w-2xl">
+              <strong className="font-semibold text-walk-ink-secondary">
+                Pré-visualização em ambiente Demo:
+              </strong>{" "}
+              o design é guardado e refletido imediatamente na tua carteira digital WALK. A produção física e aprovação bancária real dependem de integração futura com emissor certificado.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="studio-summary-reset-original"
+                disabled={isBusy || isCancelled}
+                onClick={handleResetToFactoryOriginal}
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Repor original
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={savingMode === "draft"}
+                disabled={isBusy || isCancelled}
+                onClick={() => void handleSaveDraft(false)}
+              >
+                <FileDown className="h-3.5 w-3.5" /> Guardar rascunho
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                data-testid="studio-review-confirm-button"
+                loading={savingMode === "save"}
+                disabled={isBusy || isCancelled}
+                onClick={requestSaveConfirmation}
+              >
+                <Save className="h-3.5 w-3.5" /> Rever e confirmar design
+              </Button>
+            </div>
+          </div>
+        </section>
       </div>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-walk-border bg-walk-surface/95 backdrop-blur-md px-3 py-2.5 flex items-center gap-2">
+      <div className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-walk-border bg-walk-surface/95 backdrop-blur-md px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
@@ -835,7 +950,7 @@ export function CardStudioWorkspace({
           loading={savingMode === "draft"}
           disabled={isBusy || isCancelled}
           onClick={() => void handleSaveDraft(false)}
-          className="flex-1"
+          className="flex-1 min-h-[40px]"
         >
           <FileDown className="h-3.5 w-3.5" /> Rascunho
         </Button>
@@ -844,12 +959,83 @@ export function CardStudioWorkspace({
           size="sm"
           loading={savingMode === "save"}
           disabled={isBusy || isCancelled}
-          onClick={() => void handleSaveFinalDesign()}
-          className="flex-1"
+          onClick={requestSaveConfirmation}
+          className="flex-1 min-h-[40px]"
         >
-          <Save className="h-3.5 w-3.5" /> Guardar design
+          <Save className="h-3.5 w-3.5" /> Confirmar design
         </Button>
       </div>
+
+      {/* Pre-Save Confirmation Modal (confirm changes before persisting) */}
+      <Modal
+        open={confirmSaveOpen}
+        onClose={() => {
+          if (!isBusy) setConfirmSaveOpen(false);
+        }}
+        title="Confirmar alterações do cartão"
+        description="Revê o tipo de cartão, as personalizações aplicadas e eventuais custos antes de guardar."
+      >
+        <div
+          data-testid="studio-confirm-save-modal"
+          className="space-y-4"
+        >
+          <dl className="divide-y divide-walk-border rounded-2xl border border-walk-border bg-walk-surface-alt/50">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+              <dt className="text-walk-ink-secondary">Tipo de cartão</dt>
+              <dd className="font-semibold text-walk-ink text-right">
+                {CARD_FORMAT_SPECS[card.kind].name} ·{" "}
+                {CARD_PLAN_CATALOG[design.planTier].name}
+              </dd>
+            </div>
+            {summaryItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+              >
+                <dt className="text-walk-ink-secondary">{item.label}</dt>
+                <dd className="font-semibold text-walk-ink text-right truncate">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+              <dt className="text-walk-ink-secondary">Custo estimado</dt>
+              <dd className="font-mono font-bold text-walk-ink tabular-nums">
+                {pricing.totalFeeEurMinor > 0
+                  ? formatMinorMoney(pricing.totalFeeEurMinor, "EUR")
+                  : "Sem custo adicional"}
+              </dd>
+            </div>
+          </dl>
+
+          <p className="rounded-xl border border-walk-border bg-walk-info-bg/50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-walk-ink-secondary">
+            <strong className="text-walk-ink">Ambiente Demo:</strong> ao confirmar, o design visual será associado ao teu cartão na carteira digital WALK. Não inicia produção industrial nem expedição física real.
+          </p>
+
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBusy}
+              onClick={() => setConfirmSaveOpen(false)}
+            >
+              Voltar à edição
+            </Button>
+            <Button
+              type="button"
+              data-testid="studio-confirm-save-submit"
+              loading={savingMode === "save"}
+              disabled={isBusy || isCancelled}
+              onClick={() => {
+                setConfirmSaveOpen(false);
+                void handleSaveFinalDesign();
+              }}
+            >
+              <Check className="h-4 w-4" /> Confirmar e guardar
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Unsaved Changes Exit Guard Modal */}
       <Modal

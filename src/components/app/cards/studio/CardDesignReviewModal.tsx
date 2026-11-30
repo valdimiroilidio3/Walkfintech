@@ -100,6 +100,7 @@ export function CardDesignReviewModal({
             colorPreset={design.colorPreset}
             studioDesign={design}
             interactive={false}
+            minimalFace
             compact
           />
         </div>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
-import { Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
+import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui/primitives";
 import { formatDatePt } from "@/lib/utils";
 import type { NotificationRecord } from "@/lib/types";
 
@@ -50,46 +50,43 @@ export default function NotificacoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Notificações
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Alertas de movimentos, câmbio, cartões e segurança da tua conta.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-walk-border bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                filter === "all"
-                  ? "bg-walk-forest text-white"
-                  : "text-walk-ink-secondary"
-              }`}
-            >
-              Todas
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("unread")}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                filter === "unread"
-                  ? "bg-walk-forest text-white"
-                  : "text-walk-ink-secondary"
-              }`}
-            >
-              Por ler
-            </button>
+      <PageHeader
+        title="Notificações"
+        description="Alertas de movimentos, câmbio, cartões e segurança da tua conta."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex min-h-[40px] items-center rounded-xl border border-walk-border bg-walk-surface p-1">
+              <button
+                type="button"
+                aria-pressed={filter === "all"}
+                onClick={() => setFilter("all")}
+                className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  filter === "all"
+                    ? "bg-walk-forest text-[#FAFBF9]"
+                    : "text-walk-ink-secondary hover:text-walk-ink"
+                }`}
+              >
+                Todas
+              </button>
+              <button
+                type="button"
+                aria-pressed={filter === "unread"}
+                onClick={() => setFilter("unread")}
+                className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  filter === "unread"
+                    ? "bg-walk-forest text-[#FAFBF9]"
+                    : "text-walk-ink-secondary hover:text-walk-ink"
+                }`}
+              >
+                Por ler
+              </button>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => void markRead()}>
+              <CheckCheck className="h-4 w-4" /> Marcar todas lidas
+            </Button>
           </div>
-          <Button size="sm" variant="outline" onClick={() => void markRead()}>
-            <CheckCheck className="h-4 w-4" /> Marcar todas lidas
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
@@ -109,7 +106,7 @@ export default function NotificacoesPage() {
             <div
               key={n.id}
               className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                n.readAt ? "bg-white" : "bg-walk-green-soft/35"
+                n.readAt ? "bg-walk-surface" : "bg-walk-green-soft/35"
               }`}
             >
               <div className="space-y-1">

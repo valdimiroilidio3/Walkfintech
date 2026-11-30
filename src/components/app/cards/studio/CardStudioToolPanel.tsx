@@ -1235,16 +1235,50 @@ export function CardStudioToolPanel({
               </div>
             </div>
 
-            {/* Applied Image Adjustments (Opacity, Zoom/Crop, Position) */}
+            {/* Applied Image Adjustments (Contrast/Legibility, Scale, Alignment & Position) */}
             {design.imageLayer && (
               <div className="space-y-3 rounded-2xl border border-walk-border bg-walk-surface-alt/50 p-3.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-walk-ink-secondary">
-                  Enquadramento e contraste
+                  Enquadramento, contraste e legibilidade
                 </p>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-medium text-walk-ink-muted">
+                    Contraste para legibilidade dos dados
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { label: "Alta legib.", opacity: 60 },
+                      { label: "Equilibrado", opacity: 80 },
+                      { label: "Imagem cheia", opacity: 100 },
+                    ].map((preset) => {
+                      const active = design.imageLayer?.opacity === preset.opacity;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          disabled={disabled}
+                          aria-pressed={active}
+                          onClick={() =>
+                            updateImageProps({ opacity: preset.opacity })
+                          }
+                          className={cn(
+                            "min-h-[34px] rounded-xl border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+                            active
+                              ? "border-walk-green bg-walk-green-soft text-walk-green-text"
+                              : "border-walk-border bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink"
+                          )}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <label className="block space-y-1">
                   <span className="flex justify-between text-[11px] text-walk-ink-muted">
-                    <span>Opacidade</span>
+                    <span>Opacidade da imagem</span>
                     <span className="font-mono tabular-nums text-walk-ink">
                       {design.imageLayer.opacity}%
                     </span>
@@ -1261,6 +1295,42 @@ export function CardStudioToolPanel({
                     className="w-full accent-walk-green"
                   />
                 </label>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-medium text-walk-ink-muted">
+                    Alinhamento rápido
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { label: "Topo", x: 0, y: -20 },
+                      { label: "Centrar", x: 0, y: 0 },
+                      { label: "Base", x: 0, y: 20 },
+                    ].map((pos) => {
+                      const active =
+                        design.imageLayer?.offsetX === pos.x &&
+                        design.imageLayer?.offsetY === pos.y;
+                      return (
+                        <button
+                          key={pos.label}
+                          type="button"
+                          disabled={disabled}
+                          aria-pressed={active}
+                          onClick={() =>
+                            updateImageProps({ offsetX: pos.x, offsetY: pos.y })
+                          }
+                          className={cn(
+                            "min-h-[34px] rounded-xl border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+                            active
+                              ? "border-walk-green bg-walk-green-soft text-walk-green-text"
+                              : "border-walk-border bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink"
+                          )}
+                        >
+                          {pos.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <label className="block space-y-1">
                   <span className="flex justify-between text-[11px] text-walk-ink-muted">

@@ -18,6 +18,7 @@ import {
   Button,
   Card,
   Input,
+  PageHeader,
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -258,15 +259,10 @@ export default function SegurancaAppPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-          Segurança
-        </h1>
-        <p className="text-sm text-walk-ink-secondary mt-0.5">
-          Gere sessões ativas, Passkeys WebAuthn, limites diários e consulta o registo
-          de auditoria.
-        </p>
-      </div>
+      <PageHeader
+        title="Segurança"
+        description="Gere sessões ativas, Passkeys WebAuthn, limites diários e consulta o registo de auditoria."
+      />
 
       {error && <AlertBanner tone="danger" title="Atenção" description={error} />}
       {feedback && (

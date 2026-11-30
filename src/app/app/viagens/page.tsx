@@ -9,6 +9,7 @@ import {
   AlertBanner,
   Button,
   Card,
+  PageHeader,
   StatusBadge,
 } from "@/components/ui/primitives";
 import { formatMinorMoney } from "@/lib/money";
@@ -102,23 +103,18 @@ export default function ViagensAppPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Viagens e utilização internacional
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Prepara os teus saldos e cartões antes de viajar entre mercados.
-          </p>
-        </div>
-
-        <Link
-          href="/app/cambio"
-          className="inline-flex h-10 items-center rounded-xl bg-walk-green px-4 text-xs font-semibold text-[#F7F8F7] hover:bg-walk-green-hover"
-        >
-          Converter para viagem
-        </Link>
-      </div>
+      <PageHeader
+        title="Viagens e utilização internacional"
+        description="Prepara os teus saldos e cartões antes de viajar entre mercados."
+        actions={
+          <Link
+            href="/app/cambio"
+            className="inline-flex min-h-[40px] items-center rounded-xl bg-walk-green px-4 text-xs font-semibold text-[#F7F8F7] hover:bg-walk-green-hover transition-colors"
+          >
+            Converter para viagem
+          </Link>
+        }
+      />
 
       {message && (
         <AlertBanner tone="success" title="Preferência atualizada" description={message} />
@@ -128,7 +124,7 @@ export default function ViagensAppPage() {
       <Card className="p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-walk-green-soft text-walk-forest flex items-center justify-center">
+            <div className="h-11 w-11 rounded-xl bg-walk-green-soft text-walk-green-text flex items-center justify-center">
               <Compass className="h-5 w-5" />
             </div>
             <div>
@@ -165,7 +161,7 @@ export default function ViagensAppPage() {
                 className={`rounded-2xl border p-4 text-left flex items-center gap-3 transition-all ${
                   active
                     ? "border-walk-green bg-walk-green-soft/70"
-                    : "border-walk-border bg-white hover:border-walk-border-strong"
+                    : "border-walk-border bg-walk-surface hover:border-walk-border-strong"
                 }`}
               >
                 <CurrencyBadge currency={dest.currency} size="sm" />

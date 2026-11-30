@@ -399,7 +399,7 @@ export function ProfileSecuritySection({
       )}
 
       {/* Authentication & Access Controls */}
-      <div className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border">
+      <div className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border">
         <div className="p-5 sm:p-6">
           <h2 className="text-base font-bold text-walk-ink">
             Autenticação e credenciais
@@ -537,7 +537,7 @@ export function ProfileSecuritySection({
       </div>
 
       {/* Active Sessions & Devices */}
-      <div className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border">
+      <div className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border">
         <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-walk-ink flex items-center gap-2">
@@ -605,7 +605,7 @@ export function ProfileSecuritySection({
       </div>
 
       {/* Recent Security History */}
-      <div className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border">
+      <div className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border">
         <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-walk-ink flex items-center gap-2">
@@ -661,7 +661,7 @@ export function ProfileSecuritySection({
       </div>
 
       {/* Session Sign-Out & Account Closure */}
-      <div className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border">
+      <div className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border">
         <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
             <p className="text-sm font-semibold text-walk-ink">
@@ -740,7 +740,7 @@ export function ProfileSecuritySection({
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-white pl-3.5 pr-11 text-sm text-walk-ink focus:border-walk-green"
+                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated pl-3.5 pr-11 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
               />
               <button
                 type="button"
@@ -768,7 +768,7 @@ export function ProfileSecuritySection({
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-white pl-3.5 pr-11 text-sm text-walk-ink focus:border-walk-green"
+                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated pl-3.5 pr-11 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
               />
               <button
                 type="button"

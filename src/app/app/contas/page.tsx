@@ -24,6 +24,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  PageHeader,
   Skeleton,
 } from "@/components/ui/primitives";
 import { formatMinorMoney, parseMoneyInputToMinor } from "@/lib/money";
@@ -166,20 +167,15 @@ function ContasInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Contas e saldos
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Saldos derivados diretamente do ledger contabilístico em EUR, USD, GBP e MZN.
-          </p>
-        </div>
-
-        <Button onClick={() => setTopupOpen(true)} variant="forest" size="sm">
-          <Plus className="h-4 w-4" /> Carregar fundos sintéticos (Demo)
-        </Button>
-      </div>
+      <PageHeader
+        title="Contas e saldos"
+        description="Saldos derivados diretamente do ledger contabilístico em EUR, USD, GBP e MZN."
+        actions={
+          <Button onClick={() => setTopupOpen(true)} variant="forest" size="sm">
+            <Plus className="h-4 w-4" /> Carregar fundos sintéticos (Demo)
+          </Button>
+        }
+      />
 
       {error && <AlertBanner tone="danger" title="Erro" description={error} />}
 

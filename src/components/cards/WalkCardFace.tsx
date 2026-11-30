@@ -286,7 +286,7 @@ export function WalkCardFace({
 
             <div
               data-testid="walk-card-back-cvv"
-              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0 tabular-nums"
+              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0 tabular-nums motion-safe:transition-[opacity,filter] motion-safe:duration-200"
               style={{
                 background: effectiveIsLight
                   ? "#003328"
@@ -339,11 +339,18 @@ export function WalkCardFace({
     );
   }
 
+  const isMetallicMaterial =
+    effectiveMaterial === "brushed_metal" ||
+    effectiveMaterial === "matte_titanium" ||
+    effectiveMaterial === "platinum_plated";
+
   // FRONT FACE
   return (
     <div
       data-card-side="front"
       data-card-variant={spec.id}
+      data-card-kind={kind}
+      data-card-material={effectiveMaterial}
       data-color-preset={effectiveColorPreset ?? undefined}
       className={cn(
         "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between font-sans [backface-visibility:hidden] [container-type:inline-size]",
@@ -518,14 +525,16 @@ export function WalkCardFace({
         }}
       />
 
-      {/* Sculpted chamfered inner rim reflection */}
+      {/* Sculpted chamfered inner rim reflection (enhanced metallic edge for brushed metal / titanium / platinum) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[8] rounded-[inherit]"
         style={{
           boxShadow: effectiveIsLight
             ? "inset 0 1px 0 rgba(255,255,255,0.95), inset 1px 0 0 rgba(255,255,255,0.55), inset 0 -1.5px 0 rgba(0,51,40,0.12)"
-            : "inset 0 1px 0 rgba(255,255,255,0.24), inset 1px 0 0 rgba(255,255,255,0.09), inset 0 -1.5px 0 rgba(0,0,0,0.45)",
+            : isMetallicMaterial
+              ? "inset 0 1.5px 0 rgba(255,255,255,0.34), inset 1px 0 0 rgba(255,255,255,0.16), inset 0 -1.5px 0 rgba(0,0,0,0.52)"
+              : "inset 0 1px 0 rgba(255,255,255,0.24), inset 1px 0 0 rgba(255,255,255,0.09), inset 0 -1.5px 0 rgba(0,0,0,0.45)",
         }}
       />
 
@@ -568,6 +577,19 @@ export function WalkCardFace({
               )}
             >
               Uso Único
+            </span>
+          )}
+          {kind === "virtual" && status === "active" && !compact && (
+            <span
+              data-testid="walk-card-virtual-pill"
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.14em] border",
+                effectiveIsLight
+                  ? "bg-[#003328]/8 text-[#003328] border-[#003328]/20"
+                  : "bg-white/10 text-white/85 border-white/20"
+              )}
+            >
+              Virtual
             </span>
           )}
           {status === "cancelled" && (
@@ -642,8 +664,10 @@ export function WalkCardFace({
             <p
               data-testid="walk-card-digits"
               data-pan-revealed={Boolean(!maskSensitive && revealedPan) ? "true" : "false"}
+              data-masked={maskSensitive ? "true" : "false"}
               className={cn(
-                "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0 transition-opacity duration-200",
+                "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0 motion-safe:transition-[opacity,filter,transform] motion-safe:duration-200",
+                maskSensitive && "opacity-85",
                 showcase
                   ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.14em] sm:tracking-[0.2em]"
                   : compact

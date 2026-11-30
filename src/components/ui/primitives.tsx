@@ -378,7 +378,7 @@ export function Modal({
     >
       <div
         className={cn(
-          "w-full rounded-t-3xl sm:rounded-2xl border border-walk-border bg-walk-surface shadow-walk-lg overflow-hidden max-h-[90vh] flex flex-col pb-safe sm:pb-0",
+          "w-full rounded-t-3xl sm:rounded-2xl border border-walk-border bg-walk-surface shadow-walk-lg overflow-hidden max-h-[90dvh] flex flex-col pb-safe sm:pb-0 motion-safe:animate-[walk-panel-in_160ms_ease-out]",
           maxW[size]
         )}
       >
@@ -398,12 +398,12 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-walk-ink-muted hover:bg-walk-muted hover:text-walk-ink transition-colors"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-walk-ink-muted hover:bg-walk-muted hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 sm:px-6 py-5">{children}</div>
       </div>
     </div>
   );

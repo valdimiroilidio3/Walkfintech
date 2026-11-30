@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   EmptyState,
+  PageHeader,
   Skeleton,
 } from "@/components/ui/primitives";
 import { fetchJsonWithTimeout } from "@/lib/wallet-helpers";
@@ -105,37 +106,31 @@ function TransferenciasInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
-            Transferências
-          </h1>
-          <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Preparação, revisão, confirmação protegida por idempotência e recibo
-            auditável.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/app/beneficiarios"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-walk-border-strong bg-walk-surface px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
-          >
-            <Users className="h-3.5 w-3.5" /> Gerir destinatários
-          </Link>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void loadData()}
-            aria-label="Atualizar contas e histórico"
-            className="h-9 w-9 p-0"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-            />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Transferências"
+        description="Preparação, revisão, confirmação protegida por idempotência e recibo auditável."
+        actions={
+          <div className="flex items-center gap-2">
+            <Link
+              href="/app/beneficiarios"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-walk-border-strong bg-walk-surface px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
+            >
+              <Users className="h-3.5 w-3.5" /> Gerir destinatários
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadData()}
+              aria-label="Atualizar contas e histórico"
+              className="h-10 w-10 p-0"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              />
+            </Button>
+          </div>
+        }
+      />
 
       {loadError && (
         <AlertBanner

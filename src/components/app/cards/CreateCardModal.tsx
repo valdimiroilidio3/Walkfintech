@@ -253,6 +253,7 @@ export function CreateCardModal({
               customIconPosition={customIconPosition}
               customImageData={customImageData}
               customImageOpacity={customImageOpacity}
+              minimalFace
               compact
             />
           </div>
