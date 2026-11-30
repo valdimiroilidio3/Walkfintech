@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/app/AppShell";
+import { CardWalletDeck } from "@/components/app/CardWalletDeck";
 import { DashboardCardsStrip } from "@/components/app/DashboardCardsStrip";
 import { ExpensesDonutChart } from "@/components/app/DashboardCharts";
 import { TransactionListItem } from "@/components/app/TransactionListItem";
@@ -220,6 +221,42 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(html).toContain("sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2");
     expect(html).toContain("Alimentação");
     expect(html).toContain("Transportes");
+  });
+
+  it("renders Swissquote-inspired 2-column CardWalletDeck with linked account, monthly meter, primary 2-action bar, and settings list", () => {
+    const html = renderToStaticMarkup(
+      <CardWalletDeck
+        cards={[SAMPLE_CARD]}
+        accounts={[SAMPLE_ACCOUNT]}
+        selectedId={SAMPLE_CARD.id}
+        onSelect={() => {}}
+        onChangeStatus={() => {}}
+        secondaryColumn={<div data-testid="mock-overview">Resumo</div>}
+      />
+    );
+
+    expect(html).toContain('data-testid="cartoes-swissquote-grid"');
+    expect(html).toContain("lg:col-span-5");
+    expect(html).toContain("lg:col-span-7");
+    expect(html).toContain('data-testid="walk-card-control-column"');
+    expect(html).toContain('data-testid="walk-card-linked-account"');
+    expect(html).toContain('data-testid="walk-card-monthly-meter"');
+    expect(html).toContain('data-testid="walk-card-primary-actions"');
+    expect(html).toContain('data-testid="walk-card-settings-list"');
+    expect(html).toContain("Conta associada EUR");
+    expect(html).toContain("Gasto mensal");
+    expect(html).toContain("Limite mensal");
+    expect(html).toContain('data-testid="mock-overview"');
+
+    const cartoesSrc = readFileSync(
+      join(process.cwd(), "src/app/app/cartoes/page.tsx"),
+      "utf8"
+    );
+    expect(cartoesSrc).toContain("<PageHeader");
+    expect(cartoesSrc).toContain('data-testid="cartoes-overview-card"');
+    expect(cartoesSrc).toContain('data-testid="cartoes-payments-history"');
+    expect(cartoesSrc).toContain('data-testid="cartoes-limits-controls"');
+    expect(cartoesSrc).not.toContain("Virtuais Descartáveis");
   });
 
   it("defines editorial typography tokens in globals.css without pure black/white or radial glows", () => {
