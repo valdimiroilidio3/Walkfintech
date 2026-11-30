@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 
 export function PublicFooter() {
@@ -8,20 +9,7 @@ export function PublicFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#19D83F] text-[#07140D]"
-              >
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M2.5 3.5L5.2 12.5L8 6.2L10.8 12.5L13.5 3.5"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
+              <WalkBrandMark variant="avatar" size={28} decorative />
               <WalkLogo variant="light" size="sm" />
               <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A8B6AC]">
                 FINTECH

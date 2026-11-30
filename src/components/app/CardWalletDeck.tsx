@@ -1,25 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
-  Ban,
-  CreditCard,
-  Eye,
   Info,
   Lock,
   Plus,
   RefreshCw,
-  RotateCw,
-  Send,
   ShieldCheck,
-  Smartphone,
-  Snowflake,
-  Unlock,
 } from "lucide-react";
-import { WalkCardVisual } from "@/components/cards/WalkCardVisual";
+import { WalkIcon } from "@/components/brand/WalkIcon";
+import { WalkCard } from "@/components/cards/WalkCard";
+import { WalkCardActions } from "@/components/cards/WalkCardActions";
+import { WalkWalletCardSelector } from "@/components/cards/WalkCardSelector";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
@@ -30,6 +24,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { getCardVariantSpec } from "@/lib/design-tokens";
 import { formatMinorMoney } from "@/lib/money";
 import {
   CARD_STATUS_DISPLAY,
@@ -37,20 +32,6 @@ import {
   resolveCardEffectiveStatus,
 } from "@/lib/wallet-helpers";
 import type { AccountSummary, CardRecord, CurrencyCode } from "@/lib/types";
-
-const TIER_LABEL: Record<CardRecord["tier"], string> = {
-  walk_plus: "WALK Plus",
-  walk_premium: "WALK Premium",
-  walk_dark: "WALK Dark",
-  walk_black: "WALK Black",
-};
-
-const MINI_SWATCH: Record<CardRecord["tier"], string> = {
-  walk_plus: "from-[#F7FAF8] to-[#D9EAE0] text-[#003328] border-[#C5D8CD]",
-  walk_premium: "from-[#004435] to-[#00221B] text-white border-white/15",
-  walk_dark: "from-[#1A2320] to-[#0B0F0D] text-white border-white/10",
-  walk_black: "from-[#141414] to-[#050505] text-white border-[#24382C]",
-};
 
 export interface CardWalletDeckProps {
   cards: CardRecord[];
@@ -84,12 +65,16 @@ export function CardWalletDeck({
   onChangeStatus,
   now,
 }: CardWalletDeckProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [flipped, setFlipped] = useState(false);
+  const [localMaskSensitive, setLocalMaskSensitive] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     card: CardRecord;
     nextStatus: "active" | "frozen" | "cancelled";
   } | null>(null);
+
+  const maskSensitive = hideBalances || localMaskSensitive;
 
   if (loading) {
     return (
@@ -98,7 +83,7 @@ export function CardWalletDeck({
           <Skeleton className="h-16 w-44 shrink-0 rounded-2xl" />
           <Skeleton className="h-16 w-44 shrink-0 rounded-2xl" />
         </div>
-        <Skeleton className="aspect-[1.586/1] w-full max-w-[380px] rounded-2xl mx-auto" />
+        <Skeleton className="aspect-[1.586/1] w-full max-w-[392px] rounded-2xl mx-auto" />
         <Skeleton className="h-12 w-full rounded-xl" />
       </Card>
     );
@@ -126,7 +111,7 @@ export function CardWalletDeck({
   if (cards.length === 0) {
     return (
       <EmptyState
-        icon={<CreditCard className="h-5 w-5" />}
+        icon={<WalkIcon name="cards" size={20} />}
         title="Nenhum cartão disponível"
         description="Ainda não existem cartões configurados nesta conta. Cria um cartão virtual ou regista um pedido físico conceptual para começar."
         action={
@@ -140,8 +125,8 @@ export function CardWalletDeck({
     );
   }
 
-  const activeCard =
-    cards.find((c) => c.id === selectedId) ?? cards[0];
+  const activeCard = cards.find((c) => c.id === selectedId) ?? cards[0];
+  const activeSpec = getCardVariantSpec(activeCard.tier);
   const effectiveStatus = resolveCardEffectiveStatus(activeCard, now);
   const statusMeta = CARD_STATUS_DISPLAY[effectiveStatus];
   const linkedAccount = accounts.find((a) => a.id === activeCard.accountId);
@@ -150,9 +135,6 @@ export function CardWalletDeck({
     accounts,
     "EUR"
   );
-  const canToggleFreeze =
-    effectiveStatus === "active" || effectiveStatus === "frozen";
-  const canCancel = effectiveStatus !== "cancelled";
 
   async function executeConfirmedStatusChange() {
     if (!confirmAction || !onChangeStatus) return;
@@ -163,118 +145,63 @@ export function CardWalletDeck({
 
   return (
     <div className="space-y-4">
-      {/* Apple Wallet–inspired Horizontal Card Selector Rail */}
-      <div
-        className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 -mx-1 px-1"
-        role="tablist"
-        aria-label="Cartões na carteira digital WALK"
-      >
-        {cards.map((card) => {
-          const isSelected = card.id === activeCard.id;
-          const eff = resolveCardEffectiveStatus(card, now);
-          const meta = CARD_STATUS_DISPLAY[eff];
-          const cur = resolveCardCurrency(card, accounts, "EUR");
-          return (
-            <button
-              key={card.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => {
-                onSelect(card.id);
-                setFlipped(false);
-              }}
-              className={`group flex shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-150 ${
-                isSelected
-                  ? "border-walk-green bg-walk-surface shadow-walk-sm ring-1 ring-walk-green/25"
-                  : "border-walk-border bg-walk-surface/70 hover:border-walk-border-strong hover:bg-walk-surface"
-              }`}
-            >
-              <span
-                className={`flex h-9 w-14 shrink-0 flex-col justify-between rounded-lg border bg-gradient-to-br p-1.5 shadow-walk-xs ${MINI_SWATCH[card.tier]} ${
-                  eff !== "active" ? "opacity-70 saturate-50" : ""
-                }`}
-                aria-hidden="true"
-              >
-                <span className="flex items-center justify-between">
-                  <span className="h-1.5 w-3 rounded-sm bg-current opacity-60" />
-                  <span className="text-[7px] font-bold opacity-80">{cur}</span>
-                </span>
-                <span className="font-mono text-[8px] leading-none tracking-tight opacity-95">
-                  ••{card.last4}
-                </span>
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate max-w-[130px] text-xs font-bold text-walk-ink">
-                    {card.label}
-                  </p>
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-walk-ink-muted">
-                  {card.kind === "virtual" ? (
-                    <Smartphone className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <CreditCard className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="font-mono">•••• {card.last4}</span>
-                  <span>·</span>
-                  <span
-                    className={
-                      eff === "active"
-                        ? "text-walk-green-text font-semibold"
-                        : eff === "frozen"
-                          ? "text-walk-warning font-semibold"
-                          : eff === "cancelled"
-                            ? "text-walk-danger font-semibold"
-                            : "text-walk-ink-muted font-semibold"
-                    }
-                  >
-                    {meta.label}
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Keyboard-Accessible Horizontal Card Selector Rail */}
+      <WalkWalletCardSelector
+        cards={cards}
+        accounts={accounts}
+        selectedId={activeCard.id}
+        maskSensitive={maskSensitive}
+        now={now}
+        onSelect={(cardId) => {
+          onSelect(cardId);
+          setFlipped(false);
+        }}
+      />
 
       {/* Featured 3D Stage & Primary Wallet Controls */}
       <Card
         padding="none"
         className="overflow-hidden border-walk-border bg-walk-surface"
       >
-        {/* Deep Forest Premium Showcase Stage */}
-        <div className="walk-balance-hero relative px-5 sm:px-7 py-6 sm:py-7 text-white space-y-5">
+        {/* Deep Forest Showcase Stage */}
+        <div className="walk-balance-hero relative px-5 sm:px-7 py-6 sm:py-8 text-white space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
               <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-                {activeCard.kind === "virtual" ? "Cartão virtual" : "Cartão físico"} ·{" "}
-                {cardCurrency}
+                {activeCard.kind === "virtual" ? "Cartão virtual" : "Cartão físico"}{" "}
+                · {cardCurrency}
+              </span>
+              <span className="hidden sm:inline-flex rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+                {activeSpec.name} — {activeSpec.edition}
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setFlipped((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
-            >
-              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-              {flipped ? "Ver frente" : "Ver verso"}
-            </button>
+            <span className="text-[11px] font-mono text-white/60">
+              {flipped ? "Verso" : "Frente"} ·{" "}
+              {maskSensitive ? "Dados ocultos" : "Últimos 4 visíveis"}
+            </span>
           </div>
 
-          <div className="flex justify-center py-1">
+          <div className="flex justify-center py-2">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeCard.id}
-                initial={{ opacity: 0.4, scale: 0.97, y: 8 }}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0.45, scale: 0.97, y: 8 }
+                }
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0.4, scale: 0.97, y: -6 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
+                exit={
+                  prefersReducedMotion
+                    ? undefined
+                    : { opacity: 0.45, scale: 0.97, y: -6 }
+                }
+                transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" }}
                 className="w-full flex justify-center"
               >
-                <WalkCardVisual
+                <WalkCard
                   tier={activeCard.tier}
                   material={activeCard.material}
                   accent={activeCard.accent}
@@ -287,6 +214,7 @@ export function CardWalletDeck({
                   currency={cardCurrency}
                   kind={activeCard.kind}
                   flipped={flipped}
+                  maskSensitive={maskSensitive}
                 />
               </motion.div>
             </AnimatePresence>
@@ -297,84 +225,48 @@ export function CardWalletDeck({
             {statusMeta.shortDesc}
           </p>
 
-          {/* Primary Action Bar */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setDetailsOpen((v) => !v)}
-              aria-expanded={detailsOpen}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/18 transition-colors"
-            >
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              {detailsOpen ? "Ocultar detalhes" : "Detalhes autorizados"}
-            </button>
-
-            {canToggleFreeze && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  setConfirmAction({
-                    card: activeCard,
-                    nextStatus:
-                      effectiveStatus === "frozen" ? "active" : "frozen",
-                  })
-                }
-                className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                  effectiveStatus === "frozen"
-                    ? "bg-walk-green text-white hover:bg-walk-green-hover"
-                    : "border border-white/15 bg-white/10 text-white hover:bg-white/18"
-                }`}
-              >
-                {effectiveStatus === "frozen" ? (
-                  <>
-                    <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-                    Desbloquear
-                  </>
-                ) : (
-                  <>
-                    <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-                    Bloquear
-                  </>
-                )}
-              </button>
-            )}
-
-            <Link
-              href={`/app/transferencias?accountId=${encodeURIComponent(activeCard.accountId)}`}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/18 transition-colors"
-            >
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              Enviar ({cardCurrency})
-            </Link>
-
-            {canCancel && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  setConfirmAction({
-                    card: activeCard,
-                    nextStatus: "cancelled",
-                  })
-                }
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 text-xs font-semibold text-red-100 hover:bg-red-500/25 transition-colors disabled:opacity-50"
-              >
-                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                Cancelar cartão
-              </button>
-            )}
-          </div>
+          {/* Accessible Action Bar wired strictly to real card endpoints & safe toggles */}
+          <WalkCardActions
+            accountId={activeCard.accountId}
+            currency={cardCurrency}
+            effectiveStatus={effectiveStatus}
+            flipped={flipped}
+            onToggleFlip={() => setFlipped((v) => !v)}
+            sensitiveHidden={maskSensitive}
+            onToggleSensitive={() => setLocalMaskSensitive((v) => !v)}
+            detailsOpen={detailsOpen}
+            onToggleDetails={() => setDetailsOpen((v) => !v)}
+            saving={saving}
+            onRequestFreezeToggle={
+              onChangeStatus
+                ? () =>
+                    setConfirmAction({
+                      card: activeCard,
+                      nextStatus:
+                        effectiveStatus === "frozen" ? "active" : "frozen",
+                    })
+                : undefined
+            }
+            onRequestCancel={
+              onChangeStatus
+                ? () =>
+                    setConfirmAction({
+                      card: activeCard,
+                      nextStatus: "cancelled",
+                    })
+                : undefined
+            }
+          />
         </div>
 
         {/* Authorized Details Expandable Drawer (Never exposes PAN/CVV) */}
         <AnimatePresence initial={false}>
           {detailsOpen && (
             <motion.div
-              initial={{ height: 0, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              exit={prefersReducedMotion ? undefined : { height: 0, opacity: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
               className="overflow-hidden border-t border-walk-border bg-walk-surface-alt/70"
             >
               <div className="p-5 space-y-4">
@@ -398,14 +290,16 @@ export function CardWalletDeck({
                   <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Identificação mascarada</dt>
                     <dd className="mt-0.5 font-mono font-bold text-walk-ink tabular-nums">
-                      •••• •••• •••• {activeCard.last4}
+                      •••• •••• •••• {maskSensitive ? "••••" : activeCard.last4}
                     </dd>
                   </div>
                   <div className="bg-walk-surface p-3.5">
-                    <dt className="text-walk-ink-muted">Validade & Categoria</dt>
+                    <dt className="text-walk-ink-muted">Validade & Edição</dt>
                     <dd className="mt-0.5 font-semibold text-walk-ink">
-                      <span className="font-mono">{activeCard.expiryDisplay}</span> ·{" "}
-                      {TIER_LABEL[activeCard.tier]}
+                      <span className="font-mono">
+                        {maskSensitive ? "••/••" : activeCard.expiryDisplay}
+                      </span>{" "}
+                      · {activeSpec.name} ({activeSpec.edition})
                     </dd>
                   </div>
                   <div className="bg-walk-surface p-3.5">
@@ -420,7 +314,7 @@ export function CardWalletDeck({
                           {formatMinorMoney(
                             linkedAccount.availableMinor,
                             linkedAccount.currency,
-                            { masked: hideBalances }
+                            { masked: maskSensitive }
                           )}
                         </span>
                       )}
@@ -491,7 +385,9 @@ export function CardWalletDeck({
         }
         description={
           confirmAction
-            ? `${confirmAction.card.label} · •••• ${confirmAction.card.last4}`
+            ? `${confirmAction.card.label} · •••• ${
+                maskSensitive ? "••••" : confirmAction.card.last4
+              }`
             : undefined
         }
       >

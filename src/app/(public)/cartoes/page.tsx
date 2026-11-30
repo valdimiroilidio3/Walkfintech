@@ -10,8 +10,8 @@ export default function CartoesPublicPage() {
       <PublicPageHero
         eyebrow="WALK Card"
         title="Cartões físicos e virtuais"
-        accent="com controlo granular."
-        description="Explora as categorias conceptuais WALK Plus, WALK Premium, WALK Dark e WALK Black e gere limites, congelamento instantâneo e canais de utilização na aplicação."
+        accent="com profundidade e controlo."
+        description="Explora as cinco edições visuais WALK Forest, WALK Obsidian, WALK Emerald, WALK Pearl e WALK Pulse e gere limites, bloqueio instantâneo e canais de utilização na aplicação."
       />
 
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-16">

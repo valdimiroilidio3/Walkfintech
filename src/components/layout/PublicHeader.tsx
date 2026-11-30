@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
 
@@ -99,22 +100,11 @@ export function PublicHeader() {
           aria-label="WALK Fintech — Página inicial"
           className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] rounded-md"
         >
-          {isHome && (
-            <span
-              aria-hidden="true"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#19D83F] text-[#07140D]"
-            >
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M2.5 3.5L5.2 12.5L8 6.2L10.8 12.5L13.5 3.5"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          )}
+          <WalkBrandMark
+            variant={isHome ? "avatar" : "primary"}
+            size={isHome ? 28 : 26}
+            decorative
+          />
           <WalkLogo variant={isHome ? "light" : "dark"} size={isHome ? "sm" : "md"} />
           {isHome && (
             <span className="hidden sm:inline-block text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A8B6AC]">

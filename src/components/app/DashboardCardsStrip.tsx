@@ -2,17 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
-  CreditCard,
+  Eye,
+  EyeOff,
   Lock,
   Plus,
   RefreshCw,
+  RotateCw,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
-import { WalkCardVisual } from "@/components/cards/WalkCardVisual";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import { WalkIcon } from "@/components/brand/WalkIcon";
+import { WalkCard } from "@/components/cards/WalkCard";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
@@ -23,6 +27,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
+import { getCardVariantSpec } from "@/lib/design-tokens";
 import { formatMinorMoney } from "@/lib/money";
 import {
   CARD_STATUS_DISPLAY,
@@ -41,13 +46,6 @@ interface DashboardCardsStripProps {
   hideBalances?: boolean;
 }
 
-const MINI_CARD_SWATCH: Record<CardRecord["tier"], string> = {
-  walk_plus: "from-[#F7FAF8] to-[#DCEBE3] text-[#003328] border-[#C5D8CD]",
-  walk_premium: "from-[#004435] to-[#00221B] text-white border-white/15",
-  walk_dark: "from-[#1A2320] to-[#0B0F0D] text-white border-white/10",
-  walk_black: "from-[#141414] to-[#050505] text-white border-[#24382C]",
-};
-
 export function DashboardCardsStrip({
   cards,
   accounts = [],
@@ -57,7 +55,12 @@ export function DashboardCardsStrip({
   onRetry,
   hideBalances = false,
 }: DashboardCardsStripProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [localMaskDigits, setLocalMaskDigits] = useState(false);
+
+  const maskDigits = hideBalances || localMaskDigits;
 
   if (loading) {
     return (
@@ -117,7 +120,7 @@ export function DashboardCardsStrip({
           </div>
         </div>
         <EmptyState
-          icon={<CreditCard className="h-5 w-5" />}
+          icon={<WalkIcon name="cards" size={20} />}
           title="Sem cartões emitidos"
           description="Cria o teu primeiro cartão virtual ou físico WALK com controlo instantâneo de limites."
           action={
@@ -167,26 +170,62 @@ export function DashboardCardsStrip({
             {cards.length === 1 ? "cartão associado" : "cartões associados"}
           </p>
         </div>
-        <Link
-          href={`/app/cartoes?cardId=${encodeURIComponent(selected.id)}`}
-          className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
-        >
-          Gerir cartão
-        </Link>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setFlipped((v) => !v)}
+            aria-pressed={flipped}
+            aria-label={flipped ? "Ver frente do cartão" : "Ver verso do cartão"}
+            title={flipped ? "Ver frente" : "Ver verso"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+          >
+            <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setLocalMaskDigits((v) => !v)}
+            aria-pressed={maskDigits}
+            aria-label={
+              maskDigits ? "Mostrar últimos dígitos" : "Ocultar últimos dígitos"
+            }
+            title={maskDigits ? "Mostrar dígitos" : "Ocultar dígitos"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+          >
+            {maskDigits ? (
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+          <Link
+            href={`/app/cartoes?cardId=${encodeURIComponent(selected.id)}`}
+            className="ml-1 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
+          >
+            Gerir cartão
+          </Link>
+        </div>
       </div>
 
       {/* Interactive 3D Visual Card Stage */}
-      <div className="flex justify-center py-0.5">
+      <div className="flex justify-center py-1">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={selected.id}
-            initial={{ opacity: 0.55, y: 6, scale: 0.985 }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0.55, y: 6, scale: 0.985 }
+            }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0.55, y: -4, scale: 0.985 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
+            exit={
+              prefersReducedMotion
+                ? undefined
+                : { opacity: 0.55, y: -4, scale: 0.985 }
+            }
+            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
             className="w-full flex justify-center"
           >
-            <WalkCardVisual
+            <WalkCard
               tier={selected.tier}
               material={selected.material}
               accent={selected.accent}
@@ -198,13 +237,15 @@ export function DashboardCardsStrip({
               isExpired={effectiveStatus === "expired"}
               currency={cardCurrency}
               kind={selected.kind}
+              flipped={flipped}
+              maskSensitive={maskDigits}
               compact
             />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Apple Wallet–Inspired Mini Card Rail (when multiple cards exist) */}
+      {/* Miniature Card Selector Rail */}
       {cards.length > 1 && (
         <div
           className="flex items-stretch gap-2 overflow-x-auto pb-1 -mx-1 px-1"
@@ -214,13 +255,17 @@ export function DashboardCardsStrip({
           {cards.map((card, idx) => {
             const active = idx === safeIndex;
             const cStatus = resolveCardEffectiveStatus(card);
+            const spec = getCardVariantSpec(card.tier);
             return (
               <button
                 key={card.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveIndex(idx)}
+                onClick={() => {
+                  setActiveIndex(idx);
+                  setFlipped(false);
+                }}
                 className={`group flex shrink-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition-all duration-150 ${
                   active
                     ? "border-walk-ink bg-walk-surface-elevated shadow-walk-xs"
@@ -228,12 +273,17 @@ export function DashboardCardsStrip({
                 }`}
               >
                 <span
-                  className={`flex h-7 w-10 shrink-0 flex-col justify-between rounded-md border bg-gradient-to-br p-1 ${MINI_CARD_SWATCH[card.tier]}`}
+                  className="flex h-7 w-10 shrink-0 flex-col justify-between rounded-md p-1"
+                  style={{
+                    background: spec.swatchBackground,
+                    color: spec.swatchText,
+                    border: `1px solid ${spec.swatchBorder}`,
+                  }}
                   aria-hidden="true"
                 >
-                  <span className="h-1 w-2.5 rounded-sm bg-current opacity-60" />
+                  <WalkBrandMark variant="card" size={8} decorative />
                   <span className="font-mono text-[7px] leading-none tracking-tighter opacity-90">
-                    {card.last4}
+                    {maskDigits ? "••••" : card.last4}
                   </span>
                 </span>
                 <div className="min-w-0">
@@ -244,9 +294,11 @@ export function DashboardCardsStrip({
                     {card.kind === "virtual" ? (
                       <Smartphone className="h-2.5 w-2.5" aria-hidden="true" />
                     ) : (
-                      <CreditCard className="h-2.5 w-2.5" aria-hidden="true" />
+                      <WalkIcon name="cards" size={10} />
                     )}
-                    <span className="font-mono">••{card.last4}</span>
+                    <span className="font-mono">
+                      {maskDigits ? "••••" : `••${card.last4}`}
+                    </span>
                     {cStatus !== "active" && (
                       <span className="text-walk-warning font-semibold">
                         · {CARD_STATUS_DISPLAY[cStatus].label}
@@ -267,7 +319,7 @@ export function DashboardCardsStrip({
             <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
             <span className="text-walk-ink-muted truncate">
               {selected.kind === "virtual" ? "Virtual" : "Físico"} · ••••{" "}
-              {selected.last4}
+              {maskDigits ? "••••" : selected.last4}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-walk-ink-muted shrink-0">
@@ -289,7 +341,7 @@ export function DashboardCardsStrip({
           </span>
         </div>
 
-        {/* Linked account balance & spending limit (Rule 5: Big progress number + small label) */}
+        {/* Linked account balance & spending limit */}
         <div className="space-y-2.5 pt-0.5">
           <ProgressMetric
             value={hideBalances ? "••%" : `${spentPct}%`}

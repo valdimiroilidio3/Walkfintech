@@ -1,3 +1,4 @@
+import { WalkBrandCatalog } from "@/components/brand/WalkBrandCatalog";
 import { PublicPageHero } from "@/components/public/PublicPageHero";
 
 export const metadata = { title: "Sobre a WALK" };
@@ -12,7 +13,7 @@ export default function SobrePublicPage() {
         description="A WALK nasce com a ambição de simplificar a vida financeira internacional, ligando a Europa, Moçambique e grandes divisas globais através de software claro, seguro e transparente."
       />
 
-      <section className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
+      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-16">
         <div className="space-y-4">
           <h2 className="text-2xl font-bold text-walk-ink">Os nossos princípios</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -45,6 +46,10 @@ export default function SobrePublicPage() {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="pt-8 border-t border-walk-border">
+          <WalkBrandCatalog />
         </div>
       </section>
     </div>

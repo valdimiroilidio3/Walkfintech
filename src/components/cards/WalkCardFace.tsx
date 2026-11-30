@@ -1,0 +1,376 @@
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import { WalkLogo } from "@/components/brand/WalkLogo";
+import { WalkCardArtwork } from "./WalkCardArtwork";
+import { WalkCardChip } from "./WalkCardChip";
+import {
+  CARD_MATERIAL_META,
+  type WalkCardVariantSpec,
+} from "@/lib/design-tokens";
+import type {
+  CardAccent,
+  CardKind,
+  CardMaterial,
+  CardStatus,
+  CurrencyCode,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export interface WalkCardFaceProps {
+  side: "front" | "back";
+  spec: WalkCardVariantSpec;
+  material: CardMaterial;
+  accent: CardAccent;
+  holderName: string;
+  last4: string;
+  expiryDisplay: string;
+  label?: string;
+  status?: CardStatus;
+  isExpired?: boolean;
+  currency?: CurrencyCode;
+  kind?: CardKind;
+  maskSensitive?: boolean;
+  compact?: boolean;
+  interactive?: boolean;
+  specularX?: number;
+  specularY?: number;
+  parallaxX?: number;
+  parallaxY?: number;
+}
+
+/**
+ * Coherent Front and Back physical faces for every WALK card edition.
+ * Never generates or displays real full PANs or plaintext CVVs.
+ */
+export function WalkCardFace({
+  side,
+  spec,
+  material,
+  accent,
+  holderName,
+  last4,
+  expiryDisplay,
+  label,
+  status = "active",
+  isExpired = false,
+  currency,
+  kind = "physical",
+  maskSensitive = false,
+  compact = false,
+  interactive = true,
+  specularX = 50,
+  specularY = 22,
+  parallaxX = 0,
+  parallaxY = 0,
+}: WalkCardFaceProps) {
+  const sheenOpacity = CARD_MATERIAL_META[material].sheenOpacity;
+  const visibleLast4 = maskSensitive ? "••••" : last4;
+  const visibleExpiry = maskSensitive ? "••/••" : expiryDisplay;
+
+  if (side === "back") {
+    return (
+      <div
+        data-card-side="back"
+        data-card-variant={spec.id}
+        className="absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden] [transform:rotateY(180deg)]"
+        style={{
+          background: spec.backGradient,
+          border: `1px solid ${spec.borderColor}`,
+          color: spec.textPrimary,
+        }}
+      >
+        {/* Subtle top rim highlight matching the front */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${spec.topHighlightColor}, transparent)`,
+          }}
+        />
+
+        {/* Top header strip */}
+        <div className="px-5 sm:px-6 pt-3.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em]">
+          <span style={{ color: spec.textMuted }}>
+            {spec.badgeText}
+          </span>
+          <span style={{ color: spec.textMuted }}>
+            {kind === "virtual" ? "VIRTUAL" : "FÍSICO"}
+            {currency ? ` · ${currency}` : ""}
+          </span>
+        </div>
+
+        {/* Recessed Brushed Magnetic Stripe */}
+        <div
+          aria-hidden="true"
+          className="mt-2 h-9 sm:h-10 w-full relative"
+          style={{
+            background: spec.isLightSurface
+              ? "linear-gradient(180deg, #1E2723 0%, #111614 55%, #1A231F 100%)"
+              : "linear-gradient(180deg, #060807 0%, #0D110F 50%, #050706 100%)",
+            borderTop: "1px solid rgba(255,255,255,0.08)",
+            borderBottom: "1px solid rgba(255,255,255,0.1)",
+          }}
+        />
+
+        {/* Signature Panel + Protected CVV Badge */}
+        <div className="px-5 sm:px-6 py-3 flex-1 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2.5">
+            <div
+              className="h-8 flex-1 rounded-md px-3 flex items-center justify-between overflow-hidden"
+              style={{
+                background: spec.isLightSurface
+                  ? "rgba(0, 51, 40, 0.07)"
+                  : "rgba(255, 255, 255, 0.11)",
+                border: `1px solid ${spec.borderColor}`,
+              }}
+            >
+              <span
+                className="truncate text-[10px] font-mono tracking-[0.14em]"
+                style={{ color: spec.textSecondary }}
+              >
+                ASSINATURA AUTORIZADA · WALK
+              </span>
+              <span
+                className="hidden sm:inline font-mono text-[10px] tabular-nums"
+                style={{ color: spec.textMuted }}
+              >
+                ••{visibleLast4}
+              </span>
+            </div>
+
+            <div
+              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0"
+              style={{
+                background: spec.isLightSurface
+                  ? "#003328"
+                  : "rgba(255, 255, 255, 0.12)",
+                color: "#FFFFFF",
+                border: `1px solid ${spec.borderColor}`,
+              }}
+            >
+              CVV •••
+            </div>
+          </div>
+
+          <div className="flex items-end justify-between gap-3">
+            <p
+              className="text-[9.5px] leading-relaxed max-w-[82%]"
+              style={{ color: spec.textMuted }}
+            >
+              Cartão conceptual WALK em ambiente de demonstração. Números
+              completos (PAN) e códigos CVV nunca são gerados nem armazenados em
+              texto simples.
+            </p>
+            <WalkBrandMark
+              variant="card"
+              size={22}
+              decorative
+              className="opacity-70 shrink-0"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // FRONT FACE
+  return (
+    <div
+      data-card-side="front"
+      data-card-variant={spec.id}
+      className={cn(
+        "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden]",
+        compact ? "p-4 sm:p-5" : "p-5 sm:p-6"
+      )}
+      style={{
+        background: spec.surfaceGradient,
+        border: `1px solid ${spec.borderColor}`,
+        color: spec.textPrimary,
+      }}
+    >
+      {/* Integrated bespoke edition artwork + subtle material micro-texture */}
+      <WalkCardArtwork
+        variant={spec.id}
+        material={material}
+        accent={accent}
+        parallaxX={parallaxX}
+        parallaxY={parallaxY}
+      />
+
+      {/* Pointer-driven controlled specular catchlight */}
+      {interactive && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+          style={{
+            opacity: sheenOpacity,
+            background: `radial-gradient(circle at ${specularX}% ${specularY}%, ${spec.specularColor} 0%, transparent 56%)`,
+          }}
+        />
+      )}
+
+      {/* Top bevel specular hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+        style={{
+          background: `linear-gradient(90deg, transparent 4%, ${spec.topHighlightColor} 50%, transparent 96%)`,
+        }}
+      />
+
+      {/* Subtle inner rim reflection */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit]"
+        style={{
+          boxShadow: spec.isLightSurface
+            ? "inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,51,40,0.08)"
+            : "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.35)",
+        }}
+      />
+
+      {/* TOP ROW — Original WALK Brand Mark + Wordmark + Edition + Status + NFC */}
+      <div className="relative z-10 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <WalkBrandMark
+              variant="card"
+              size={compact ? 18 : 22}
+              decorative
+              className={spec.isLightSurface ? "text-[#008542]" : "text-white"}
+            />
+            <WalkLogo
+              variant={spec.isLightSurface ? "dark" : "light"}
+              size="sm"
+              className={compact ? "h-4" : "h-[18px]"}
+            />
+          </div>
+          <p
+            className="mt-1.5 text-[9.5px] font-semibold tracking-[0.18em] uppercase truncate"
+            style={{ color: spec.textSecondary }}
+          >
+            {spec.badgeText} · {kind === "virtual" ? "VIRTUAL" : "FÍSICO"}
+            {currency ? ` · ${currency}` : ""}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {status === "cancelled" && (
+            <span className="rounded-full bg-red-600/25 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-red-100 border border-red-400/35">
+              Cancelado
+            </span>
+          )}
+          {status !== "cancelled" && isExpired && (
+            <span className="rounded-full bg-zinc-700/60 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-zinc-100 border border-white/25">
+              Expirado
+            </span>
+          )}
+          {status === "frozen" && !isExpired && (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider border",
+                spec.isLightSurface
+                  ? "bg-amber-100 text-amber-900 border-amber-300"
+                  : "bg-amber-500/25 text-amber-100 border-amber-400/40"
+              )}
+            >
+              Bloqueado
+            </span>
+          )}
+
+          {/* Precision Contactless NFC waves */}
+          <svg
+            viewBox="0 0 24 24"
+            className={compact ? "h-4 w-4" : "h-5 w-5"}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            style={{ color: spec.textSecondary }}
+            aria-hidden="true"
+          >
+            <path d="M8.5 16.5a6.5 6.5 0 0 1 0-9" />
+            <path d="M12 19a10 10 0 0 1 0-14" />
+            <path d="M15.5 21.5a13.5 13.5 0 0 1 0-19" />
+          </svg>
+        </div>
+      </div>
+
+      {/* MIDDLE ROW — Sculpted Metallic EMV Chip + Protected Card Number */}
+      <div className="relative z-10 flex items-center justify-between gap-3">
+        <WalkCardChip finish={spec.chipFinish} compact={compact} />
+        <p
+          data-testid="walk-card-digits"
+          className={cn(
+            "font-mono font-semibold tracking-[0.2em] tabular-nums",
+            compact ? "text-xs sm:text-sm" : "text-sm sm:text-base"
+          )}
+          style={{
+            color: spec.textPrimary,
+            textShadow: spec.isLightSurface
+              ? "none"
+              : "0 1px 2px rgba(0, 0, 0, 0.32)",
+          }}
+        >
+          •••• •••• •••• {visibleLast4}
+        </p>
+      </div>
+
+      {/* BOTTOM ROW — Holder, Expiry & Subtle Edition Mark */}
+      <div className="relative z-10 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p
+            className="text-[8.5px] font-medium uppercase tracking-[0.16em] truncate"
+            style={{ color: spec.textMuted }}
+          >
+            {label || `${spec.name} · MODO DEMO`}
+          </p>
+          <p
+            className={cn(
+              "truncate font-semibold tracking-[0.12em] uppercase mt-0.5",
+              compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-[13px]"
+            )}
+            style={{ color: spec.textPrimary }}
+          >
+            {holderName}
+          </p>
+        </div>
+
+        <div className="flex items-end gap-3.5 shrink-0">
+          <div className="text-right">
+            <p
+              className="text-[8.5px] uppercase tracking-[0.14em]"
+              style={{ color: spec.textMuted }}
+            >
+              VAL.
+            </p>
+            <p
+              data-testid="walk-card-expiry"
+              className="font-mono text-xs font-medium tabular-nums"
+              style={{ color: spec.textPrimary }}
+            >
+              {visibleExpiry}
+            </p>
+          </div>
+
+          <div
+            className="flex h-7 w-7 items-center justify-center rounded-lg"
+            style={{
+              background: spec.isLightSurface
+                ? "rgba(0, 51, 40, 0.08)"
+                : "rgba(255, 255, 255, 0.08)",
+              border: `1px solid ${spec.borderColor}`,
+            }}
+            aria-hidden="true"
+          >
+            <WalkBrandMark
+              variant="card"
+              size={16}
+              decorative
+              className={spec.isLightSurface ? "text-[#003328]" : "text-white/90"}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

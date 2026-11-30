@@ -1,0 +1,159 @@
+import { useId } from "react";
+import type { WalkChipFinish } from "@/lib/design-tokens";
+import { cn } from "@/lib/utils";
+
+interface WalkCardChipProps {
+  finish?: WalkChipFinish;
+  compact?: boolean;
+  className?: string;
+}
+
+const CHIP_PALETTES: Record<
+  WalkChipFinish,
+  {
+    stop1: string;
+    stop2: string;
+    stop3: string;
+    stroke: string;
+    line: string;
+    mark: string;
+  }
+> = {
+  "satin-gold": {
+    stop1: "#E4D3A5",
+    stop2: "#C4AF78",
+    stop3: "#8E7A4A",
+    stroke: "rgba(255, 245, 214, 0.55)",
+    line: "rgba(56, 44, 18, 0.45)",
+    mark: "rgba(42, 33, 14, 0.52)",
+  },
+  "brushed-silver": {
+    stop1: "#F1F5F3",
+    stop2: "#CFDAD4",
+    stop3: "#99ACA2",
+    stroke: "rgba(255, 255, 255, 0.72)",
+    line: "rgba(24, 42, 34, 0.36)",
+    mark: "rgba(0, 51, 40, 0.48)",
+  },
+  "titanium-dark": {
+    stop1: "#6A7470",
+    stop2: "#454D4A",
+    stop3: "#252B28",
+    stroke: "rgba(220, 232, 226, 0.38)",
+    line: "rgba(8, 12, 10, 0.62)",
+    mark: "rgba(220, 238, 228, 0.42)",
+  },
+  "dual-pulse": {
+    stop1: "#CFDCD4",
+    stop2: "#8FA899",
+    stop3: "#2B4A3A",
+    stroke: "rgba(180, 250, 205, 0.55)",
+    line: "rgba(6, 24, 15, 0.52)",
+    mark: "rgba(25, 216, 63, 0.72)",
+  },
+};
+
+/**
+ * Sculpted metallic EMV contact chip with ISO 7816 pad geometry,
+ * directional brushed sheen, and a micro-etched WALK kinetic mark.
+ */
+export function WalkCardChip({
+  finish = "satin-gold",
+  compact = false,
+  className,
+}: WalkCardChipProps) {
+  const uid = useId().replace(/:/g, "");
+  const p = CHIP_PALETTES[finish];
+
+  return (
+    <svg
+      width={compact ? 38 : 46}
+      height={compact ? 29 : 35}
+      viewBox="0 0 46 35"
+      fill="none"
+      aria-hidden="true"
+      className={cn("shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]", className)}
+    >
+      <defs>
+        <linearGradient
+          id={`chip-base-${uid}`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
+          <stop offset="0%" stopColor={p.stop1} />
+          <stop offset="52%" stopColor={p.stop2} />
+          <stop offset="100%" stopColor={p.stop3} />
+        </linearGradient>
+        <linearGradient
+          id={`chip-sheen-${uid}`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="0%"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+          <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.04" />
+          <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+
+      {/* Outer sculpted body */}
+      <rect
+        x="0.75"
+        y="0.75"
+        width="44.5"
+        height="33.5"
+        rx="6.25"
+        fill={`url(#chip-base-${uid})`}
+        stroke={p.stroke}
+        strokeWidth="1.1"
+      />
+      <rect
+        x="0.75"
+        y="0.75"
+        width="44.5"
+        height="33.5"
+        rx="6.25"
+        fill={`url(#chip-sheen-${uid})`}
+      />
+
+      {/* ISO 7816 symmetrical contact pad channels */}
+      <path
+        d="M1 12.2H15.5M1 22.8H15.5M30.5 12.2H45M30.5 22.8H45"
+        stroke={p.line}
+        strokeWidth="1"
+      />
+      <path
+        d="M15.5 1V10.5C15.5 11.4 16.2 12.2 17.2 12.2H28.8C29.8 12.2 30.5 11.4 30.5 10.5V1"
+        stroke={p.line}
+        strokeWidth="1"
+      />
+      <path
+        d="M15.5 34V24.5C15.5 23.6 16.2 22.8 17.2 22.8H28.8C29.8 22.8 30.5 23.6 30.5 24.5V34"
+        stroke={p.line}
+        strokeWidth="1"
+      />
+      <rect
+        x="15.5"
+        y="12.2"
+        width="15"
+        height="10.6"
+        rx="2.4"
+        stroke={p.line}
+        strokeWidth="1"
+      />
+
+      {/* Micro-etched WALK stride mark inside the central contact plate */}
+      <path
+        d="M18.6 15.2L20.5 19.7L23 16.2L25.5 19.7L27.4 15.2"
+        stroke={p.mark}
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

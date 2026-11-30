@@ -1,0 +1,222 @@
+"use client";
+
+import { useState, type MouseEvent } from "react";
+import { useReducedMotion } from "framer-motion";
+import {
+  getCardVariantSpec,
+  WALK_BRAND_TOKENS,
+} from "@/lib/design-tokens";
+import type {
+  CardAccent,
+  CardKind,
+  CardMaterial,
+  CardStatus,
+  CardTier,
+  CurrencyCode,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { WalkCardFace } from "./WalkCardFace";
+
+export interface WalkCardProps {
+  tier: CardTier;
+  material: CardMaterial;
+  accent: CardAccent;
+  holderName: string;
+  last4: string;
+  expiryDisplay: string;
+  label?: string;
+  status?: CardStatus;
+  isExpired?: boolean;
+  currency?: CurrencyCode;
+  kind?: CardKind;
+  interactive?: boolean;
+  flipped?: boolean;
+  maskSensitive?: boolean;
+  compact?: boolean;
+  className?: string;
+}
+
+/**
+ * Flagship 3D WALK Bank Card Component.
+ * Combines pure CSS 3D perspective, subtle physical lateral edge thickness,
+ * coherent front & back faces, dynamic contact + projected shadows, controlled
+ * pointer-reactive specular reflections, internal artwork parallax, and strict
+ * `prefers-reduced-motion` accessibility compliance — without heavy WebGL bloat.
+ */
+export function WalkCard({
+  tier,
+  material,
+  accent,
+  holderName,
+  last4,
+  expiryDisplay,
+  label,
+  status = "active",
+  isExpired = false,
+  currency,
+  kind = "physical",
+  interactive = true,
+  flipped = false,
+  maskSensitive = false,
+  compact = false,
+  className,
+}: WalkCardProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const spec = getCardVariantSpec(tier);
+
+  const [hovered, setHovered] = useState(false);
+  const [tilt, setTilt] = useState({
+    rx: 0,
+    ry: 0,
+    gx: 50,
+    gy: 22,
+    px: 0,
+    py: 0,
+  });
+
+  const canTilt = interactive && !prefersReducedMotion;
+  const isMutedCard =
+    status === "frozen" || status === "cancelled" || isExpired;
+
+  function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+    if (!canTilt) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const centeredX = nx - 0.5;
+    const centeredY = ny - 0.5;
+
+    setTilt({
+      rx: Number((-centeredY * WALK_BRAND_TOKENS.depth3d.maxTiltXDeg * 2).toFixed(2)),
+      ry: Number((centeredX * WALK_BRAND_TOKENS.depth3d.maxTiltYDeg * 2).toFixed(2)),
+      gx: Math.round(nx * 100),
+      gy: Math.round(ny * 100),
+      px: Number((-centeredX * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2).toFixed(2)),
+      py: Number((-centeredY * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2).toFixed(2)),
+    });
+  }
+
+  function handleMouseEnter() {
+    if (!canTilt) return;
+    setHovered(true);
+  }
+
+  function handleMouseLeave() {
+    setHovered(false);
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 22, px: 0, py: 0 });
+  }
+
+  const liftY = canTilt && hovered ? -WALK_BRAND_TOKENS.depth3d.hoverLiftPx : 0;
+  const rotateY = (canTilt ? tilt.ry : 0) + (flipped ? 180 : 0);
+  const rotateX = canTilt ? tilt.rx : 0;
+
+  const cardShadow = spec.isLightSurface
+    ? hovered && canTilt
+      ? WALK_BRAND_TOKENS.shadows.cardElevatedLight
+      : WALK_BRAND_TOKENS.shadows.cardLight
+    : hovered && canTilt
+      ? WALK_BRAND_TOKENS.shadows.cardElevatedDark
+      : WALK_BRAND_TOKENS.shadows.cardDark;
+
+  return (
+    <div
+      data-walk-card="true"
+      data-variant={spec.id}
+      data-flipped={flipped ? "true" : "false"}
+      data-reduced-motion={prefersReducedMotion ? "true" : "false"}
+      className={cn(
+        "relative select-none",
+        compact ? "w-full max-w-[324px]" : "w-full max-w-[392px]",
+        className
+      )}
+      style={{ perspective: `${WALK_BRAND_TOKENS.depth3d.perspectivePx}px` }}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Projected contact shadow beneath the physical card */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-4 -bottom-2.5 h-6 rounded-full transition-transform duration-300 ease-out"
+        style={{
+          background: spec.isLightSurface
+            ? "rgba(0, 42, 30, 0.16)"
+            : "rgba(0, 0, 0, 0.45)",
+          filter: "blur(10px)",
+          transform: `translate3d(${-tilt.ry * 0.45}px, ${hovered && canTilt ? 4 : 0}px, 0) scaleX(${
+            hovered && canTilt ? 0.94 : 0.97
+          })`,
+        }}
+      />
+
+      {/* 3D Rotating Physical Card Assembly */}
+      <div
+        className={cn(
+          "relative aspect-[1.586/1] w-full [transform-style:preserve-3d]",
+          prefersReducedMotion
+            ? "transition-none"
+            : "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          isMutedCard && "saturate-50 opacity-85"
+        )}
+        style={{
+          borderRadius: WALK_BRAND_TOKENS.radii.card,
+          transform: `translateY(${liftY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+          boxShadow: cardShadow,
+        }}
+      >
+        {/* Subtle physical lateral core thickness slab (creates tactile edge depth) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit]"
+          style={{
+            backgroundColor: spec.edgeCoreColor,
+            transform: `translateZ(-${WALK_BRAND_TOKENS.depth3d.edgeThicknessPx}px)`,
+            opacity: 0.92,
+          }}
+        />
+
+        {/* FRONT FACE */}
+        <WalkCardFace
+          side="front"
+          spec={spec}
+          material={material}
+          accent={accent}
+          holderName={holderName}
+          last4={last4}
+          expiryDisplay={expiryDisplay}
+          label={label}
+          status={status}
+          isExpired={isExpired}
+          currency={currency}
+          kind={kind}
+          maskSensitive={maskSensitive}
+          compact={compact}
+          interactive={canTilt}
+          specularX={tilt.gx}
+          specularY={tilt.gy}
+          parallaxX={canTilt ? tilt.px : 0}
+          parallaxY={canTilt ? tilt.py : 0}
+        />
+
+        {/* BACK FACE */}
+        <WalkCardFace
+          side="back"
+          spec={spec}
+          material={material}
+          accent={accent}
+          holderName={holderName}
+          last4={last4}
+          expiryDisplay={expiryDisplay}
+          label={label}
+          status={status}
+          isExpired={isExpired}
+          currency={currency}
+          kind={kind}
+          maskSensitive={maskSensitive}
+          compact={compact}
+          interactive={false}
+        />
+      </div>
+    </div>
+  );
+}

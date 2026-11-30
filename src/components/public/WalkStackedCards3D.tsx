@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 
 interface StackedCardProps {
   variant: "glass" | "emerald" | "light";
@@ -18,20 +19,12 @@ function MiniWalkCardFace({ variant, label, tier }: StackedCardProps) {
     <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="flex items-center" aria-hidden="true">
-            <span
-              className={`h-4 w-4 rounded-full ${
-                isLight ? "bg-[#008542]" : "bg-white/95"
-              }`}
-            />
-            <span
-              className={`-ml-1.5 h-4 w-4 rounded-full ${
-                isLight
-                  ? "bg-[#19D83F]/75 border border-[#008542]/40"
-                  : "bg-white/50 border border-white/60"
-              }`}
-            />
-          </span>
+          <WalkBrandMark
+            variant="card"
+            size={18}
+            decorative
+            className={isLight ? "text-[#008542]" : "text-white"}
+          />
           <span
             className={`text-[10px] font-bold tracking-[0.2em] uppercase ${textPrimary}`}
           >
