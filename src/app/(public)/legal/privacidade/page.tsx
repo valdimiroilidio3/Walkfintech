@@ -3,9 +3,6 @@ export const metadata = { title: "Política de Privacidade" };
 export default function PrivacidadePage() {
   return (
     <article className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 space-y-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-walk-green">
-        Legal · Privacidade
-      </p>
       <h1 className="text-3xl sm:text-4xl font-extrabold text-walk-ink">
         Política de Privacidade e Retenção de Dados
       </h1>

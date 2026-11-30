@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
-  ArrowRight,
   ArrowUpRight,
   Bell,
   CreditCard,
@@ -210,33 +209,23 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Contextual Top Header */}
+      {/* Contextual Top Header — clean without eyebrow sobretítulo */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
-              Visão geral
-            </p>
-            {syncedTimeLabel && (
-              <span className="text-[11px] text-walk-ink-muted">
-                · Atualizado às {syncedTimeLabel}
-              </span>
-            )}
-          </div>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
             Olá, {firstName}
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Saldos do ledger, carteira digital e movimentos consolidados em{" "}
+            Saldos do ledger e movimentos em{" "}
             <span className="font-semibold text-walk-ink">
               {displayCurrency}
             </span>
-            .
+            {syncedTimeLabel ? ` · Atualizado às ${syncedTimeLabel}` : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Period selector */}
+          {/* Period selector — neutral active state (accent reserved for primary CTA) */}
           <div
             className="inline-flex rounded-xl border border-walk-border bg-walk-surface p-1 shadow-walk-xs"
             role="group"
@@ -250,7 +239,7 @@ export default function DashboardPage() {
                 aria-pressed={days === d}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   days === d
-                    ? "bg-walk-green text-white shadow-walk-xs"
+                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                     : "text-walk-ink-secondary hover:text-walk-ink"
                 }`}
               >
@@ -264,7 +253,7 @@ export default function DashboardPage() {
             aria-label="Moeda de apresentação"
             value={displayCurrency}
             onChange={(e) => setDisplayCurrency(e.target.value as CurrencyCode)}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-green focus:outline-none"
+            className="h-9 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-forest focus:outline-none"
           >
             {SUPPORTED_CURRENCIES.map((c) => (
               <option key={c} value={c}>
@@ -284,7 +273,7 @@ export default function DashboardPage() {
           >
             <Bell className="h-3.5 w-3.5" aria-hidden="true" />
             {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-green px-1 text-[9px] font-bold text-white tabular-nums">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-ink px-1 text-[9px] font-bold text-walk-canvas tabular-nums">
                 {unreadNotifications > 9 ? "9+" : unreadNotifications}
               </span>
             )}
@@ -328,23 +317,44 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* Hero Consolidated Balance Card + Circular Quick Actions (Inspired by N26/Apple Clarity in WALK Identity) */}
+      {/* Hero Consolidated Balance Card + Circular Quick Actions */}
       <section
         aria-label="Saldo principal e ações rápidas"
-        className="walk-balance-hero relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 text-white shadow-walk-md"
+        className="walk-balance-hero relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 text-[#EEF1EF] shadow-walk-md"
       >
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          {/* Left: Balance & Valid Historical Evolution */}
+          {/* Left: Big Balance Number with Quiet Small Descriptor Underneath */}
           <div className="space-y-3 min-w-0">
+            {loading || !analytics ? (
+              <div className="h-11 w-60 rounded-xl bg-white/10 animate-pulse" />
+            ) : (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p
+                  key={`${displayCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
+                  initial={{ opacity: 0.4, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0.4, y: -4 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className="font-mono text-3xl sm:text-[2.75rem] font-extrabold tracking-tight tabular-nums leading-none"
+                >
+                  {formatMinorMoney(
+                    analytics.totalBalanceDisplayMinor,
+                    analytics.displayCurrency,
+                    { masked: hideBalances }
+                  )}
+                </motion.p>
+              </AnimatePresence>
+            )}
+
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/65">
-                Património disponível ({displayCurrency})
+              <span className="text-xs text-[#EEF1EF]/65">
+                Património disponível em {displayCurrency}
               </span>
               <button
                 type="button"
                 onClick={toggleHideBalances}
                 aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/75 hover:bg-white/20 hover:text-white transition-colors"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-[#EEF1EF]/75 hover:bg-white/20 hover:text-[#EEF1EF] transition-colors"
               >
                 {hideBalances ? (
                   <Eye className="h-3.5 w-3.5" />
@@ -354,10 +364,10 @@ export default function DashboardPage() {
               </button>
               {analytics && analytics.periodDeltaPercent !== null && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                     analytics.periodDeltaPercent >= 0
-                      ? "bg-[#008542]/35 text-[#6EE7A8] border border-[#008542]/50"
-                      : "bg-red-500/20 text-red-200 border border-red-400/30"
+                      ? "bg-[#EEF1EF]/12 text-[#EEF1EF]"
+                      : "bg-red-500/20 text-red-200"
                   }`}
                 >
                   {analytics.periodDeltaPercent >= 0 ? (
@@ -370,27 +380,6 @@ export default function DashboardPage() {
                 </span>
               )}
             </div>
-
-            {loading || !analytics ? (
-              <div className="h-11 w-60 rounded-xl bg-white/10 animate-pulse" />
-            ) : (
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.p
-                  key={`${displayCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
-                  initial={{ opacity: 0.4, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0.4, y: -4 }}
-                  transition={{ duration: 0.16, ease: "easeOut" }}
-                  className="font-mono text-3xl sm:text-[2.6rem] font-extrabold tracking-tight tabular-nums leading-none"
-                >
-                  {formatMinorMoney(
-                    analytics.totalBalanceDisplayMinor,
-                    analytics.displayCurrency,
-                    { masked: hideBalances }
-                  )}
-                </motion.p>
-              </AnimatePresence>
-            )}
 
             {/* Real Inflows & Outflows summary pills */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs">
@@ -494,51 +483,53 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* Multi-Currency Accounts */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-walk-ink">
-                Contas Multimoeda
-              </h2>
-              <p className="text-xs text-walk-ink-muted">
-                Saldos reais calculados diretamente do ledger
-              </p>
+        {/* Multi-Currency Accounts — single unified panel with crisp dividers (fewer cards) */}
+        <div className="lg:col-span-7">
+          <Card padding="none" className="overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-walk-border">
+              <div>
+                <h2 className="text-sm font-bold text-walk-ink">
+                  Contas Multimoeda
+                </h2>
+                <p className="text-xs text-walk-ink-muted">
+                  Saldos calculados diretamente do ledger
+                </p>
+              </div>
+              <Link
+                href="/app/contas"
+                className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4"
+              >
+                Gerir contas
+              </Link>
             </div>
-            <Link
-              href="/app/contas"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline"
-            >
-              Gerir contas <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
 
-          {loading || !analytics ? (
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-32 w-full rounded-2xl" />
-              ))}
-            </div>
-          ) : analytics.accounts.length === 0 ? (
-            <EmptyState
-              icon={<Wallet className="h-5 w-5" />}
-              title="Sem contas ativas"
-              description="Cria a tua primeira conta em EUR, USD, GBP ou MZN para começar a movimentar fundos."
-              action={
-                <Link href="/app/contas">
-                  <Button size="sm">Abrir conta</Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              {analytics.accounts.map((acc) => (
-                <Link
-                  key={acc.id}
-                  href={`/app/contas?currency=${acc.currency}`}
-                  className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-2xl"
-                >
-                  <Card hover padding="sm" className="h-full space-y-3">
+            {loading || !analytics ? (
+              <div className="p-5 grid sm:grid-cols-2 gap-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                ))}
+              </div>
+            ) : analytics.accounts.length === 0 ? (
+              <div className="p-5">
+                <EmptyState
+                  icon={<Wallet className="h-5 w-5" />}
+                  title="Sem contas ativas"
+                  description="Cria a tua primeira conta em EUR, USD, GBP ou MZN para começar a movimentar fundos."
+                  action={
+                    <Link href="/app/contas">
+                      <Button size="sm">Abrir conta</Button>
+                    </Link>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-walk-border">
+                {analytics.accounts.map((acc) => (
+                  <Link
+                    key={acc.id}
+                    href={`/app/contas?currency=${acc.currency}`}
+                    className="group block bg-walk-surface p-5 space-y-3 hover:bg-walk-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-forest"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <CurrencyBadge currency={acc.currency} size="sm" />
@@ -552,7 +543,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <StatusBadge
-                        tone={acc.status === "active" ? "success" : "warning"}
+                        tone={acc.status === "active" ? "neutral" : "warning"}
                       >
                         {acc.status === "active" ? "Ativa" : "Restrita"}
                       </StatusBadge>
@@ -582,15 +573,15 @@ export default function DashboardPage() {
                         })}
                       </p>
                     )}
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
       </section>
 
-      {/* Chronologically Grouped Recent Transactions (Inspired by Reference 3) */}
+      {/* Chronologically Grouped Recent Transactions */}
       <section aria-label="Movimentos recentes">
         <Card padding="none" className="overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-walk-border">
@@ -605,9 +596,9 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/app/movimentos"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline shrink-0"
+              className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
             >
-              Ver todos <ArrowRight className="h-3.5 w-3.5" />
+              Ver todos
             </Link>
           </div>
 
@@ -672,9 +663,9 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/app/estatisticas"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline shrink-0"
+              className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
             >
-              Estatísticas <ArrowRight className="h-3.5 w-3.5" />
+              Estatísticas
             </Link>
           </div>
           {loading || !analytics ? (

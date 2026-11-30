@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChevronRight, PieChart, Plus, Trash2 } from "lucide-react";
+import { PieChart, Plus, Trash2 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { ExpensesDonutChart } from "@/components/app/DashboardCharts";
 import {
@@ -11,6 +11,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  ProgressMetric,
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -182,7 +183,7 @@ export default function OrcamentosPage() {
                 const warn = !over && ratio >= 0.85;
 
                 return (
-                  <Card key={b.id} className="p-5 space-y-3">
+                  <Card key={b.id} className="p-5 space-y-4">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <h3 className="text-sm font-bold text-walk-ink">
@@ -195,10 +196,9 @@ export default function OrcamentosPage() {
                         <button
                           type="button"
                           onClick={() => void openDrilldown(b.category)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green hover:underline"
+                          className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4"
                         >
                           Ver origem ({b.transactionCount})
-                          <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
@@ -211,33 +211,17 @@ export default function OrcamentosPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-baseline justify-between text-xs">
-                      <span className="font-mono font-bold tabular-nums text-walk-ink">
-                        {formatMinorMoney(b.spentMinor, b.currency, {
-                          masked: hideBalances,
-                        })}
-                      </span>
-                      <span className="font-mono text-walk-ink-muted tabular-nums">
-                        de{" "}
-                        {formatMinorMoney(b.monthlyLimitMinor, b.currency, {
-                          masked: hideBalances,
-                        })}{" "}
-                        ({pct}%)
-                      </span>
-                    </div>
-
-                    <div className="h-2.5 w-full rounded-full bg-walk-muted overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          over
-                            ? "bg-walk-danger"
-                            : warn
-                              ? "bg-amber-500"
-                              : "bg-walk-green"
-                        }`}
-                        style={{ width: `${Math.min(100, pct)}%` }}
-                      />
-                    </div>
+                    {/* Rule 5: Big progress number with quiet small descriptor underneath */}
+                    <ProgressMetric
+                      value={hideBalances ? "••%" : `${pct}%`}
+                      label={`${formatMinorMoney(b.spentMinor, b.currency, {
+                        masked: hideBalances,
+                      })} de ${formatMinorMoney(b.monthlyLimitMinor, b.currency, {
+                        masked: hideBalances,
+                      })} usados este mês`}
+                      percent={pct}
+                      tone={over ? "danger" : warn ? "warning" : "default"}
+                    />
                   </Card>
                 );
               })

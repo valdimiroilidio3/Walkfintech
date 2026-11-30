@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
-  ArrowRight,
   ArrowUpRight,
   Check,
   CreditCard,
@@ -125,19 +123,8 @@ export function HeroAppComposition() {
       className="relative mx-auto w-full max-w-[520px] pt-2 pb-4"
       aria-label="Demonstração visual do cartão e da aplicação WALK"
     >
-      {/* Subtle architectural halo */}
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-[#E8F5EE] via-transparent to-[#003328]/5 blur-2xl"
-        aria-hidden="true"
-      />
-
-      {/* Real WALK App Panel Preview */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="relative rounded-[2rem] border border-[#DCE5DF] bg-white p-4 sm:p-5 shadow-[0_24px_60px_rgba(0,51,40,0.10)]"
-      >
+      {/* Real WALK App Panel Preview — solid crisp framing, zero blur halo, zero reveal delay */}
+      <div className="relative rounded-[2rem] border border-[#DCE2DF] bg-[#F9FAF9] p-4 sm:p-5 shadow-walk-md">
         {/* Top bar of preview */}
         <div className="flex items-center justify-between gap-2 pb-3.5">
           <div className="flex items-center gap-2">
@@ -162,7 +149,7 @@ export function HeroAppComposition() {
         {/* Sculptural Hero Balance Block (matches redesigned /app) */}
         <div className="walk-balance-hero rounded-2xl p-4 sm:p-5 text-white space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
+            <span className="text-xs text-[#EEF1EF]/65">
               Saldo de exemplo (Demo)
             </span>
             <button
@@ -248,30 +235,30 @@ export function HeroAppComposition() {
 
           <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5EAE7] text-[#141716]">
                 <Utensils className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate font-semibold text-[#0F0F0F]">
+                <p className="truncate font-semibold text-[#141716]">
                   Restaurante Baixa
                 </p>
-                <p className="text-[10px] text-[#6C7872]">
+                <p className="text-[10px] text-[#69746E]">
                   Cartão •••• 4821 · Alimentação
                 </p>
               </div>
             </div>
-            <span className="font-mono font-bold text-[#0F0F0F] tabular-nums shrink-0">
+            <span className="font-mono font-bold text-[#141716] tabular-nums shrink-0">
               -24,80 €
             </span>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
 
 /* ============================================================================
- * 2. FANNED MULTI-TIER CARDS SHOWCASE (Inspired by image-5.jpeg)
+ * 2. FANNED MULTI-TIER CARDS SHOWCASE
  * ========================================================================== */
 export function FannedCardsShowcase() {
   const [selectedIdx, setSelectedIdx] = useState(1); // WALK Premium default
@@ -279,14 +266,8 @@ export function FannedCardsShowcase() {
 
   return (
     <div className="space-y-8">
-      {/* Deep WALK Forest Fanned Stage */}
-      <div className="relative overflow-hidden rounded-[2rem] bg-[#003328] px-4 sm:px-8 lg:px-12 py-10 sm:py-14 text-white shadow-walk-md">
-        {/* Subtle emerald ambient light */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_75%_20%,rgba(0,133,66,0.38),transparent_65%)]"
-          aria-hidden="true"
-        />
-
+      {/* Deep WALK Forest Fanned Stage — solid color, zero ambient glow */}
+      <div className="relative overflow-hidden rounded-[2rem] bg-[#003328] px-4 sm:px-8 lg:px-12 py-10 sm:py-14 text-[#EEF1EF] shadow-walk-md">
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left: Diagonal Fanned Stack (Desktop) + Focused Card */}
           <div className="lg:col-span-7 flex flex-col items-center">
@@ -386,26 +367,24 @@ export function FannedCardsShowcase() {
           {/* Right: Active Card Details */}
           <div className="lg:col-span-5 space-y-5">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#8EE6B8]">
-                {activeTier.kindLabel}
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#EEF1EF]">
                 {activeTier.name}
               </h3>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
+              <p className="text-xs font-medium text-[#EEF1EF]/65">
                 {activeTier.materialLabel} · {activeTier.tagline}
               </p>
-              <p className="text-sm text-white/80 leading-relaxed pt-1">
+              <p className="text-sm text-[#EEF1EF]/80 leading-relaxed pt-1">
                 {activeTier.description}
               </p>
             </div>
 
-            <ul className="space-y-2.5 text-sm text-white/90">
+            <ul className="space-y-2.5 text-sm text-[#EEF1EF]/90">
               {activeTier.highlights.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#008542]/40 text-[#8EE6B8]">
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                  </span>
+                  <Check
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#EEF1EF]/70"
+                    aria-hidden="true"
+                  />
                   <span className="text-xs sm:text-sm leading-relaxed">
                     {item}
                   </span>
@@ -416,14 +395,13 @@ export function FannedCardsShowcase() {
             <div className="pt-2 flex flex-wrap gap-3">
               <Link
                 href="/cartoes"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-xs sm:text-sm font-semibold text-[#003328] hover:bg-[#E8F5EE] transition-colors"
+                className="inline-flex h-11 items-center rounded-full bg-[#EEF1EF] px-5 text-xs sm:text-sm font-semibold text-[#003328] hover:bg-[#DCE2DF] transition-colors"
               >
                 Ver detalhes dos cartões
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/registar"
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 text-xs sm:text-sm font-semibold text-white hover:bg-white/15 transition-colors"
+                className="inline-flex h-11 items-center rounded-full border border-white/25 bg-white/5 px-5 text-xs sm:text-sm font-semibold text-[#EEF1EF] hover:bg-white/15 transition-colors"
               >
                 Configurar na app
               </Link>
@@ -432,8 +410,8 @@ export function FannedCardsShowcase() {
         </div>
       </div>
 
-      {/* 4-Card Summary Grid Below (Desktop Grid, Stacked Mobile) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Clean unified 4-column hairline tier strip (no repetitive boxed cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:gap-px bg-[#DCE2DF] rounded-2xl border border-[#DCE2DF] overflow-hidden">
         {WALK_CARD_TIERS.map((card, idx) => {
           const isSelected = idx === selectedIdx;
           return (
@@ -442,22 +420,17 @@ export function FannedCardsShowcase() {
               type="button"
               onClick={() => setSelectedIdx(idx)}
               className={cn(
-                "text-left rounded-2xl border p-5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008542]",
+                "text-left p-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003328]",
                 isSelected
-                  ? "border-[#008542] bg-[#E8F5EE]/65 shadow-walk-xs"
-                  : "border-[#E3E9E6] bg-white hover:border-[#C9D3CE]"
+                  ? "bg-[#E9EFEA]"
+                  : "bg-[#F9FAF9] hover:bg-[#F1F4F2]"
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#0F0F0F]">{card.name}</p>
-                <span className="rounded-full bg-[#F6F8F7] border border-[#E3E9E6] px-2 py-0.5 text-[10px] font-semibold text-[#4A5550]">
-                  Demo
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-[#007A3D]">
+              <p className="text-sm font-bold text-[#141716]">{card.name}</p>
+              <p className="mt-1 text-xs font-medium text-[#48524D]">
                 {card.materialLabel}
               </p>
-              <p className="mt-2 text-xs text-[#4A5550] leading-relaxed">
+              <p className="mt-2 text-xs text-[#69746E] leading-relaxed">
                 {card.tagline}. Congelamento imediato e limites configuráveis.
               </p>
             </button>
@@ -733,24 +706,18 @@ export function MobileAppPreviewShowcase() {
       {/* Left: Editorial copy + interactive screen & theme controls */}
       <div className="lg:col-span-6 space-y-6">
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#008542]">
-            Experiência Mobile & Desktop
-          </p>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F0F0F]">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#141716]">
             A mesma clareza no telemóvel, de dia ou de noite.
           </h2>
-          <p className="text-sm sm:text-base text-[#4A5550] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
             A aplicação autenticada WALK adapta-se a ecrãs móveis com navegação
             inferior compacta, ocultação instantânea de saldos, gestão de cartões
             e modo claro ou escuro guardado nas tuas preferências.
           </p>
         </div>
 
-        {/* Interactive Screen Switcher */}
+        {/* Interactive Screen Switcher — Neutral high-contrast active tab */}
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6C7872]">
-            Explorar ecrãs da aplicação
-          </p>
           <div
             className="grid grid-cols-3 gap-2"
             role="tablist"
@@ -774,8 +741,8 @@ export function MobileAppPreviewShowcase() {
                   className={cn(
                     "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all",
                     selected
-                      ? "border-[#008542] bg-[#E8F5EE] text-[#003328]"
-                      : "border-[#E3E9E6] bg-white text-[#4A5550] hover:border-[#C9D3CE] hover:text-[#0F0F0F]"
+                      ? "border-[#141716] bg-[#141716] text-[#F7F8F7]"
+                      : "border-[#DCE2DF] bg-[#F9FAF9] text-[#48524D] hover:border-[#C4CEC9] hover:text-[#141716]"
                   )}
                 >
                   <tab.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -787,12 +754,12 @@ export function MobileAppPreviewShowcase() {
         </div>
 
         {/* Live Light / Dark Mode Preview Switch */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E3E9E6] bg-[#F6F8F7] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE2DF] pt-4">
           <div>
-            <p className="text-xs font-bold text-[#0F0F0F]">
+            <p className="text-xs font-bold text-[#141716]">
               Pré-visualizar tema da aplicação
             </p>
-            <p className="text-[11px] text-[#6C7872]">
+            <p className="text-[11px] text-[#69746E]">
               Alterna entre o Modo Claro e o Modo Escuro da WALK App
             </p>
           </div>
@@ -800,15 +767,15 @@ export function MobileAppPreviewShowcase() {
             type="button"
             onClick={() => setDarkPreview((v) => !v)}
             aria-pressed={darkPreview}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C9D3CE] bg-white px-4 text-xs font-semibold text-[#0F0F0F] hover:bg-[#E8F5EE] transition-colors"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C4CEC9] bg-[#F9FAF9] px-4 text-xs font-semibold text-[#141716] hover:bg-[#ECEFED] transition-colors"
           >
             {darkPreview ? (
               <>
-                <Sun className="h-3.5 w-3.5 text-amber-500" /> Modo Claro
+                <Sun className="h-3.5 w-3.5 text-[#141716]" /> Modo Claro
               </>
             ) : (
               <>
-                <Moon className="h-3.5 w-3.5 text-[#003328]" /> Modo Escuro
+                <Moon className="h-3.5 w-3.5 text-[#141716]" /> Modo Escuro
               </>
             )}
           </button>
@@ -817,10 +784,9 @@ export function MobileAppPreviewShowcase() {
         <div className="pt-1 flex flex-wrap gap-3">
           <Link
             href="/entrar?demo=1"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#008542] px-5 text-sm font-semibold text-white hover:bg-[#006E36] transition-colors"
+            className="inline-flex h-11 items-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] transition-colors"
           >
             Testar aplicação real em modo demo
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

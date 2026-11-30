@@ -5,17 +5,22 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Fingerprint,
   Globe2,
   ShieldCheck,
-  Sparkles,
   UserCheck,
 } from "lucide-react";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import { WalkLogo } from "@/components/brand/WalkLogo";
-import { AlertBanner, Button, Input, Skeleton } from "@/components/ui/primitives";
+import { WalkMascot } from "@/components/brand/WalkMascot";
+import {
+  AlertBanner,
+  Button,
+  Input,
+  ProgressMetric,
+  Skeleton,
+} from "@/components/ui/primitives";
 import { installIframeAuthFetchPatch } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import {
@@ -216,50 +221,40 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-walk-surface-alt flex flex-col">
       {/* Top Bar */}
-      <header className="border-b border-walk-border bg-white">
+      <header className="border-b border-walk-border bg-walk-surface">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 h-16 flex items-center justify-between">
-          <WalkLogo variant="dark" size="sm" />
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-walk-ink-muted">
-              Etapa {step} de {STEP_LABELS.length}
-            </span>
-            <Link
-              href="/app"
-              className="text-xs font-semibold text-walk-forest hover:text-walk-green"
-            >
-              Retomar mais tarde
-            </Link>
-          </div>
+          <WalkLogo variant="auto" size="sm" />
+          <Link
+            href="/app"
+            className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink transition-colors"
+          >
+            Retomar mais tarde
+          </Link>
         </div>
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 sm:px-6 py-8 sm:py-12">
-        {/* Progress bar */}
-        <div className="mb-8 space-y-2">
-          <div className="grid grid-cols-6 gap-2">
-            {STEP_LABELS.map((label, idx) => {
-              const s = idx + 1;
-              return (
-                <div key={label} className="space-y-1.5">
-                  <div
-                    className={`h-1.5 rounded-full transition-colors ${
-                      s <= step ? "bg-walk-green" : "bg-walk-border-strong"
-                    }`}
-                  />
-                  <p
-                    className={`hidden sm:block text-[11px] font-medium truncate ${
-                      s === step ? "text-walk-forest font-bold" : "text-walk-ink-muted"
-                    }`}
-                  >
-                    {label}
-                  </p>
-                </div>
-              );
-            })}
+        {/* Rule 5: Big Progress Number with Small Text Underneath */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <ProgressMetric
+            value={`${step}/${STEP_LABELS.length}`}
+            label={`Etapa ${step} de ${STEP_LABELS.length} · ${STEP_LABELS[step - 1]}`}
+            percent={Math.round((step / STEP_LABELS.length) * 100)}
+            className="w-full sm:max-w-xs"
+          />
+          <div className="grid grid-cols-6 gap-1.5 sm:w-48" aria-hidden="true">
+            {STEP_LABELS.map((label, idx) => (
+              <div
+                key={label}
+                className={`h-1 rounded-full transition-colors ${
+                  idx + 1 <= step ? "bg-walk-ink" : "bg-walk-border-strong"
+                }`}
+              />
+            ))}
           </div>
         </div>
 
-        <div className="rounded-3xl border border-walk-border bg-white p-6 sm:p-9 shadow-walk-md space-y-6">
+        <div className="rounded-3xl border border-walk-border bg-walk-surface p-6 sm:p-9 shadow-walk-sm space-y-6">
           {error && (
             <AlertBanner tone="danger" title="Não foi possível avançar" description={error} />
           )}
@@ -267,16 +262,13 @@ export default function OnboardingPage() {
           {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-walk-green-soft px-3 py-1 text-xs font-semibold text-walk-forest">
-                <Sparkles className="h-3.5 w-3.5" />
-                Bem-vindo à WALK
-              </div>
+              <WalkMascot size="md" />
               <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-                Configura a tua experiência global em 2 minutos.
+                Configura a tua conta em 2 minutos.
               </h1>
               <p className="text-sm text-walk-ink-secondary leading-relaxed">
-                O progresso fica guardado automaticamente no servidor — se saíres a
-                meio, retomas exatamente onde paraste.
+                O progresso fica guardado no servidor — se saíres a meio,
+                retomas exatamente onde paraste.
               </p>
 
               <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 space-y-2 text-xs text-walk-ink-secondary">
@@ -609,7 +601,7 @@ export default function OnboardingPage() {
                 loading={saving}
                 onClick={() => void persistStep(step + 1, false)}
               >
-                Guardar e continuar <ArrowRight className="h-4 w-4" />
+                Guardar e continuar
               </Button>
             ) : (
               <Button
@@ -617,7 +609,7 @@ export default function OnboardingPage() {
                 loading={saving}
                 onClick={() => void persistStep(6, true)}
               >
-                Concluir e entrar no Dashboard <ArrowRight className="h-4 w-4" />
+                Concluir e entrar no Dashboard
               </Button>
             )}
           </div>

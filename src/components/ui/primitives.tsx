@@ -20,9 +20,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-walk-green text-white hover:bg-walk-green-hover active:bg-walk-green-pressed shadow-walk-xs",
+    "bg-walk-green text-[#F7F8F7] hover:bg-walk-green-hover active:bg-walk-green-pressed shadow-walk-xs",
   forest:
-    "bg-walk-forest text-white hover:bg-walk-forest-light active:bg-walk-forest-deep border border-white/10 shadow-walk-xs",
+    "bg-walk-forest text-[#F7F8F7] hover:bg-walk-forest-light active:bg-walk-forest-deep border border-white/10 shadow-walk-xs",
   secondary:
     "bg-walk-muted text-walk-ink hover:bg-walk-border/80 active:bg-walk-border",
   outline:
@@ -30,7 +30,7 @@ const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
   ghost:
     "bg-transparent text-walk-ink-secondary hover:bg-walk-muted/70 hover:text-walk-ink",
   danger:
-    "bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-walk-xs",
+    "bg-[#B42323] text-[#F7F8F7] hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-walk-xs",
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -331,9 +331,9 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-walk-border-strong bg-walk-surface-alt/70 px-6 py-11 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-walk-border bg-walk-surface-alt/60 px-6 py-11 text-center">
       {icon && (
-        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-walk-surface border border-walk-border text-walk-green-text shadow-walk-xs">
+        <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-xl bg-walk-muted text-walk-ink-secondary">
           {icon}
         </div>
       )}
@@ -342,6 +342,71 @@ export function EmptyState({
         {description}
       </p>
       {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+/* ===================== PROGRESS METRIC (Rule 5: Big number, small text underneath) ===================== */
+export function ProgressMetric({
+  value,
+  label,
+  percent,
+  tone = "default",
+  inverted = false,
+  className,
+}: {
+  value: string;
+  label: string;
+  percent?: number;
+  tone?: "default" | "warning" | "danger";
+  inverted?: boolean;
+  className?: string;
+}) {
+  const clamped =
+    typeof percent === "number" ? Math.max(0, Math.min(100, percent)) : null;
+
+  const barColor =
+    tone === "danger"
+      ? "bg-walk-danger"
+      : tone === "warning"
+        ? "bg-walk-warning"
+        : inverted
+          ? "bg-[#EEF1EF]"
+          : "bg-walk-ink";
+
+  return (
+    <div className={cn("space-y-2", className)}>
+      <div>
+        <p
+          className={cn(
+            "font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none",
+            inverted ? "text-[#EEF1EF]" : "text-walk-ink"
+          )}
+        >
+          {value}
+        </p>
+        <p
+          className={cn(
+            "mt-1.5 text-xs leading-snug",
+            inverted ? "text-[#EEF1EF]/70" : "text-walk-ink-muted"
+          )}
+        >
+          {label}
+        </p>
+      </div>
+      {clamped !== null && (
+        <div
+          className={cn(
+            "h-1.5 w-full overflow-hidden rounded-full",
+            inverted ? "bg-[#EEF1EF]/15" : "bg-walk-muted"
+          )}
+        >
+          <div
+            className={cn("h-full rounded-full transition-all duration-300", barColor)}
+            style={{ width: `${clamped}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }

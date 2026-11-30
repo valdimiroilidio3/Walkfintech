@@ -162,8 +162,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <WalkLogo variant="auto" size="md" />
           </Link>
-          <span className="rounded-md bg-walk-green-soft px-2 py-0.5 text-[10px] font-bold tracking-wider text-walk-green-text">
-            DEMO
+          <span className="rounded-md bg-walk-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-secondary">
+            Demo
           </span>
         </div>
 
@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.title}>
-              <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-walk-ink-muted">
+              <p className="px-3 mb-1.5 text-[11px] font-medium text-walk-ink-muted">
                 {group.title}
               </p>
               <ul className="space-y-0.5">
@@ -186,24 +186,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
+                          "group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
                           active
-                            ? "bg-walk-green-soft text-walk-green-text font-semibold"
-                            : "text-walk-ink-secondary hover:bg-walk-muted/70 hover:text-walk-ink"
+                            ? "bg-walk-muted text-walk-ink font-semibold"
+                            : "text-walk-ink-secondary hover:bg-walk-muted/60 hover:text-walk-ink"
                         )}
                       >
-                        {active && (
-                          <span
-                            className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-walk-green"
-                            aria-hidden="true"
-                          />
-                        )}
                         <span className="flex items-center gap-3 min-w-0">
                           <Icon
                             className={cn(
                               "h-[18px] w-[18px] shrink-0 transition-colors",
                               active
-                                ? "text-walk-green-text"
+                                ? "text-walk-ink"
                                 : "text-walk-ink-muted group-hover:text-walk-ink"
                             )}
                             aria-hidden="true"
@@ -212,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </span>
                         {item.href === "/app/notificacoes" &&
                           unreadNotifications > 0 && (
-                            <span className="rounded-full bg-walk-green px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                            <span className="rounded-full bg-walk-ink px-2 py-0.5 text-[10px] font-bold text-walk-canvas tabular-nums">
                               {unreadNotifications}
                             </span>
                           )}

@@ -22,7 +22,6 @@ import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
   Button,
-  Card,
   Input,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -338,40 +337,73 @@ export function TransferFlow({
   }
 
   return (
-    <Card padding="md" className="space-y-5">
-      {/* Compact 4-stage Step Indicator */}
-      <ol
-        className="grid grid-cols-4 gap-2"
-        aria-label="Etapas da transferência"
-      >
-        {STEP_ITEMS.map((item, idx) => {
-          const isCompleted = idx < activeStepIndex;
-          const isCurrent = idx === activeStepIndex;
-          return (
-            <li key={item.id} className="space-y-1.5">
-              <div
-                className={`h-1.5 rounded-full transition-colors duration-200 ${
-                  isCompleted || isCurrent ? "bg-walk-green" : "bg-walk-muted"
-                }`}
-              />
-              <div className="flex items-center gap-1 text-[11px]">
+    <div
+      data-theme-scope="payment"
+      className="walk-payment-theme overflow-hidden shadow-walk-sm"
+    >
+      {/* Dedicated Payment Vault Header — Big Progress Number + Small Text Underneath */}
+      <div className="bg-[var(--pay-header)] text-[var(--pay-header-ink)] px-5 sm:px-6 py-5 space-y-4">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none">
+              {activeStepIndex + 1}/4
+            </p>
+            <p className="mt-1.5 text-xs text-[#EEF2EF]/70">
+              {STEP_ITEMS[activeStepIndex]?.label} transferência
+            </p>
+          </div>
+          {fromAccount && (
+            <div className="text-right">
+              <p className="font-mono text-sm font-semibold tabular-nums text-[#EEF2EF]">
+                {formatMinorMoney(
+                  fromAccount.availableMinor,
+                  fromAccount.currency,
+                  { masked: hideBalances }
+                )}
+              </p>
+              <p className="text-[11px] text-[#EEF2EF]/60">
+                Disponível em {fromAccount.currency}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Clean 4-stage hairline indicator */}
+        <ol
+          className="grid grid-cols-4 gap-2"
+          aria-label="Etapas da transferência"
+        >
+          {STEP_ITEMS.map((item, idx) => {
+            const isCompleted = idx < activeStepIndex;
+            const isCurrent = idx === activeStepIndex;
+            return (
+              <li key={item.id} className="space-y-1.5">
+                <div
+                  className={`h-1 rounded-full transition-colors duration-200 ${
+                    isCompleted || isCurrent
+                      ? "bg-[#EEF2EF]"
+                      : "bg-[#EEF2EF]/20"
+                  }`}
+                />
                 <span
-                  className={`font-semibold truncate ${
+                  className={`block text-[11px] font-medium truncate ${
                     isCurrent
-                      ? "text-walk-green-text"
+                      ? "text-[#EEF2EF]"
                       : isCompleted
-                        ? "text-walk-ink"
-                        : "text-walk-ink-muted"
+                        ? "text-[#EEF2EF]/75"
+                        : "text-[#EEF2EF]/45"
                   }`}
                 >
                   {idx + 1}. {item.label}
                 </span>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
+      {/* Vault Checkout Body */}
+      <div className="bg-[var(--pay-surface)] p-5 sm:p-6 space-y-5">
       {error && (
         <AlertBanner
           tone="danger"
@@ -391,9 +423,9 @@ export function TransferFlow({
             transition={{ duration: 0.16, ease: "easeOut" }}
             className="space-y-5"
           >
-            {/* Transfer Kind Segmented Switch */}
+            {/* Transfer Kind Segmented Switch — Neutral High-Contrast (Accent reserved for primary CTA) */}
             <div
-              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-walk-surface-alt p-1 border border-walk-border"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--pay-recessed)] p-1 border border-walk-border"
               role="tablist"
               aria-label="Tipo de transferência"
             >
@@ -408,7 +440,7 @@ export function TransferFlow({
                 }}
                 className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
                   kind === "beneficiary"
-                    ? "bg-walk-green text-white shadow-walk-xs"
+                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                     : "text-walk-ink-secondary hover:text-walk-ink"
                 }`}
               >
@@ -425,7 +457,7 @@ export function TransferFlow({
                 }}
                 className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
                   kind === "own_account"
-                    ? "bg-walk-green text-white shadow-walk-xs"
+                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                     : "text-walk-ink-secondary hover:text-walk-ink"
                 }`}
               >
@@ -1097,6 +1129,7 @@ export function TransferFlow({
           />
         )}
       </AnimatePresence>
-    </Card>
+      </div>
+    </div>
   );
 }

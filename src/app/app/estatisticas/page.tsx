@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   Info,
   PieChart,
@@ -95,15 +94,11 @@ export default function EstatisticasPage() {
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
-            Atividade e análise
-          </p>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
             Estatísticas financeiras
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Receitas, despesas e tendências calculadas exclusivamente a partir do
-            teu ledger real.
+            Receitas, despesas e tendências calculadas a partir do teu ledger.
           </p>
         </div>
 
@@ -121,7 +116,7 @@ export default function EstatisticasPage() {
                 aria-pressed={days === d}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   days === d
-                    ? "bg-walk-green text-white shadow-walk-xs"
+                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                     : "text-walk-ink-secondary hover:text-walk-ink"
                 }`}
               >
@@ -330,9 +325,9 @@ export default function EstatisticasPage() {
           </div>
           <Link
             href="/app/movimentos"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline shrink-0"
+            className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
           >
-            Extrato completo <ArrowRight className="h-3.5 w-3.5" />
+            Extrato completo
           </Link>
         </div>
 

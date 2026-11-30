@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
-  ArrowRight,
   CreditCard,
   Lock,
   Plus,
@@ -20,6 +19,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ProgressMetric,
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -84,9 +84,9 @@ export function DashboardCardsStrip({
           </div>
           <Link
             href="/app/cartoes"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline"
+            className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4"
           >
-            Abrir carteira <ArrowRight className="h-3.5 w-3.5" />
+            Abrir carteira
           </Link>
         </div>
         <AlertBanner
@@ -169,9 +169,9 @@ export function DashboardCardsStrip({
         </div>
         <Link
           href={`/app/cartoes?cardId=${encodeURIComponent(selected.id)}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-walk-green-text hover:underline shrink-0"
+          className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
         >
-          Gerir cartão <ArrowRight className="h-3.5 w-3.5" />
+          Gerir cartão
         </Link>
       </div>
 
@@ -223,7 +223,7 @@ export function DashboardCardsStrip({
                 onClick={() => setActiveIndex(idx)}
                 className={`group flex shrink-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition-all duration-150 ${
                   active
-                    ? "border-walk-green bg-walk-green-soft/60 shadow-walk-xs"
+                    ? "border-walk-ink bg-walk-surface-elevated shadow-walk-xs"
                     : "border-walk-border bg-walk-surface-alt/70 hover:border-walk-border-strong"
                 }`}
               >
@@ -289,10 +289,19 @@ export function DashboardCardsStrip({
           </span>
         </div>
 
-        {/* Linked account balance & spending limit */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] gap-2">
-            <span className="inline-flex items-center gap-1.5 text-walk-ink-muted">
+        {/* Linked account balance & spending limit (Rule 5: Big progress number + small label) */}
+        <div className="space-y-2.5 pt-0.5">
+          <ProgressMetric
+            value={hideBalances ? "••%" : `${spentPct}%`}
+            label={`${formatMinorMoney(selected.spentThisMonthMinor, cardCurrency, {
+              masked: hideBalances,
+            })} de ${formatMinorMoney(selected.monthlyLimitMinor, cardCurrency, {
+              masked: hideBalances,
+            })} do limite mensal`}
+            percent={spentPct}
+          />
+          <div className="flex items-center justify-between text-[11px] gap-2 text-walk-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
               <CurrencyBadge currency={cardCurrency} size="sm" />
               <span>
                 {linkedAccount
@@ -300,25 +309,8 @@ export function DashboardCardsStrip({
                   : `Moeda ${cardCurrency}`}
               </span>
             </span>
-            <span className="font-mono font-semibold text-walk-ink tabular-nums">
-              {formatMinorMoney(selected.spentThisMonthMinor, cardCurrency, {
-                masked: hideBalances,
-              })}{" "}
-              /{" "}
-              {formatMinorMoney(selected.monthlyLimitMinor, cardCurrency, {
-                masked: hideBalances,
-              })}
-            </span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-walk-muted">
-            <div
-              className="h-full rounded-full bg-walk-green transition-all duration-300"
-              style={{ width: `${spentPct}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-walk-ink-muted">
-            <span>Margem mensal restante</span>
-            <span className="font-mono font-semibold tabular-nums text-walk-ink-secondary">
+            <span className="font-mono font-medium tabular-nums text-walk-ink-secondary">
+              Restante:{" "}
               {formatMinorMoney(remainingLimitMinor, cardCurrency, {
                 masked: hideBalances,
               })}
