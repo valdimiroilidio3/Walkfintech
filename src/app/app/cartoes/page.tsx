@@ -418,7 +418,7 @@ function CartoesAppInner() {
       {!loading && !loadError && activeCard && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Full Revolut-Style Personalization Studio + Physical Order Tracker */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="min-w-0 w-full max-w-full lg:col-span-7 space-y-5">
             <CardStudioPanel
               card={activeCard}
               accounts={accounts}
@@ -483,7 +483,7 @@ function CartoesAppInner() {
           </div>
 
           {/* Right: Limits, Channel Controls & Card Transactions */}
-          <div className="lg:col-span-5 space-y-5">
+          <div className="min-w-0 w-full max-w-full lg:col-span-5 space-y-5">
             <Card padding="md" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-walk-ink flex items-center gap-2">

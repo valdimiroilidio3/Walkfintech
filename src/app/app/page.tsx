@@ -208,11 +208,11 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-full min-w-0 space-y-5 sm:space-y-6">
       {/* Contextual Top Header — clean without eyebrow sobretítulo */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 min-w-0">
         <div className="space-y-1 min-w-0">
-          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
+          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink truncate">
             Olá, {firstName}
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
@@ -224,83 +224,88 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Period selector — neutral active state (accent reserved for primary CTA) */}
-          <div
-            className="inline-flex rounded-xl border border-walk-border bg-walk-surface p-1 shadow-walk-xs"
-            role="group"
-            aria-label="Período de análise"
-          >
-            {[7, 30, 90].map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDays(d)}
-                aria-pressed={days === d}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                  days === d
-                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
-                    : "text-walk-ink-secondary hover:text-walk-ink"
-                }`}
-              >
-                {d}d
-              </button>
-            ))}
+        {/* Two-group responsive toolbar: wraps cleanly onto two structured rows on narrow phones */}
+        <div className="flex flex-col min-[500px]:flex-row min-[500px]:items-center justify-between lg:justify-end gap-2.5 w-full lg:w-auto min-w-0">
+          <div className="flex items-center gap-2 w-full min-[500px]:w-auto min-w-0">
+            {/* Period selector — neutral active state (accent reserved for primary CTA) */}
+            <div
+              className="grid grid-cols-3 flex-1 min-[500px]:flex-initial min-h-[44px] rounded-xl border border-walk-border bg-walk-surface p-1 shadow-walk-xs"
+              role="group"
+              aria-label="Período de análise"
+            >
+              {[7, 30, 90].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDays(d)}
+                  aria-pressed={days === d}
+                  className={`min-h-[34px] min-w-[44px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    days === d
+                      ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
+                      : "text-walk-ink-secondary hover:text-walk-ink"
+                  }`}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
+
+            {/* Display currency selector */}
+            <select
+              aria-label="Moeda de apresentação"
+              value={displayCurrency}
+              onChange={(e) => setDisplayCurrency(e.target.value as CurrencyCode)}
+              className="h-11 min-w-[78px] shrink-0 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-forest focus:outline-none"
+            >
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
 
-          {/* Display currency selector */}
-          <select
-            aria-label="Moeda de apresentação"
-            value={displayCurrency}
-            onChange={(e) => setDisplayCurrency(e.target.value as CurrencyCode)}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-forest focus:outline-none"
-          >
-            {SUPPORTED_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center justify-end gap-2 shrink-0">
+            <Link
+              href="/app/notificacoes"
+              aria-label={
+                unreadNotifications > 0
+                  ? `Notificações (${unreadNotifications} por ler)`
+                  : "Notificações"
+              }
+              className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-ink px-1 text-[9px] font-bold text-walk-canvas tabular-nums">
+                  {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                </span>
+              )}
+            </Link>
 
-          <Link
-            href="/app/notificacoes"
-            aria-label={
-              unreadNotifications > 0
-                ? `Notificações (${unreadNotifications} por ler)`
-                : "Notificações"
-            }
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
-          >
-            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-            {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-ink px-1 text-[9px] font-bold text-walk-canvas tabular-nums">
-                {unreadNotifications > 9 ? "9+" : unreadNotifications}
-              </span>
-            )}
-          </Link>
+            <Link
+              href="/app/perfil"
+              aria-label="Perfil e preferências"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </Link>
 
-          <Link
-            href="/app/perfil"
-            aria-label="Perfil e preferências"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors shadow-walk-xs"
-          >
-            <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void loadDashboard();
-              void loadCards();
-            }}
-            aria-label="Atualizar dashboard"
-            className="h-9 w-9 p-0"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-            />
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void loadDashboard();
+                void loadCards();
+              }}
+              aria-label="Atualizar dashboard"
+              className="h-11 w-11 shrink-0 p-0"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -320,76 +325,81 @@ export default function DashboardPage() {
       {/* Hero Consolidated Balance Card + Circular Quick Actions */}
       <section
         aria-label="Saldo principal e ações rápidas"
-        className="walk-balance-hero relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 text-[#EEF1EF] shadow-walk-md"
+        data-testid="dashboard-balance-hero"
+        className="walk-balance-hero relative w-full max-w-full min-w-0 overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 lg:p-8 text-[#EEF1EF] shadow-walk-md"
       >
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8 min-w-0">
           {/* Left: Big Balance Number with Quiet Small Descriptor Underneath */}
-          <div className="space-y-3 min-w-0">
-            {loading || !analytics ? (
-              <div className="h-11 w-60 rounded-xl bg-white/10 animate-pulse" />
-            ) : (
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.p
-                  key={`${displayCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
-                  initial={{ opacity: 0.4, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0.4, y: -4 }}
-                  transition={{ duration: 0.16, ease: "easeOut" }}
-                  className="font-mono text-3xl sm:text-[2.75rem] font-extrabold tracking-tight tabular-nums leading-none"
-                >
-                  {formatMinorMoney(
-                    analytics.totalBalanceDisplayMinor,
-                    analytics.displayCurrency,
-                    { masked: hideBalances }
-                  )}
-                </motion.p>
-              </AnimatePresence>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-[#EEF1EF]/65">
-                Património disponível em {displayCurrency}
-              </span>
-              <button
-                type="button"
-                onClick={toggleHideBalances}
-                aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-[#EEF1EF]/75 hover:bg-white/20 hover:text-[#EEF1EF] transition-colors"
-              >
-                {hideBalances ? (
-                  <Eye className="h-3.5 w-3.5" />
-                ) : (
-                  <EyeOff className="h-3.5 w-3.5" />
-                )}
-              </button>
-              {analytics && analytics.periodDeltaPercent !== null && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                    analytics.periodDeltaPercent >= 0
-                      ? "bg-[#EEF1EF]/12 text-[#EEF1EF]"
-                      : "bg-red-500/20 text-red-200"
-                  }`}
-                >
-                  {analytics.periodDeltaPercent >= 0 ? (
-                    <TrendingUp className="h-3 w-3" />
-                  ) : (
-                    <TrendingDown className="h-3 w-3" />
-                  )}
-                  {analytics.periodDeltaPercent >= 0 ? "+" : ""}
-                  {analytics.periodDeltaPercent}% ({days}d)
-                </span>
+          <div className="space-y-4 sm:space-y-5 min-w-0 flex-1">
+            <div className="space-y-2.5 min-w-0">
+              {loading || !analytics ? (
+                <div className="h-11 w-56 max-w-full rounded-xl bg-white/10 animate-pulse" />
+              ) : (
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.p
+                    key={`${displayCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
+                    initial={{ opacity: 0.4, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0.4, y: -4 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-extrabold tracking-tight tabular-nums leading-[1.08] whitespace-nowrap"
+                  >
+                    {formatMinorMoney(
+                      analytics.totalBalanceDisplayMinor,
+                      analytics.displayCurrency,
+                      { masked: hideBalances }
+                    )}
+                  </motion.p>
+                </AnimatePresence>
               )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs sm:text-[13px] text-[#EEF1EF]/70">
+                  Património disponível em {displayCurrency}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleHideBalances}
+                  aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[#EEF1EF]/80 hover:bg-white/20 hover:text-[#EEF1EF] transition-colors"
+                >
+                  {hideBalances ? (
+                    <Eye className="h-3.5 w-3.5" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                {analytics && analytics.periodDeltaPercent !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      analytics.periodDeltaPercent >= 0
+                        ? "bg-[#EEF1EF]/12 text-[#EEF1EF]"
+                        : "bg-red-500/20 text-red-200"
+                    }`}
+                  >
+                    {analytics.periodDeltaPercent >= 0 ? (
+                      <TrendingUp className="h-3 w-3" />
+                    ) : (
+                      <TrendingDown className="h-3 w-3" />
+                    )}
+                    {analytics.periodDeltaPercent >= 0 ? "+" : ""}
+                    {analytics.periodDeltaPercent}% ({days}d)
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Real Inflows & Outflows summary pills */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[#6EE7A8]">
+            {/* Real Inflows & Outflows balanced summary strip */}
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 sm:gap-3 max-w-md">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 min-w-0">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#6EE7A8]">
                   <ArrowDownLeft className="h-3.5 w-3.5" />
                 </span>
-                <div>
-                  <span className="text-white/55">Entradas ({days}d) </span>
-                  <span className="font-mono font-semibold text-white tabular-nums">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-white/60 truncate">
+                    Entradas ({days}d)
+                  </p>
+                  <p className="font-mono text-xs sm:text-sm font-semibold text-white tabular-nums truncate">
                     {loading || !analytics
                       ? "—"
                       : formatMinorMoney(
@@ -397,17 +407,19 @@ export default function DashboardPage() {
                           analytics.displayCurrency,
                           { masked: hideBalances }
                         )}
-                  </span>
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white/80">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 min-w-0">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80">
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
-                <div>
-                  <span className="text-white/55">Saídas ({days}d) </span>
-                  <span className="font-mono font-semibold text-white tabular-nums">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-white/60 truncate">
+                    Saídas ({days}d)
+                  </p>
+                  <p className="font-mono text-xs sm:text-sm font-semibold text-white tabular-nums truncate">
                     {loading || !analytics
                       ? "—"
                       : formatMinorMoney(
@@ -415,14 +427,14 @@ export default function DashboardPage() {
                           analytics.displayCurrency,
                           { masked: hideBalances }
                         )}
-                  </span>
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right: Circular Tactile Quick Actions (Inspired by Reference 1 & 3) */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 lg:flex lg:flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* Right: Circular Tactile Quick Actions — balanced 3-col mobile / 6-col desktop grid */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0 pt-1 lg:pt-0 border-t border-white/10 lg:border-t-0">
             {quickActions.map((action) => {
               const Icon = action.icon;
               const circleClass = action.primary
@@ -432,11 +444,11 @@ export default function DashboardPage() {
               const content = (
                 <>
                   <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-full transition-all duration-150 group-active:scale-95 ${circleClass}`}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-150 group-active:scale-95 ${circleClass}`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
                   </span>
-                  <span className="text-[11px] font-semibold text-white/90 truncate">
+                  <span className="text-[11px] sm:text-xs font-semibold text-white/95 truncate max-w-full">
                     {action.label}
                   </span>
                 </>
@@ -447,7 +459,7 @@ export default function DashboardPage() {
                   <Link
                     key={action.key}
                     href={action.href}
-                    className="group flex flex-col items-center justify-center gap-1.5 min-h-[64px] rounded-2xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                    className="group flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-2xl px-1.5 py-1.5 hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
                   >
                     {content}
                   </Link>
@@ -459,7 +471,7 @@ export default function DashboardPage() {
                   key={action.key}
                   type="button"
                   onClick={action.onClick}
-                  className="group flex flex-col items-center justify-center gap-1.5 min-h-[64px] rounded-2xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                  className="group flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-2xl px-1.5 py-1.5 hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
                 >
                   {content}
                 </button>
@@ -470,8 +482,8 @@ export default function DashboardPage() {
       </section>
 
       {/* Main Grid: WALK Digital Wallet + Multi-Currency Accounts */}
-      <section className="grid lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full max-w-full min-w-0">
+        <div className="min-w-0 w-full max-w-full lg:col-span-5">
           <DashboardCardsStrip
             cards={cards}
             accounts={analytics?.accounts ?? []}
@@ -484,10 +496,10 @@ export default function DashboardPage() {
         </div>
 
         {/* Multi-Currency Accounts — single unified panel with crisp dividers (fewer cards) */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 w-full max-w-full lg:col-span-7">
           <Card padding="none" className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-walk-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-walk-border">
+              <div className="min-w-0">
                 <h2 className="text-sm font-bold text-walk-ink">
                   Contas Multimoeda
                 </h2>
@@ -497,20 +509,20 @@ export default function DashboardPage() {
               </div>
               <Link
                 href="/app/contas"
-                className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4"
+                className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
               >
                 Gerir contas
               </Link>
             </div>
 
             {loading || !analytics ? (
-              <div className="p-5 grid sm:grid-cols-2 gap-4">
+              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <Skeleton key={i} className="h-24 w-full rounded-xl" />
                 ))}
               </div>
             ) : analytics.accounts.length === 0 ? (
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 <EmptyState
                   icon={<Wallet className="h-5 w-5" />}
                   title="Sem contas ativas"
@@ -523,14 +535,14 @@ export default function DashboardPage() {
                 />
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-walk-border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-walk-border min-w-0">
                 {analytics.accounts.map((acc) => (
                   <Link
                     key={acc.id}
                     href={`/app/contas?currency=${acc.currency}`}
-                    className="group block bg-walk-surface p-5 space-y-3 hover:bg-walk-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-forest"
+                    className="group block min-w-0 bg-walk-surface p-4 sm:p-5 space-y-3 hover:bg-walk-surface-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-forest"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <CurrencyBadge currency={acc.currency} size="sm" />
                         <div className="min-w-0">
@@ -549,13 +561,13 @@ export default function DashboardPage() {
                       </StatusBadge>
                     </div>
 
-                    <div>
-                      <p className="font-mono text-lg sm:text-xl font-bold text-walk-ink tabular-nums">
+                    <div className="min-w-0">
+                      <p className="font-mono text-lg sm:text-xl font-bold text-walk-ink tabular-nums truncate">
                         {formatMinorMoney(acc.balanceMinor, acc.currency, {
                           masked: hideBalances,
                         })}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-walk-ink-muted tabular-nums">
+                      <p className="mt-0.5 text-[11px] text-walk-ink-muted tabular-nums truncate">
                         ≈{" "}
                         {formatMinorMoney(
                           acc.equivalentDisplayMinor,
@@ -582,10 +594,10 @@ export default function DashboardPage() {
       </section>
 
       {/* Chronologically Grouped Recent Transactions */}
-      <section aria-label="Movimentos recentes">
+      <section aria-label="Movimentos recentes" className="w-full max-w-full min-w-0">
         <Card padding="none" className="overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-walk-border">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold text-walk-ink">
                 Movimentos recentes
               </h2>
@@ -650,10 +662,10 @@ export default function DashboardPage() {
       </section>
 
       {/* Compact Financial Insights Row */}
-      <section className="grid lg:grid-cols-12 gap-5">
-        <Card padding="md" className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full max-w-full min-w-0">
+        <Card padding="md" className="min-w-0 w-full max-w-full lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="min-w-0">
               <h2 className="text-sm font-bold text-walk-ink">
                 Evolução de saldo ({days} dias)
               </h2>
@@ -679,9 +691,9 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card padding="md" className="lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+        <Card padding="md" className="min-w-0 w-full max-w-full lg:col-span-5 space-y-4">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="min-w-0">
               <h2 className="text-sm font-bold text-walk-ink">
                 Despesas por categoria
               </h2>

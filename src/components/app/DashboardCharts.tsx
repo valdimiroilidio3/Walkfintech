@@ -106,10 +106,10 @@ export function MonthlyInsightsBarChart({
   const activePoint = chartData[activeIndex] ?? chartData[chartData.length - 1];
 
   return (
-    <div className="space-y-4">
+    <div className="w-full max-w-full min-w-0 space-y-4">
       {/* Selected month readout */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 min-w-0">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-walk-ink-muted capitalize">
             {metric === "outflows" ? "Despesas em" : "Receitas em"}{" "}
             <span className="font-semibold text-walk-ink">{activePoint.label}</span>{" "}
@@ -151,7 +151,7 @@ export function MonthlyInsightsBarChart({
       </div>
 
       {/* Pill-rounded Bar Chart */}
-      <div className="h-56 w-full" aria-label="Gráfico mensal em barras">
+      <div className="h-56 w-full max-w-full min-w-0 overflow-hidden" aria-label="Gráfico mensal em barras">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -260,7 +260,7 @@ export function BalanceEvolutionChart({
   }));
 
   return (
-    <div className="h-60 w-full">
+    <div className="h-60 w-full max-w-full min-w-0 overflow-hidden">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={chartData}
@@ -351,8 +351,8 @@ export function ExpensesDonutChart({
   }
 
   return (
-    <div className="grid sm:grid-cols-2 gap-4 items-center">
-      <div className="h-52 w-full">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center w-full max-w-full min-w-0">
+      <div className="h-52 w-full max-w-full min-w-0 overflow-hidden">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -462,7 +462,7 @@ export function CashflowBarChart({
           Saídas
         </span>
       </div>
-      <div className="h-56 w-full">
+      <div className="h-56 w-full max-w-full min-w-0 overflow-hidden">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}

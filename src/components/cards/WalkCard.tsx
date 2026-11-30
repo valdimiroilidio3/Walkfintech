@@ -155,8 +155,8 @@ export function WalkCard({
       data-flipped={flipped ? "true" : "false"}
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className={cn(
-        "relative select-none",
-        compact ? "w-full max-w-[324px]" : "w-full max-w-[392px]",
+        "relative select-none mx-auto max-w-full",
+        compact ? "w-[min(100%,380px)]" : "w-[min(100%,410px)]",
         className
       )}
       style={{ perspective: `${WALK_BRAND_TOKENS.depth3d.perspectivePx}px` }}
