@@ -9,8 +9,8 @@ export function PublicFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <WalkBrandMark variant="avatar" size={28} decorative />
-              <WalkLogo variant="light" size="sm" />
+              <WalkBrandMark variant="avatar" size={30} decorative />
+              <WalkLogo variant="light" size="sm" showMark={false} />
               <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A8B6AC]">
                 FINTECH
               </span>

@@ -22,6 +22,14 @@ export const metadata: Metadata = {
     title: "WALK Fintech — O teu dinheiro. O teu mundo. WALK.",
     description:
       "Movimenta dinheiro entre fronteiras, gere os teus cartões virtuais e físicos e assume o controlo total das tuas finanças com a WALK.",
+    images: [
+      {
+        url: "/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "WALK Fintech",
+      },
+    ],
   },
 };
 

@@ -1,4 +1,6 @@
 import React from "react";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,9 +20,11 @@ import { POST as postCard } from "@/app/api/cards/route";
 import { PATCH as patchCard } from "@/app/api/cards/[id]/route";
 import { WalkBrandCatalog } from "@/components/brand/WalkBrandCatalog";
 import {
+  WALK_BRAND_MINT_HEX,
   WalkBrandMark,
   type WalkBrandMarkVariant,
 } from "@/components/brand/WalkBrandMark";
+import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WALK_ICON_NAMES, WalkIcon } from "@/components/brand/WalkIcon";
 import { WalkCard } from "@/components/cards/WalkCard";
 import { WalkCardActions } from "@/components/cards/WalkCardActions";
@@ -157,6 +161,55 @@ describe("WALK Brand Identity Tokens, Geometric Mark & Custom Icon Family", () =
     );
     expect(decorativeHtml).toContain('aria-hidden="true"');
     expect(decorativeHtml).not.toContain('role="img"');
+
+    // Official WALK emblem lockup inside WalkLogo (default showMark=true) & wordmark-only mode
+    const lockupHtml = renderToStaticMarkup(<WalkLogo variant="light" />);
+    expect(lockupHtml).toContain(WALK_BRAND_MINT_HEX);
+    expect(lockupHtml).toContain('aria-label="WALK"');
+
+    const wordmarkOnlyHtml = renderToStaticMarkup(
+      <WalkLogo variant="light" showMark={false} />
+    );
+    expect(wordmarkOnlyHtml).not.toContain(WALK_BRAND_MINT_HEX);
+    expect(wordmarkOnlyHtml).toContain('aria-label="WALK"');
+  });
+
+  it("ships official WALK favicon, app icon, Apple touch icon, SVG icon, and PWA manifest", () => {
+    const requiredAssets = [
+      "src/app/favicon.ico",
+      "src/app/icon.png",
+      "src/app/apple-icon.png",
+      "public/favicon.ico",
+      "public/walk-logo.png",
+      "public/walk-icon.svg",
+      "public/icon-192.png",
+      "public/icon-512.png",
+      "public/apple-touch-icon.png",
+      "public/manifest.webmanifest",
+    ];
+
+    for (const relPath of requiredAssets) {
+      const fullPath = join(process.cwd(), relPath);
+      expect(existsSync(fullPath), `${relPath} must exist`).toBe(true);
+      expect(statSync(fullPath).size, `${relPath} must be non-empty`).toBeGreaterThan(0);
+    }
+
+    const manifest = JSON.parse(
+      readFileSync(join(process.cwd(), "public/manifest.webmanifest"), "utf8")
+    ) as { name: string; short_name: string; icons: Array<{ src: string }> };
+    expect(manifest.short_name).toBe("WALK");
+    expect(manifest.icons.map((i) => i.src)).toEqual(
+      expect.arrayContaining(["/icon-192.png", "/icon-512.png", "/walk-icon.svg"])
+    );
+
+    const layoutSrc = readFileSync(
+      join(process.cwd(), "src/app/layout.tsx"),
+      "utf8"
+    );
+    expect(layoutSrc).toContain('manifest: "/manifest.webmanifest"');
+    expect(layoutSrc).toContain("/favicon.ico");
+    expect(layoutSrc).toContain("/walk-icon.svg");
+    expect(layoutSrc).toContain("/apple-touch-icon.png");
   });
 
   it("renders all 13 functional WALK SVG icons and the visual brand catalog", () => {

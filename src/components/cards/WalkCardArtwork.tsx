@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import { CARD_ACCENT_HEX } from "@/lib/design-tokens";
 import type { CardAccent, CardDesignVariant, CardMaterial } from "@/lib/types";
 
@@ -148,16 +149,14 @@ export function WalkCardArtwork({
               />
             ))}
 
-            {/* Embossed translucent WALK Kinetic Stride watermark */}
-            <g opacity="0.15" transform="translate(218, 42) scale(4.8)">
+            {/* Embossed translucent WALK brand emblem watermark */}
+            <g opacity="0.14" transform="translate(166, -12) scale(0.68)">
               <path
-                d="M4.5 9L10.2 23.5L16 12.5L21.8 23.5L27.5 9"
-                stroke="#FFFFFF"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                d={WALK_BRAND_EMBLEM_PATH}
+                fill="#FFFFFF"
+                fillRule="evenodd"
+                clipRule="evenodd"
               />
-              <circle cx="16" cy="7.5" r="1.6" fill="#5CE89A" />
             </g>
           </svg>
         )}
@@ -192,27 +191,27 @@ export function WalkCardArtwork({
             <path d="M235 0L342 268" stroke={`url(#obs-edge-${uid})`} strokeWidth="1.2" />
 
             {/* Debossed low-relief WALK monolith */}
-            <g transform="translate(228, 48) scale(4.6)">
+            <g transform="translate(172, -6) scale(0.66)">
               {/* Shadow offset for deboss depth */}
               <path
-                d="M4.5 9L10.2 23.5L16 12.5L21.8 23.5L27.5 9"
-                stroke="#000000"
-                strokeOpacity="0.6"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                transform="translate(0, -0.5)"
+                d={WALK_BRAND_EMBLEM_PATH}
+                fill="#000000"
+                fillOpacity="0.42"
+                fillRule="evenodd"
+                clipRule="evenodd"
+                transform="translate(0, -3)"
               />
               {/* Specular rim of deboss */}
               <path
-                d="M4.5 9L10.2 23.5L16 12.5L21.8 23.5L27.5 9"
-                stroke="#FFFFFF"
-                strokeOpacity="0.11"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                d={WALK_BRAND_EMBLEM_PATH}
+                fill="#FFFFFF"
+                fillOpacity="0.08"
+                stroke={accentHex}
+                strokeOpacity="0.24"
+                strokeWidth="3"
+                fillRule="evenodd"
+                clipRule="evenodd"
               />
-              <circle cx="16" cy="7.5" r="1.5" fill={accentHex} fillOpacity="0.55" />
             </g>
           </svg>
         )}
@@ -298,15 +297,13 @@ export function WalkCardArtwork({
             <path d="M235 0L168 268" stroke="#008542" strokeOpacity="0.08" strokeWidth="0.9" />
 
             {/* Subtle sculpted WALK monogram crest */}
-            <g opacity="0.085" transform="translate(242, 62) scale(4.2)">
+            <g opacity="0.085" transform="translate(184, 10) scale(0.62)">
               <path
-                d="M4.5 9L10.2 23.5L16 12.5L21.8 23.5L27.5 9"
-                stroke="#003328"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                d={WALK_BRAND_EMBLEM_PATH}
+                fill="#003328"
+                fillRule="evenodd"
+                clipRule="evenodd"
               />
-              <circle cx="16" cy="7.5" r="1.6" fill="#008542" />
             </g>
           </svg>
         )}

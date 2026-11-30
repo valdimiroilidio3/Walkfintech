@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import type { WalkChipFinish } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -146,14 +147,15 @@ export function WalkCardChip({
         strokeWidth="1"
       />
 
-      {/* Micro-etched WALK stride mark inside the central contact plate */}
-      <path
-        d="M18.6 15.2L20.5 19.7L23 16.2L25.5 19.7L27.4 15.2"
-        stroke={p.mark}
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {/* Micro-etched official WALK emblem inside the central contact plate */}
+      <g transform="translate(17.4, 11.9) scale(0.028)">
+        <path
+          d={WALK_BRAND_EMBLEM_PATH}
+          fill={p.mark}
+          fillRule="evenodd"
+          clipRule="evenodd"
+        />
+      </g>
     </svg>
   );
 }
