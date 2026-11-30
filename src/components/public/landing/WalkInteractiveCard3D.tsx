@@ -12,6 +12,10 @@ import {
 import { useReducedMotion } from "framer-motion";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import {
+  WalkCardLiquidRevealOverlay,
+  type WalkCardLiquidRevealHandle,
+} from "@/components/cards/WalkCardLiquidRevealOverlay";
+import {
   DEFAULT_CARD_3D_LIMITS,
   LOW_POWER_CARD_3D_LIMITS,
   RESTING_CARD_3D_STATE,
@@ -23,6 +27,7 @@ import {
   type Card3DState,
   type OrientationSample,
 } from "@/lib/card-3d-physics";
+import { isDesktopLiquidPointer } from "@/lib/liquid-cursor-physics";
 
 interface DeviceOrientationConstructorWithPermission {
   requestPermission?: () => Promise<"granted" | "denied">;
@@ -72,6 +77,7 @@ export function WalkInteractiveCard3D() {
   const prefersReducedMotion = useReducedMotion();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardBodyRef = useRef<HTMLDivElement | null>(null);
+  const liquidRevealRef = useRef<WalkCardLiquidRevealHandle | null>(null);
 
   const currentRef = useRef<Card3DState>({ ...RESTING_CARD_3D_STATE });
   const targetRef = useRef<Card3DState>({ ...RESTING_CARD_3D_STATE });
@@ -221,7 +227,11 @@ export function WalkInteractiveCard3D() {
     };
   }, [applyStateToDom, lowPower, prefersReducedMotion]);
 
-  const updateFromPointer = (clientX: number, clientY: number) => {
+  const updateFromPointer = (
+    clientX: number,
+    clientY: number,
+    pointerType?: string
+  ) => {
     const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -229,13 +239,23 @@ export function WalkInteractiveCard3D() {
     const u = (clientX - rect.left) / rect.width;
     const v = (clientY - rect.top) / rect.height;
     targetRef.current = mapPointerToCard3D(u, v, limits);
+
+    // Desktop fine-pointer strong liquid cursor reveal mapped precisely to the card face
+    if (!lowPower && isDesktopLiquidPointer(pointerType)) {
+      const cardRect = cardBodyRef.current?.getBoundingClientRect() ?? rect;
+      if (cardRect.width > 0 && cardRect.height > 0) {
+        const lu = (clientX - cardRect.left) / cardRect.width;
+        const lv = (clientY - cardRect.top) / cardRect.height;
+        liquidRevealRef.current?.setPointer(lu, lv);
+      }
+    }
   };
 
   const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
     isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
-    updateFromPointer(e.clientX, e.clientY);
+    updateFromPointer(e.clientX, e.clientY, e.pointerType);
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -243,19 +263,20 @@ export function WalkInteractiveCard3D() {
     if (e.pointerType === "touch" && !isPointerActiveRef.current) return;
     isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
-    updateFromPointer(e.clientX, e.clientY);
+    updateFromPointer(e.clientX, e.clientY, e.pointerType);
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
     isKeyboardActiveRef.current = false;
     isPointerActiveRef.current = true;
-    updateFromPointer(e.clientX, e.clientY);
+    updateFromPointer(e.clientX, e.clientY, e.pointerType);
   };
 
   const handlePointerLeaveOrUp = () => {
     isPointerActiveRef.current = false;
     isKeyboardActiveRef.current = false;
+    liquidRevealRef.current?.clearPointer();
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -447,7 +468,7 @@ export function WalkInteractiveCard3D() {
               style={{
                 opacity: "var(--glare)",
                 background:
-                  "radial-gradient(circle 260px at var(--cx) var(--cy), rgba(255, 255, 255, 0.54) 0%, rgba(238, 255, 166, 0.25) 32%, rgba(185, 255, 0, 0.06) 58%, transparent 78%)",
+                  "radial-gradient(circle 280px at var(--cx) var(--cy), rgba(255, 255, 255, 0.68) 0%, rgba(238, 255, 166, 0.34) 34%, rgba(185, 255, 0, 0.1) 58%, transparent 78%)",
               }}
             />
 
@@ -617,6 +638,14 @@ export function WalkInteractiveCard3D() {
                 <path d="M174.4 22.8L194.8 5H208.2L187.4 22.6L210.2 41H196.4L174.4 22.8Z" />
               </svg>
             </div>
+
+            {/* Layer 6 (Desktop Fine-Pointer Only): Strong Organic Liquid Cursor Reveal Portal */}
+            <WalkCardLiquidRevealOverlay
+              ref={liquidRevealRef}
+              variant="hero-lime"
+              disabled={Boolean(prefersReducedMotion || lowPower)}
+              className="z-20"
+            />
           </div>
         </div>
       </div>

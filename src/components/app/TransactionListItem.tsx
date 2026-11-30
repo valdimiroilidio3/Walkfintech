@@ -12,6 +12,7 @@ import {
   Laptop,
   Plane,
   Receipt,
+  RefreshCw,
   ShoppingBag,
   Utensils,
   Zap,
@@ -179,6 +180,20 @@ export interface TransactionListItemProps {
   className?: string;
 }
 
+function extractCalendarStamp(isoDate: string): { day: string; weekday: string } | null {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    const day = new Intl.DateTimeFormat("pt-PT", { day: "numeric" }).format(parsed);
+    const weekday = new Intl.DateTimeFormat("pt-PT", { weekday: "short" })
+      .format(parsed)
+      .replace(".", "");
+    return { day, weekday };
+  } catch {
+    return null;
+  }
+}
+
 export function TransactionListItem({
   tx,
   hideBalances = false,
@@ -193,6 +208,11 @@ export function TransactionListItem({
   const signedAmount =
     tx.direction === "debit" ? -tx.amountMinor : tx.amountMinor;
   const isCredit = tx.direction === "credit";
+  const isRecurring =
+    /subscri|netflix|spotify|icloud|mensal|plano/i.test(
+      `${tx.category} ${tx.title}`
+    );
+  const calendarStamp = extractCalendarStamp(tx.createdAt);
 
   const trimmedCounterparty = tx.counterpartyName?.trim() || "";
   const showCounterparty =
@@ -212,14 +232,29 @@ export function TransactionListItem({
       onClick={() => onSelect?.(tx.id)}
       aria-label={`Ver detalhe de ${tx.title}, ${isCredit ? "entrada" : "saída"} de ${formattedAmount}`}
       className={cn(
-        "group w-full min-h-[68px] flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 text-left transition-colors duration-150 hover:bg-walk-muted/35 active:bg-walk-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
+        "group w-full min-h-[68px] flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 text-left transition-colors duration-150 hover:bg-walk-muted/35 active:bg-walk-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
         className
       )}
     >
-      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+      <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+        {/* Editorial day + weekday calendar column (Billi rhythm) */}
+        {calendarStamp && (
+          <div
+            aria-hidden="true"
+            className="hidden sm:flex w-11 shrink-0 items-baseline gap-1 font-mono tabular-nums"
+          >
+            <span className="text-sm font-bold text-walk-ink">
+              {calendarStamp.day}
+            </span>
+            <span className="text-[11px] font-medium capitalize text-walk-ink-muted">
+              {calendarStamp.weekday}
+            </span>
+          </div>
+        )}
+
         <span
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-[1.03]",
+            "flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-[1.03]",
             visual.lightBg,
             visual.darkBg,
             visual.iconColor
@@ -249,7 +284,7 @@ export function TransactionListItem({
             </p>
           )}
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-walk-ink-muted">
-            <span className="truncate max-w-[150px] sm:max-w-[200px]">
+            <span className="truncate max-w-[140px] sm:max-w-[190px]">
               {tx.category}
             </span>
             <span aria-hidden="true">·</span>
@@ -268,11 +303,11 @@ export function TransactionListItem({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center gap-2.5">
+      <div className="shrink-0 flex items-center gap-2 sm:gap-2.5">
         <div className="text-right space-y-0.5">
           <p
             className={cn(
-              "font-mono text-[13.5px] sm:text-sm font-semibold tabular-nums inline-flex items-center justify-end gap-1",
+              "font-mono text-[13.5px] sm:text-[15px] font-bold tracking-tight tabular-nums inline-flex items-center justify-end gap-1.5",
               isCredit
                 ? "text-walk-green-text"
                 : "text-walk-ink"
@@ -281,10 +316,11 @@ export function TransactionListItem({
             <span className="sr-only">
               {isCredit ? "Entrada:" : "Saída:"}
             </span>
-            {isCredit ? (
-              <ArrowDownLeft className="h-3 w-3 shrink-0" aria-hidden="true" />
-            ) : (
-              <ArrowUpRight className="h-3 w-3 shrink-0 text-walk-ink-muted" aria-hidden="true" />
+            {isRecurring && !isCredit && (
+              <RefreshCw
+                className="h-3.5 w-3.5 shrink-0 text-walk-info"
+                aria-hidden="true"
+              />
             )}
             <span>{formattedAmount}</span>
           </p>

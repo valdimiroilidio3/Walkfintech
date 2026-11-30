@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
   getCardVariantSpec,
   WALK_BRAND_TOKENS,
 } from "@/lib/design-tokens";
 import { getCardColorPreset } from "@/lib/card-catalog";
+import { isDesktopLiquidPointer } from "@/lib/liquid-cursor-physics";
 import type {
   CardAccent,
   CardColorPreset,
@@ -24,6 +25,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { WalkCardFace } from "./WalkCardFace";
+import type { WalkCardLiquidRevealHandle } from "./WalkCardLiquidRevealOverlay";
 
 export interface WalkCardProps {
   tier: CardTier;
@@ -105,6 +107,7 @@ export function WalkCard({
   const edgeCoreColor = preset ? preset.edgeCoreColor : spec.edgeCoreColor;
 
   const [hovered, setHovered] = useState(false);
+  const liquidRevealRef = useRef<WalkCardLiquidRevealHandle | null>(null);
   const [tilt, setTilt] = useState({
     rx: 0,
     ry: 0,
@@ -118,6 +121,13 @@ export function WalkCard({
   const isHoverActive = Boolean(canTilt && hovered && !flipped);
   const isMutedCard =
     status === "frozen" || status === "cancelled" || isExpired;
+  const canLiquidReveal = canTilt && !studioMode && !flipped && !isMutedCard;
+
+  useEffect(() => {
+    if (!canLiquidReveal) {
+      liquidRevealRef.current?.clearPointer();
+    }
+  }, [canLiquidReveal]);
 
   function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
     if (!canTilt) return;
@@ -156,16 +166,29 @@ export function WalkCard({
         ).toFixed(2)
       ),
     });
+
+    if (canLiquidReveal && isDesktopLiquidPointer(e.pointerType)) {
+      liquidRevealRef.current?.setPointer(nx, ny);
+    }
   }
 
-  function handlePointerEnter() {
+  function handlePointerEnter(e: PointerEvent<HTMLDivElement>) {
     if (!canTilt) return;
     setHovered(true);
+    if (canLiquidReveal && isDesktopLiquidPointer(e.pointerType)) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+        liquidRevealRef.current?.setPointer(nx, ny);
+      }
+    }
   }
 
   function handlePointerLeave() {
     setHovered(false);
     setTilt({ rx: 0, ry: 0, gx: 50, gy: 22, px: 0, py: 0 });
+    liquidRevealRef.current?.clearPointer();
   }
 
   const liftY =
@@ -251,6 +274,24 @@ export function WalkCard({
         />
       )}
 
+      {/* Desktop Fine-Pointer Synchronized Liquid Rim Halo (zero CSS blur-2xl/3xl) */}
+      {canLiquidReveal && (
+        <div
+          aria-hidden="true"
+          data-testid="walk-card-liquid-perimeter"
+          className={cn(
+            "pointer-events-none absolute -inset-[2px] rounded-[20px] hidden [@media(hover:hover)_and_(pointer:fine)]:block transition-opacity duration-300",
+            hovered ? "opacity-90" : "opacity-0"
+          )}
+          style={{
+            background: isLightSurface
+              ? `radial-gradient(240px circle at ${tilt.gx}% ${tilt.gy}%, rgba(0, 168, 84, 0.55) 0%, rgba(101, 212, 153, 0.22) 45%, transparent 72%)`
+              : `radial-gradient(260px circle at ${tilt.gx}% ${tilt.gy}%, rgba(101, 242, 168, 0.65) 0%, rgba(0, 168, 84, 0.28) 46%, transparent 74%)`,
+            transform: `translateY(${liftY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+          }}
+        />
+      )}
+
       {/* 3D Physical Card Container (steady at rest, subtle tilt on hover only) */}
       <div className="w-full [transform-style:preserve-3d]">
         {/* 3D Rotating Physical Card Assembly */}
@@ -321,6 +362,8 @@ export function WalkCard({
             specularY={tilt.gy}
             parallaxX={canTilt ? tilt.px : 0}
             parallaxY={canTilt ? tilt.py : 0}
+            liquidRevealRef={liquidRevealRef}
+            liquidRevealEnabled={canLiquidReveal}
           />
 
           {/* BACK FACE */}

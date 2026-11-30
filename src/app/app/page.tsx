@@ -241,6 +241,10 @@ export default function DashboardPage() {
     analytics?.totalAvailableDisplayMinor ??
     analytics?.totalBalanceDisplayMinor ??
     0;
+  const netFlowMinor = analytics
+    ? analytics.inflowsThisMonthDisplayMinor -
+      analytics.outflowsThisMonthDisplayMinor
+    : 0;
   const hasRealFlowData = Boolean(
     analytics &&
       (analytics.inflowsThisMonthDisplayMinor > 0 ||
@@ -396,61 +400,94 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* Hero Consolidated Balance Card + Clean Full-Width Quick Action Rail */}
-      <section
-        aria-label="Saldo principal e ações rápidas"
-        data-testid="dashboard-balance-hero"
-        className="walk-balance-hero relative w-full max-w-full min-w-0 overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 lg:p-8 text-[#EEF1EF] shadow-walk-md"
-      >
-        <div className="relative z-10 space-y-6 lg:space-y-7 min-w-0">
-          {/* Top Tier: Dominant Consolidated Balance + Clean Period Cashflow Metrics */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 min-w-0">
-            <div className="space-y-3 min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#EEF1EF]/65">
-                <span>
-                  {analytics?.hasMultiCurrencyAccounts
-                    ? `Saldo consolidado · ${activeCurrenciesCount} contas em ${effectiveCurrency}`
-                    : `Saldo total em ${effectiveCurrency}`}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{periodRangeLabel}</span>
-              </div>
+      {/* Master Asymmetric 2-Column Executive Workspace (Left: Financial Overview, Chart & Transactions | Right: WALK Wallet, Accounts & Category Donut) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full max-w-full min-w-0">
+        {/* LEFT PRIMARY WORKSPACE (7 cols on lg+) */}
+        <div className="min-w-0 w-full max-w-full lg:col-span-7 space-y-6">
+          {/* Editorial Financial Overview + Open 4-KPI Strip + Tactile Quick Actions */}
+          <section
+            aria-label="Saldo principal e ações rápidas"
+            data-testid="dashboard-balance-hero"
+            className="relative w-full max-w-full min-w-0 overflow-hidden rounded-3xl border border-walk-border/80 bg-walk-surface p-5 sm:p-7 shadow-walk-xs"
+          >
+            <div className="space-y-6 min-w-0">
+              {/* Top Tier: Dominant Consolidated Balance + Context */}
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 min-w-0">
+                <div className="space-y-2 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-walk-ink-muted">
+                    <span>
+                      {analytics?.hasMultiCurrencyAccounts
+                        ? `Património consolidado · ${activeCurrenciesCount} contas em ${effectiveCurrency}`
+                        : `Saldo total em ${effectiveCurrency}`}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{periodRangeLabel}</span>
+                  </div>
 
-              {loading && !analytics ? (
-                <div className="h-12 w-56 max-w-full rounded-xl bg-white/10 animate-pulse" />
-              ) : isInitialError ? (
-                <p className="font-mono text-xl sm:text-2xl font-bold text-white/80">
-                  Saldo indisponível
-                </p>
-              ) : analytics ? (
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.p
-                    key={`${effectiveCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
-                    initial={prefersReducedMotion ? false : { opacity: 0.45, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0.45, y: -4 }}
-                    transition={{
-                      duration: prefersReducedMotion ? 0 : 0.16,
-                      ease: "easeOut",
-                    }}
-                    className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-extrabold tracking-tight tabular-nums leading-[1.08] whitespace-nowrap"
-                  >
-                    {formatMinorMoney(
-                      analytics.totalBalanceDisplayMinor,
-                      analytics.displayCurrency,
-                      { masked: hideBalances }
+                  {loading && !analytics ? (
+                    <div className="h-12 w-56 max-w-full rounded-xl bg-walk-muted animate-pulse" />
+                  ) : isInitialError ? (
+                    <p className="font-mono text-xl sm:text-2xl font-bold text-walk-ink-secondary">
+                      Saldo indisponível
+                    </p>
+                  ) : analytics ? (
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.p
+                        key={`${effectiveCurrency}-${hideBalances}-${analytics.totalBalanceDisplayMinor}`}
+                        initial={prefersReducedMotion ? false : { opacity: 0.45, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0.45, y: -4 }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.16,
+                          ease: "easeOut",
+                        }}
+                        className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-extrabold tracking-tight text-walk-ink tabular-nums leading-[1.08] whitespace-nowrap"
+                      >
+                        {formatMinorMoney(
+                          analytics.totalBalanceDisplayMinor,
+                          analytics.displayCurrency,
+                          { masked: hideBalances }
+                        )}
+                      </motion.p>
+                    </AnimatePresence>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {analytics && analytics.periodDeltaPercent !== null && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                          analytics.periodDeltaPercent >= 0
+                            ? "bg-walk-green-soft text-walk-green-text"
+                            : "bg-walk-danger-bg text-walk-danger"
+                        }`}
+                      >
+                        {analytics.periodDeltaPercent >= 0 ? (
+                          <TrendingUp className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <TrendingDown className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        {analytics.periodDeltaPercent >= 0 ? "+" : ""}
+                        {analytics.periodDeltaPercent}% ({days}d)
+                      </span>
                     )}
-                  </motion.p>
-                </AnimatePresence>
-              ) : null}
 
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {analytics && totalPendingMinor > 0 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-walk-warning-bg px-2.5 py-0.5 text-[11px] font-medium text-walk-warning tabular-nums">
+                        Pendente:{" "}
+                        {formatMinorMoney(totalPendingMinor, effectiveCurrency, {
+                          masked: hideBalances,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={toggleHideBalances}
                   aria-pressed={hideBalances}
                   aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[11px] font-medium text-[#EEF1EF]/85 hover:bg-white/18 hover:text-[#EEF1EF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65D499]"
+                  className="inline-flex h-9 self-start shrink-0 items-center gap-1.5 rounded-full border border-walk-border/80 bg-walk-surface-alt px-3 text-[11px] font-semibold text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
                 >
                   {hideBalances ? (
                     <>
@@ -464,150 +501,303 @@ export default function DashboardPage() {
                     </>
                   )}
                 </button>
-
-                {analytics && analytics.periodDeltaPercent !== null && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                      analytics.periodDeltaPercent >= 0
-                        ? "bg-[#008542]/35 text-[#9BF0C0] border border-[#65D499]/25"
-                        : "bg-red-500/20 text-red-200 border border-red-400/25"
-                    }`}
-                  >
-                    {analytics.periodDeltaPercent >= 0 ? (
-                      <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <TrendingDown className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    {analytics.periodDeltaPercent >= 0 ? "+" : ""}
-                    {analytics.periodDeltaPercent}% ({days}d)
-                  </span>
-                )}
-
-                {analytics && totalPendingMinor > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-100 tabular-nums">
-                    Disponível:{" "}
-                    {formatMinorMoney(totalAvailableMinor, effectiveCurrency, {
-                      masked: hideBalances,
-                    })}{" "}
-                    · Pendente:{" "}
-                    {formatMinorMoney(totalPendingMinor, effectiveCurrency, {
-                      masked: hideBalances,
-                    })}
-                  </span>
-                )}
               </div>
-            </div>
 
-            {/* Right: Architectural Inflows & Outflows Summary Strip (low chrome, high legibility) */}
-            <div className="flex flex-col gap-2 min-w-0 lg:min-w-[300px] xl:min-w-[330px]">
-              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 divide-y min-[360px]:divide-y-0 min-[360px]:divide-x divide-white/10">
-                <div className="flex items-center gap-3 px-4 py-3 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#008542]/30 text-[#7CEEB0]">
-                    <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+              {/* Open Editorial 4-KPI Strip (zero nested card clutter — crisp icon, bold figure, calm label) */}
+              <div
+                data-testid="dashboard-kpi-strip"
+                className="grid grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 pt-5 border-t border-walk-border/65 min-w-0"
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-walk-green-soft text-walk-green-text">
+                    <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-white/60 truncate">
-                      Entradas ({days}d)
-                    </p>
-                    <p className="font-mono text-sm font-semibold text-white tabular-nums truncate mt-0.5">
-                      {loading && !analytics
-                        ? "—"
-                        : analytics
-                          ? formatMinorMoney(
-                              analytics.inflowsThisMonthDisplayMinor,
-                              analytics.displayCurrency,
-                              { masked: hideBalances }
-                            )
-                          : "Indisponível"}
-                    </p>
-                  </div>
+                  <p className="font-mono text-sm sm:text-base font-bold tracking-tight text-walk-ink tabular-nums truncate">
+                    {loading && !analytics
+                      ? "—"
+                      : analytics
+                        ? formatMinorMoney(
+                            analytics.inflowsThisMonthDisplayMinor,
+                            analytics.displayCurrency,
+                            { masked: hideBalances }
+                          )
+                        : "Indisponível"}
+                  </p>
+                  <p className="text-[11px] font-medium text-walk-ink-muted truncate">
+                    Entradas ({days}d)
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-3 px-4 py-3 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80">
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <div className="space-y-1.5 min-w-0">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-walk-muted text-walk-ink-secondary">
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-white/60 truncate">
-                      Saídas ({days}d)
-                    </p>
-                    <p className="font-mono text-sm font-semibold text-white tabular-nums truncate mt-0.5">
-                      {loading && !analytics
-                        ? "—"
-                        : analytics
-                          ? formatMinorMoney(
-                              analytics.outflowsThisMonthDisplayMinor,
-                              analytics.displayCurrency,
-                              { masked: hideBalances }
-                            )
-                          : "Indisponível"}
-                    </p>
-                  </div>
+                  <p className="font-mono text-sm sm:text-base font-bold tracking-tight text-walk-ink tabular-nums truncate">
+                    {loading && !analytics
+                      ? "—"
+                      : analytics
+                        ? formatMinorMoney(
+                            analytics.outflowsThisMonthDisplayMinor,
+                            analytics.displayCurrency,
+                            { masked: hideBalances }
+                          )
+                        : "Indisponível"}
+                  </p>
+                  <p className="text-[11px] font-medium text-walk-ink-muted truncate">
+                    Saídas ({days}d)
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#003328]/10 dark:bg-[#65D499]/15 text-walk-forest dark:text-[#7CF2B2]">
+                    <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <p className="font-mono text-sm sm:text-base font-bold tracking-tight text-walk-ink tabular-nums truncate">
+                    {loading && !analytics
+                      ? "—"
+                      : analytics
+                        ? formatMinorMoney(
+                            totalAvailableMinor,
+                            effectiveCurrency,
+                            { masked: hideBalances }
+                          )
+                        : "Indisponível"}
+                  </p>
+                  <p className="text-[11px] font-medium text-walk-ink-muted truncate">
+                    Disponível
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
+                  <span
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
+                      netFlowMinor >= 0
+                        ? "bg-walk-green-soft text-walk-green-text"
+                        : "bg-walk-danger-bg text-walk-danger"
+                    }`}
+                  >
+                    {netFlowMinor >= 0 ? (
+                      <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </span>
+                  <p
+                    className={`font-mono text-sm sm:text-base font-bold tracking-tight tabular-nums truncate ${
+                      netFlowMinor > 0
+                        ? "text-walk-green-text"
+                        : "text-walk-ink"
+                    }`}
+                  >
+                    {loading && !analytics
+                      ? "—"
+                      : analytics
+                        ? formatMinorMoney(netFlowMinor, effectiveCurrency, {
+                            signed: true,
+                            masked: hideBalances,
+                          })
+                        : "Indisponível"}
+                  </p>
+                  <p className="text-[11px] font-medium text-walk-ink-muted truncate">
+                    Fluxo líquido ({days}d)
+                  </p>
                 </div>
               </div>
 
               {analytics && !hasRealFlowData && (
-                <p className="text-[11px] text-white/55 lg:text-right">
-                  Sem entradas nem saídas elegíveis nos últimos {days} dias (FX e internas excluídas).
+                <p className="text-[11px] text-walk-ink-muted">
+                  Sem entradas nem saídas elegíveis nos últimos {days} dias (conversões FX e transferências internas excluídas).
                 </p>
               )}
+
+              {/* Tactile 6-Action Quick Dock — single WALK green focal CTA + calm mineral actions */}
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 w-full pt-5 border-t border-walk-border/65">
+                {quickActions.map((action) => {
+                  const Icon = action.icon;
+                  const circleClass = action.primary
+                    ? "bg-walk-green text-[#FAFBF9] group-hover:bg-walk-green-hover shadow-[0_6px_16px_rgba(0,133,66,0.3)]"
+                    : "bg-walk-surface-alt text-walk-ink border border-walk-border/80 group-hover:border-walk-border-strong group-hover:bg-walk-surface-elevated";
+
+                  const content = (
+                    <>
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-150 group-hover:-translate-y-0.5 group-active:scale-95 ${circleClass}`}
+                      >
+                        <Icon
+                          className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="text-[11px] font-semibold text-walk-ink-secondary group-hover:text-walk-ink truncate max-w-full">
+                        {action.label}
+                      </span>
+                    </>
+                  );
+
+                  if (action.href) {
+                    return (
+                      <Link
+                        key={action.key}
+                        href={action.href}
+                        className="group flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-2xl px-1.5 py-1.5 hover:bg-walk-muted/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                      >
+                        {content}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={action.key}
+                      type="button"
+                      onClick={action.onClick}
+                      className="group flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-2xl px-1.5 py-1.5 hover:bg-walk-muted/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                    >
+                      {content}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </section>
 
-          {/* Bottom Tier: 6 Balanced Quick Actions across all breakpoints (zero squeezing at 1024px–1440px+) */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3 w-full pt-5 border-t border-white/10">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              const circleClass = action.primary
-                ? "bg-walk-green text-white group-hover:bg-walk-green-hover shadow-[0_6px_18px_rgba(0,133,66,0.4)]"
-                : "bg-white/[0.09] text-white ring-1 ring-white/12 group-hover:bg-white/[0.17]";
-
-              const content = (
-                <>
-                  <span
-                    className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-150 group-hover:-translate-y-0.5 group-active:scale-95 ${circleClass}`}
-                  >
-                    <Icon
-                      className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span className="text-[11px] sm:text-xs font-medium text-white/90 group-hover:text-white truncate max-w-full">
-                    {action.label}
-                  </span>
-                </>
-              );
-
-              if (action.href) {
-                return (
-                  <Link
-                    key={action.key}
-                    href={action.href}
-                    className="group flex flex-col items-center justify-center gap-2 min-h-[78px] rounded-2xl px-2 py-2 hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65D499]"
-                  >
-                    {content}
-                  </Link>
-                );
-              }
-
-              return (
-                <button
-                  key={action.key}
-                  type="button"
-                  onClick={action.onClick}
-                  className="group flex flex-col items-center justify-center gap-2 min-h-[78px] rounded-2xl px-2 py-2 hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#65D499]"
+          {/* Balance Statistics Chart — Elevated into Primary Flow right below Overview */}
+          <Card padding="md" className="space-y-5">
+            <SectionHeader
+              title={`Evolução de saldo (${days} dias)`}
+              description={`Reconstrução cronológica real a partir do ledger · ${periodRangeLabel}`}
+              action={
+                <Link
+                  href="/app/estatisticas"
+                  className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
                 >
-                  {content}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                  Análise completa
+                </Link>
+              }
+            />
+            {loading && !analytics ? (
+              <Skeleton className="h-60 w-full rounded-xl" />
+            ) : isInitialError || !analytics ? (
+              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-5 text-center text-xs text-walk-ink-muted">
+                Não foi possível carregar a curva de evolução de saldo.
+              </div>
+            ) : (
+              <BalanceEvolutionChart
+                data={analytics.balanceSeries}
+                currency={analytics.displayCurrency}
+                hideBalances={hideBalances}
+                days={days}
+              />
+            )}
+          </Card>
 
-      {/* Main Grid: WALK Digital Wallet + Multi-Currency Accounts */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full max-w-full min-w-0">
-        <div className="min-w-0 w-full max-w-full lg:col-span-5">
+          {/* Chronologically Grouped Recent Transactions (Billi-inspired Precision Rows) */}
+          <section
+            aria-label="Movimentos recentes"
+            className="w-full max-w-full min-w-0"
+          >
+            <Card padding="none" className="overflow-hidden">
+              <SectionHeader
+                bordered
+                title="Movimentos recentes"
+                description="Seleciona um movimento para ver detalhe completo, contraparte e lançamentos no ledger"
+                action={
+                  <Link
+                    href="/app/movimentos"
+                    className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
+                  >
+                    Ver todos
+                  </Link>
+                }
+              />
+
+              {loading && !analytics ? (
+                <div className="p-5 sm:p-6 space-y-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-16 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : isInitialError ? (
+                <div className="p-5 sm:p-6">
+                  <AlertBanner
+                    tone="warning"
+                    title="Movimentos indisponíveis de momento"
+                    description="Verifica a tua ligação e tenta atualizar novamente."
+                    action={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void loadDashboard({ announce: true })}
+                      >
+                        Tentar novamente
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : !analytics || analytics.recentTransactions.length === 0 ? (
+                <div className="p-6">
+                  <EmptyState
+                    icon={<Wallet className="h-5 w-5" />}
+                    title="Sem movimentos registados"
+                    description="As tuas transferências, pagamentos, câmbios e compras com cartão aparecerão automaticamente aqui."
+                    action={
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Link href="/app/transferencias">
+                          <Button size="sm">
+                            <Send className="h-3.5 w-3.5" /> Fazer transferência
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setReceiveMode("topup");
+                            setReceiveOpen(true);
+                          }}
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Adicionar fundos
+                        </Button>
+                      </div>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="pb-1">
+                  {Object.entries(groupedRecent).map(([groupLabel, groupTxs], groupIdx) => (
+                    <div key={groupLabel}>
+                      <div
+                        className={`px-4 sm:px-6 pb-1.5 ${
+                          groupIdx === 0 ? "pt-4" : "pt-5 border-t border-walk-border/60"
+                        }`}
+                      >
+                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                          {groupLabel}
+                        </p>
+                      </div>
+                      <div className="divide-y divide-walk-border/55">
+                        {groupTxs.map((tx) => (
+                          <TransactionListItem
+                            key={tx.id}
+                            tx={tx}
+                            hideBalances={hideBalances}
+                            onSelect={(id) => setSelectedTxId(id)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </section>
+        </div>
+
+        {/* RIGHT WALLET & PORTFOLIO RAIL (5 cols on lg+) */}
+        <aside
+          aria-label="Carteira, contas multimoeda e distribuição de despesas"
+          className="min-w-0 w-full max-w-full lg:col-span-5 space-y-6"
+        >
+          {/* WALK Digital Wallet Card at top-right */}
           <DashboardCardsStrip
             cards={cards}
             accounts={analytics?.accounts ?? []}
@@ -617,33 +807,31 @@ export default function DashboardPage() {
             onRetry={() => void loadCards()}
             hideBalances={hideBalances}
           />
-        </div>
 
-        {/* Multi-Currency Accounts — architectural grid with subtle weight bar */}
-        <div className="min-w-0 w-full max-w-full lg:col-span-7">
+          {/* Multi-Currency Accounts — sleek full-width currency rows inside right rail (zero truncation) */}
           <Card padding="none" className="overflow-hidden">
             <SectionHeader
               bordered
               title="Contas Multimoeda"
-              description={`Saldos nativos por moeda e equivalente em ${effectiveCurrency}`}
+              description={`Saldos nativos e equivalente em ${effectiveCurrency}`}
               action={
                 <Link
                   href="/app/contas"
                   className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
                 >
-                  Gerir contas
+                  Gerir
                 </Link>
               }
             />
 
             {loading && !analytics ? (
-              <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 sm:p-5 space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-28 w-full rounded-xl" />
+                  <Skeleton key={i} className="h-16 w-full rounded-xl" />
                 ))}
               </div>
             ) : isInitialError ? (
-              <div className="p-5 sm:p-6">
+              <div className="p-4 sm:p-5">
                 <AlertBanner
                   tone="warning"
                   title="Contas temporariamente indisponíveis"
@@ -660,7 +848,7 @@ export default function DashboardPage() {
                 />
               </div>
             ) : !analytics || analytics.accounts.length === 0 ? (
-              <div className="p-5 sm:p-6">
+              <div className="p-5">
                 <EmptyState
                   icon={<Wallet className="h-5 w-5" />}
                   title="Sem contas ativas"
@@ -673,7 +861,7 @@ export default function DashboardPage() {
                 />
               </div>
             ) : (
-              <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 min-w-0">
+              <div className="divide-y divide-walk-border/60 min-w-0">
                 {analytics.accounts.map((acc) => {
                   const isSameAsDisplay = acc.currency === analytics.displayCurrency;
                   const sharePct =
@@ -695,10 +883,10 @@ export default function DashboardPage() {
                     <Link
                       key={acc.id}
                       href={`/app/contas?currency=${acc.currency}`}
-                      className="group flex flex-col justify-between min-w-0 rounded-2xl border border-walk-border/75 bg-walk-surface-alt/45 p-4 sm:p-5 space-y-3.5 hover:border-walk-border-strong hover:bg-walk-surface-elevated hover:shadow-walk-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                      className="group block min-w-0 px-5 py-3.5 space-y-2.5 hover:bg-walk-muted/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green"
                     >
-                      <div className="flex items-center justify-between gap-2 min-w-0">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center justify-between gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <CurrencyBadge currency={acc.currency} size="sm" />
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-walk-ink flex items-center gap-1.5">
@@ -708,231 +896,82 @@ export default function DashboardPage() {
                                   Principal
                                 </span>
                               )}
+                              {acc.status !== "active" && (
+                                <StatusBadge tone="warning">Restrita</StatusBadge>
+                              )}
                             </p>
                             <p className="truncate text-[11px] text-walk-ink-muted">
                               {CURRENCY_META[acc.currency].name}
                             </p>
                           </div>
                         </div>
-                        <StatusBadge
-                          tone={acc.status === "active" ? "neutral" : "warning"}
-                        >
-                          {acc.status === "active" ? "Ativa" : "Restrita"}
-                        </StatusBadge>
-                      </div>
 
-                      <div className="min-w-0 space-y-1">
-                        <p className="font-mono text-lg sm:text-[1.3rem] font-bold tracking-tight text-walk-ink tabular-nums truncate">
-                          {formatMinorMoney(acc.balanceMinor, acc.currency, {
-                            masked: hideBalances,
-                          })}
-                        </p>
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-walk-ink-muted tabular-nums">
-                          <span className="truncate">
+                        <div className="text-right min-w-0 shrink-0">
+                          <p className="font-mono text-sm sm:text-[15px] font-bold tracking-tight text-walk-ink tabular-nums">
+                            {formatMinorMoney(acc.balanceMinor, acc.currency, {
+                              masked: hideBalances,
+                            })}
+                          </p>
+                          <p className="text-[11px] text-walk-ink-muted tabular-nums">
                             {isSameAsDisplay
-                              ? "Moeda de referência"
+                              ? "Referência"
                               : `≈ ${formatMinorMoney(
                                   acc.equivalentDisplayMinor,
                                   analytics.displayCurrency,
                                   { masked: hideBalances }
                                 )}`}
-                          </span>
-                          {sharePct > 0 && !hideBalances && (
-                            <span className="font-mono text-[10.5px] font-medium text-walk-ink-muted shrink-0">
-                              {sharePct}%
-                            </span>
-                          )}
+                            {sharePct > 0 && !hideBalances ? ` · ${sharePct}%` : ""}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-walk-muted/80">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              acc.isPrimary ? "bg-walk-green" : "bg-walk-ink-muted/45"
-                            }`}
-                            style={{ width: `${hideBalances ? 0 : sharePct}%` }}
-                          />
-                        </div>
-                        {acc.pendingDebitMinor > 0 && (
-                          <p className="text-[11px] font-medium text-walk-warning tabular-nums">
-                            Pendente:{" "}
-                            {formatMinorMoney(acc.pendingDebitMinor, acc.currency, {
-                              masked: hideBalances,
-                            })}
-                          </p>
-                        )}
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-walk-muted/75">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            acc.isPrimary ? "bg-walk-green" : "bg-walk-ink-muted/45"
+                          }`}
+                          style={{ width: `${hideBalances ? 0 : sharePct}%` }}
+                        />
                       </div>
+
+                      {acc.pendingDebitMinor > 0 && (
+                        <p className="text-[11px] font-medium text-walk-warning tabular-nums">
+                          Pendente:{" "}
+                          {formatMinorMoney(acc.pendingDebitMinor, acc.currency, {
+                            masked: hideBalances,
+                          })}
+                        </p>
+                      )}
                     </Link>
                   );
                 })}
               </div>
             )}
           </Card>
-        </div>
-      </section>
 
-      {/* Chronologically Grouped Recent Transactions */}
-      <section
-        aria-label="Movimentos recentes"
-        className="w-full max-w-full min-w-0"
-      >
-        <Card padding="none" className="overflow-hidden">
-          <SectionHeader
-            bordered
-            title="Movimentos recentes"
-            description="Seleciona um movimento para ver detalhe completo, contraparte e lançamentos no ledger"
-            action={
-              <Link
-                href="/app/movimentos"
-                className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
-              >
-                Ver todos
-              </Link>
-            }
-          />
-
-          {loading && !analytics ? (
-            <div className="p-5 sm:p-6 space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-xl" />
-              ))}
-            </div>
-          ) : isInitialError ? (
-            <div className="p-5 sm:p-6">
-              <AlertBanner
-                tone="warning"
-                title="Movimentos indisponíveis de momento"
-                description="Verifica a tua ligação e tenta atualizar novamente."
-                action={
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void loadDashboard({ announce: true })}
-                  >
-                    Tentar novamente
-                  </Button>
-                }
-              />
-            </div>
-          ) : !analytics || analytics.recentTransactions.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={<Wallet className="h-5 w-5" />}
-                title="Sem movimentos registados"
-                description="As tuas transferências, pagamentos, câmbios e compras com cartão aparecerão automaticamente aqui."
-                action={
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Link href="/app/transferencias">
-                      <Button size="sm">
-                        <Send className="h-3.5 w-3.5" /> Fazer transferência
-                      </Button>
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setReceiveMode("topup");
-                        setReceiveOpen(true);
-                      }}
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Adicionar fundos
-                    </Button>
-                  </div>
-                }
-              />
-            </div>
-          ) : (
-            <div className="pb-1">
-              {Object.entries(groupedRecent).map(([groupLabel, groupTxs], groupIdx) => (
-                <div key={groupLabel}>
-                  <div
-                    className={`px-5 sm:px-6 pb-1.5 ${
-                      groupIdx === 0 ? "pt-4" : "pt-5 border-t border-walk-border/60"
-                    }`}
-                  >
-                    <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
-                      {groupLabel}
-                    </p>
-                  </div>
-                  <div className="divide-y divide-walk-border/55">
-                    {groupTxs.map((tx) => (
-                      <TransactionListItem
-                        key={tx.id}
-                        tx={tx}
-                        hideBalances={hideBalances}
-                        onSelect={(id) => setSelectedTxId(id)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </section>
-
-      {/* Activity & Financial Analysis Charts */}
-      <section
-        aria-label="Atividade e análise financeira"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full max-w-full min-w-0"
-      >
-        <Card
-          padding="md"
-          className="min-w-0 w-full max-w-full lg:col-span-7 space-y-5"
-        >
-          <SectionHeader
-            title={`Evolução de saldo (${days} dias)`}
-            description={`Reconstrução cronológica real a partir do ledger · ${periodRangeLabel}`}
-            action={
-              <Link
-                href="/app/estatisticas"
-                className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
-              >
-                Análise completa
-              </Link>
-            }
-          />
-          {loading && !analytics ? (
-            <Skeleton className="h-60 w-full rounded-xl" />
-          ) : isInitialError || !analytics ? (
-            <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-5 text-center text-xs text-walk-ink-muted">
-              Não foi possível carregar a curva de evolução de saldo.
-            </div>
-          ) : (
-            <BalanceEvolutionChart
-              data={analytics.balanceSeries}
-              currency={analytics.displayCurrency}
-              hideBalances={hideBalances}
-              days={days}
+          {/* Expenses by Category Donut — harmonizes right rail height with left workspace */}
+          <Card padding="md" className="space-y-5">
+            <SectionHeader
+              title="Despesas por categoria"
+              description={`Últimos ${days} dias · Sem dupla contagem FX`}
             />
-          )}
-        </Card>
-
-        <Card
-          padding="md"
-          className="min-w-0 w-full max-w-full lg:col-span-5 space-y-5"
-        >
-          <SectionHeader
-            title="Despesas por categoria"
-            description={`Últimos ${days} dias · Sem dupla contagem FX`}
-          />
-          {loading && !analytics ? (
-            <Skeleton className="h-56 w-full rounded-xl" />
-          ) : isInitialError || !analytics ? (
-            <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-5 text-center text-xs text-walk-ink-muted">
-              Não foi possível carregar a distribuição por categoria.
-            </div>
-          ) : (
-            <ExpensesDonutChart
-              data={analytics.expensesByCategory}
-              currency={analytics.displayCurrency}
-              hideBalances={hideBalances}
-              days={days}
-            />
-          )}
-        </Card>
-      </section>
+            {loading && !analytics ? (
+              <Skeleton className="h-56 w-full rounded-xl" />
+            ) : isInitialError || !analytics ? (
+              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-walk-border bg-walk-surface-alt/50 px-5 text-center text-xs text-walk-ink-muted">
+                Não foi possível carregar a distribuição por categoria.
+              </div>
+            ) : (
+              <ExpensesDonutChart
+                data={analytics.expensesByCategory}
+                currency={analytics.displayCurrency}
+                hideBalances={hideBalances}
+                days={days}
+              />
+            )}
+          </Card>
+        </aside>
+      </div>
 
       {/* Transparent Methodology Footnote — calm, low-chrome editorial caption */}
       {analytics && (
