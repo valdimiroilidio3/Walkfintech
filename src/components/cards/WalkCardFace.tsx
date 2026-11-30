@@ -68,6 +68,10 @@ export interface WalkCardFaceProps {
   disposableUsesCount?: number;
   contactlessEnabled?: boolean;
   maskSensitive?: boolean;
+  revealedPan?: string | null;
+  revealedCvv?: string | null;
+  isNumbersRevealed?: boolean;
+  minimalFace?: boolean;
   compact?: boolean;
   showcase?: boolean;
   hideLabel?: boolean;
@@ -112,6 +116,10 @@ export function WalkCardFace({
   disposableUsesCount = 0,
   contactlessEnabled = true,
   maskSensitive = false,
+  revealedPan = null,
+  revealedCvv = null,
+  isNumbersRevealed = false,
+  minimalFace,
   compact = false,
   showcase = false,
   hideLabel = false,
@@ -175,8 +183,19 @@ export function WalkCardFace({
       : spec.textMuted;
 
   const sheenOpacity = CARD_MATERIAL_META[effectiveMaterial]?.sheenOpacity ?? 0.72;
+  const isMinimalFace = minimalFace ?? showcase;
   const visibleLast4 = maskSensitive ? "••••" : last4;
   const visibleExpiry = maskSensitive ? "••/••" : expiryDisplay;
+  const authorizedPanDisplay =
+    !maskSensitive && revealedPan && revealedPan.trim().length > 0
+      ? revealedPan.trim()
+      : `•••• •••• •••• ${visibleLast4}`;
+  const authorizedCvvDisplay =
+    !maskSensitive && revealedCvv && revealedCvv.trim().length > 0
+      ? `CVV ${revealedCvv.trim()}`
+      : "CVV •••";
+  const showDemoRevealIndicator =
+    Boolean(isNumbersRevealed && !maskSensitive && !revealedPan);
 
   const kindBadge =
     kind === "disposable"
@@ -266,7 +285,8 @@ export function WalkCardFace({
             </div>
 
             <div
-              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0"
+              data-testid="walk-card-back-cvv"
+              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0 tabular-nums"
               style={{
                 background: effectiveIsLight
                   ? "#003328"
@@ -275,18 +295,18 @@ export function WalkCardFace({
                 border: `1px solid ${borderColor}`,
               }}
             >
-              CVV •••
+              {authorizedCvvDisplay}
             </div>
           </div>
 
-          {showcase && (
+          {(showcase || isMinimalFace) && (
             <div className="flex items-center justify-between gap-3 pt-0.5">
               <p
                 data-testid="walk-card-back-digits"
                 className="font-mono text-xs sm:text-[13px] font-semibold tracking-[0.16em] tabular-nums"
                 style={{ color: textPrimary }}
               >
-                •••• •••• •••• {visibleLast4}
+                {authorizedPanDisplay}
               </p>
               <p
                 data-testid="walk-card-back-expiry"
@@ -526,7 +546,7 @@ export function WalkCardFace({
               className={showcase ? "h-[21px]" : compact ? "h-4" : "h-[18px]"}
             />
           </div>
-          {!showcase && (
+          {!isMinimalFace && (
             <p
               className="mt-1.5 text-[9.5px] font-medium tracking-[0.16em] uppercase truncate"
               style={{ color: textSecondary }}
@@ -618,25 +638,37 @@ export function WalkCardFace({
               specularX={specularX}
             />
           </div>
-          <p
-            data-testid="walk-card-digits"
-            className={cn(
-              "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0",
-              showcase
-                ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.14em] sm:tracking-[0.2em]"
-                : compact
-                  ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
-                  : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
+          <div className="min-w-0 text-right">
+            <p
+              data-testid="walk-card-digits"
+              data-pan-revealed={Boolean(!maskSensitive && revealedPan) ? "true" : "false"}
+              className={cn(
+                "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0 transition-opacity duration-200",
+                showcase
+                  ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.14em] sm:tracking-[0.2em]"
+                  : compact
+                    ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
+                    : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
+              )}
+              style={{
+                color: textPrimary,
+                textShadow: effectiveIsLight
+                  ? "none"
+                  : "0 1px 2px rgba(0, 0, 0, 0.3)",
+              }}
+            >
+              {authorizedPanDisplay}
+            </p>
+            {showDemoRevealIndicator && (
+              <p
+                data-testid="walk-card-demo-protected-badge"
+                className="mt-0.5 text-[9px] font-mono uppercase tracking-[0.14em]"
+                style={{ color: textSecondary }}
+              >
+                Demo · PAN protegido
+              </p>
             )}
-            style={{
-              color: textPrimary,
-              textShadow: effectiveIsLight
-                ? "none"
-                : "0 1px 2px rgba(0, 0, 0, 0.3)",
-            }}
-          >
-            •••• •••• •••• {visibleLast4}
-          </p>
+          </div>
         </div>
 
         {!useStudioOverlay && customText && customText.trim().length > 0 && (
@@ -661,7 +693,7 @@ export function WalkCardFace({
       {/* BOTTOM ROW — Clean Single-Line Holder Name, Monospaced Expiry & Pure Payment Network Mark */}
       <div className="relative z-10 flex items-end justify-between gap-3 min-w-0">
         <div className="min-w-0 flex-1">
-          {!showcase && (
+          {!isMinimalFace && (
             <p
               className="text-[8.5px] font-medium uppercase tracking-[0.18em] truncate"
               style={{ color: textMuted }}
@@ -719,7 +751,7 @@ export function WalkCardFace({
               cardFunction={effectiveCardFunction}
               isLightSurface={effectiveIsLight}
               compact={compact}
-              minimal={showcase}
+              minimal={isMinimalFace}
             />
           ) : (
             <div

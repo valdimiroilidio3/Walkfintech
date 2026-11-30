@@ -289,6 +289,7 @@ export function DashboardCardsStrip({
               disposableUsesCount={selected.disposableUsesCount}
               flipped={flipped}
               maskSensitive={maskDigits}
+              minimalFace
               compact
             />
           </motion.div>

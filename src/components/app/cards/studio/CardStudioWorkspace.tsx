@@ -816,6 +816,14 @@ export function CardStudioWorkspace({
             disabled={isBusy || isCancelled}
           />
         </div>
+
+        {/* Honest Demo Preview & Issuance Scope Notice */}
+        <p className="text-[11.5px] text-walk-ink-muted leading-relaxed px-1">
+          <strong className="font-semibold text-walk-ink-secondary">
+            Pré-visualização em ambiente Demo:
+          </strong>{" "}
+          o design é guardado e refletido imediatamente na tua carteira digital WALK. A produção física e aprovação bancária real dependem de integração futura com emissor certificado.
+        </p>
       </div>
 
       {/* Mobile Sticky Bottom Action Bar */}

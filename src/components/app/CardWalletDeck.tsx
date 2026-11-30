@@ -5,6 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   EyeOff,
@@ -100,6 +102,7 @@ export function CardWalletDeck({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [liveStatusMessage, setLiveStatusMessage] = useState<string>("");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     card: CardRecord;
     nextStatus: "active" | "frozen" | "cancelled";
@@ -214,7 +217,11 @@ export function CardWalletDeck({
     );
   }
 
-  const activeCard = cards.find((c) => c.id === selectedId) ?? cards[0];
+  const activeIndex = Math.max(
+    0,
+    cards.findIndex((c) => c.id === selectedId)
+  );
+  const activeCard = cards[activeIndex] ?? cards[0];
   const activeSpec = getCardVariantSpec(activeCard.tier);
   const effectiveStatus = resolveCardEffectiveStatus(activeCard, now);
   const statusMeta = CARD_STATUS_DISPLAY[effectiveStatus];
@@ -241,6 +248,18 @@ export function CardWalletDeck({
     !hideBalances
       ? revealedNumbers
       : null;
+
+  function selectCardById(cardId: string) {
+    onSelect(cardId);
+    setFlipped(false);
+    hideRevealedNumbers();
+  }
+
+  function stepCard(delta: -1 | 1) {
+    if (cards.length <= 1) return;
+    const nextIdx = (activeIndex + delta + cards.length) % cards.length;
+    selectCardById(cards[nextIdx].id);
+  }
 
   async function handleToggleNumbers() {
     if (activeRevealed) {
@@ -340,8 +359,22 @@ export function CardWalletDeck({
           </div>
         </div>
 
-        {/* Floating 3D Centerpiece Card (1.586:1 physical ratio + Desktop Liquid Cursor Reveal) */}
-        <div className="flex justify-center py-2 sm:py-3">
+        {/* Floating 3D Centerpiece Card (1.586:1 physical ratio + Swipeable on Mobile + Desktop Liquid Cursor Reveal) */}
+        <div
+          className="flex flex-col items-center gap-3.5 py-2 sm:py-3"
+          onTouchStart={(e) => {
+            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartXRef.current === null || cards.length <= 1) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+            const dx = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(dx) >= 44) {
+              stepCard(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeCard.id}
@@ -392,10 +425,71 @@ export function CardWalletDeck({
                 disposableUsesCount={activeCard.disposableUsesCount}
                 flipped={flipped}
                 maskSensitive={maskSensitive}
+                revealedPan={
+                  activeRevealed?.fullPanAvailable
+                    ? activeRevealed.fullPan ?? null
+                    : null
+                }
+                revealedCvv={
+                  activeRevealed?.cvvAvailable
+                    ? activeRevealed.cvv ?? null
+                    : null
+                }
+                isNumbersRevealed={Boolean(activeRevealed)}
                 showcase
               />
             </motion.div>
           </AnimatePresence>
+
+          {/* Opay-Style Carousel Position Indicators + Quick Previous/Next Arrows */}
+          {cards.length > 1 && (
+            <div
+              data-testid="walk-card-carousel-dots"
+              className="flex items-center justify-center gap-3 pt-0.5"
+            >
+              <button
+                type="button"
+                aria-label="Cartão anterior"
+                onClick={() => stepCard(-1)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <div
+                className="flex items-center gap-1.5"
+                role="group"
+                aria-label="Indicadores de posição dos cartões"
+              >
+                {cards.map((c, idx) => {
+                  const isCurrent = idx === activeIndex;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-label={`Cartão ${idx + 1} de ${cards.length}: ${c.label}`}
+                      aria-current={isCurrent ? "true" : undefined}
+                      onClick={() => selectCardById(c.id)}
+                      className={`h-1.5 rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green focus-visible:ring-offset-2 ${
+                        isCurrent
+                          ? "w-6 bg-walk-green"
+                          : "w-1.5 bg-walk-border-strong hover:bg-walk-ink-muted"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                aria-label="Cartão seguinte"
+                onClick={() => stepCard(1)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Swissquote Linked Account Pill right below the Card */}
@@ -677,11 +771,19 @@ export function CardWalletDeck({
                       onClick={() =>
                         handleCopyValue(
                           "last4",
-                          activeRevealed.last4,
-                          "Últimos 4 dígitos"
+                          activeRevealed.fullPanAvailable && activeRevealed.fullPan
+                            ? activeRevealed.fullPan
+                            : activeRevealed.last4,
+                          activeRevealed.fullPanAvailable && activeRevealed.fullPan
+                            ? "Número do cartão"
+                            : "Últimos 4 dígitos"
                         )
                       }
-                      aria-label="Copiar últimos 4 dígitos do cartão"
+                      aria-label={
+                        activeRevealed.fullPanAvailable && activeRevealed.fullPan
+                          ? "Copiar número completo do cartão"
+                          : "Copiar últimos 4 dígitos do cartão"
+                      }
                       className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
                     >
                       {copiedField === "last4" ? (
@@ -692,13 +794,17 @@ export function CardWalletDeck({
                       ) : (
                         <>
                           <Copy className="h-3 w-3" aria-hidden="true" />
-                          Últimos 4
+                          {activeRevealed.fullPanAvailable && activeRevealed.fullPan
+                            ? "Copiar PAN"
+                            : "Últimos 4"}
                         </>
                       )}
                     </button>
                   </div>
                   <p className="font-mono text-sm font-semibold tabular-nums text-walk-ink">
-                    {activeRevealed.maskedPan}
+                    {activeRevealed.fullPanAvailable && activeRevealed.fullPan
+                      ? activeRevealed.fullPan
+                      : activeRevealed.maskedPan}
                   </p>
                   <p className="text-[11px] text-walk-ink-muted leading-snug">
                     {activeRevealed.fullPanNotice}
@@ -756,7 +862,9 @@ export function CardWalletDeck({
                     />
                   </div>
                   <p className="font-mono text-sm font-semibold tabular-nums text-walk-ink">
-                    CVV •••
+                    {activeRevealed.cvvAvailable && activeRevealed.cvv
+                      ? `CVV ${activeRevealed.cvv}`
+                      : "CVV •••"}
                   </p>
                   <p className="text-[11px] text-walk-ink-muted leading-snug">
                     {activeRevealed.cvvNotice}
@@ -955,11 +1063,7 @@ export function CardWalletDeck({
         selectedId={activeCard.id}
         maskSensitive={maskSensitive}
         now={now}
-        onSelect={(cardId) => {
-          onSelect(cardId);
-          setFlipped(false);
-          hideRevealedNumbers();
-        }}
+        onSelect={selectCardById}
       />
 
       {/* Swissquote 2-Column Split when secondaryColumn is provided; standalone Card Column otherwise */}
@@ -968,10 +1072,10 @@ export function CardWalletDeck({
           data-testid="cartoes-swissquote-grid"
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full max-w-full min-w-0"
         >
-          <div className="min-w-0 w-full max-w-full lg:col-span-5">
+          <div className="min-w-0 w-full max-w-full lg:col-span-6 xl:col-span-5">
             {cardControlColumn}
           </div>
-          <div className="min-w-0 w-full max-w-full lg:col-span-7 space-y-5">
+          <div className="min-w-0 w-full max-w-full lg:col-span-6 xl:col-span-7 space-y-5">
             {secondaryColumn}
           </div>
         </div>

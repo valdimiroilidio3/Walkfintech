@@ -246,7 +246,7 @@ export default function MovimentosPage() {
               setCurrency(e.target.value as "" | CurrencyCode);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
+            className="h-10 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todas as moedas</option>
             {SUPPORTED_CURRENCIES.map((c) => (
@@ -263,7 +263,7 @@ export default function MovimentosPage() {
               setCategory(e.target.value as "" | TransactionCategory);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
+            className="h-10 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todas as categorias</option>
             {EXPENSE_CATEGORIES.map((c) => (
@@ -280,7 +280,7 @@ export default function MovimentosPage() {
               setStatus(e.target.value as "" | TransactionStatus);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
+            className="h-10 rounded-xl border border-walk-border bg-walk-surface-elevated px-3 text-walk-ink"
           >
             <option value="">Todos os estados</option>
             <option value="completed">Concluído</option>
@@ -297,7 +297,7 @@ export default function MovimentosPage() {
               setDateFrom(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
+            className="h-10 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
           />
 
           <input
@@ -308,7 +308,7 @@ export default function MovimentosPage() {
               setDateTo(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
+            className="h-10 rounded-xl border border-walk-border bg-walk-surface-elevated px-2.5 text-walk-ink"
           />
         </div>
       </Card>

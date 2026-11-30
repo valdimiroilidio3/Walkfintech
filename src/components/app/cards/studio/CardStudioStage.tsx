@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
+  Compass,
   Crosshair,
   EyeOff,
   Grid2x2,
@@ -69,11 +71,78 @@ export function CardStudioStage({
   const [flipped, setFlipped] = useState(false);
   const [zoomIndex, setZoomIndex] = useState<number>(1); // 1.0 (100%)
   const [showGuides, setShowGuides] = useState(false);
+  const [sensorSupported, setSensorSupported] = useState(false);
+  const [sensorEnabled, setSensorEnabled] = useState(false);
+  const [sensorTilt, setSensorTilt] = useState<{ rx: number; ry: number } | null>(
+    null
+  );
   const [activeGuides, setActiveGuides] = useState<{
     v: number | null;
     h: number | null;
     zoneNotice: string | null;
   }>({ v: null, h: null, zoneNotice: null });
+
+  // Detect optional mobile device-orientation tilt support safely on client
+  useEffect(() => {
+    if (typeof window === "undefined" || prefersReducedMotion) return;
+    const isCoarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
+    if (isCoarsePointer && "DeviceOrientationEvent" in window) {
+      setSensorSupported(true);
+    }
+  }, [prefersReducedMotion]);
+
+  // Listen to device orientation strictly when explicitly opted in by user
+  useEffect(() => {
+    if (!sensorEnabled || prefersReducedMotion || typeof window === "undefined") {
+      setSensorTilt(null);
+      return;
+    }
+
+    const onOrientation = (ev: DeviceOrientationEvent) => {
+      if (typeof ev.beta !== "number" || typeof ev.gamma !== "number") return;
+      // Neutral holding angle ~42deg beta; clamp gently to ±5.5deg for crisp legibility
+      const rx = clampNumber(((ev.beta - 42) / 35) * 5.5, -5.5, 5.5);
+      const ry = clampNumber((ev.gamma / 35) * 6.5, -6.5, 6.5);
+      setSensorTilt({ rx: Number(rx.toFixed(2)), ry: Number(ry.toFixed(2)) });
+    };
+
+    window.addEventListener("deviceorientation", onOrientation);
+    return () => {
+      window.removeEventListener("deviceorientation", onOrientation);
+    };
+  }, [sensorEnabled, prefersReducedMotion]);
+
+  async function toggleSensorTilt() {
+    if (prefersReducedMotion || typeof window === "undefined") return;
+    if (sensorEnabled) {
+      setSensorEnabled(false);
+      setSensorTilt(null);
+      onAnnounce?.("Inclinação por sensor desativada.");
+      return;
+    }
+
+    const orientationCtor = window.DeviceOrientationEvent as unknown as {
+      requestPermission?: () => Promise<"granted" | "denied">;
+    };
+
+    if (typeof orientationCtor?.requestPermission === "function") {
+      try {
+        const result = await orientationCtor.requestPermission();
+        if (result !== "granted") {
+          onAnnounce?.(
+            "Autorização do sensor de movimento não concedida pelo dispositivo."
+          );
+          return;
+        }
+      } catch {
+        onAnnounce?.("Não foi possível ativar o sensor de movimento.");
+        return;
+      }
+    }
+
+    setSensorEnabled(true);
+    onAnnounce?.("Inclinação subtil por sensor ativada.");
+  }
 
   const [interaction, setInteraction] = useState<{
     mode: "drag" | "resize";
@@ -534,6 +603,24 @@ export function CardStudioStage({
             <span className="hidden sm:inline">Guias de impressão</span>
             <span className="sm:hidden">Guias</span>
           </button>
+
+          {sensorSupported && !prefersReducedMotion && (
+            <button
+              type="button"
+              data-testid="studio-sensor-tilt-toggle"
+              onClick={() => void toggleSensorTilt()}
+              aria-pressed={sensorEnabled}
+              className={cn(
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] transition-colors",
+                sensorEnabled
+                  ? "border-[#19D83F]/60 bg-[#19D83F]/15 text-[#86EFAC]"
+                  : "border-white/12 bg-white/[0.06] text-white/85 hover:bg-white/[0.12]"
+              )}
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sensor 3D</span>
+            </button>
+          )}
         </div>
 
         {/* Zoom Controls */}
@@ -629,7 +716,9 @@ export function CardStudioStage({
             colorPreset={design.colorPreset}
             studioDesign={design}
             studioMode
-            interactive={false}
+            minimalFace
+            interactive={!isInteracting && selectedLayer === null}
+            sensorTilt={isInteracting ? null : sensorTilt}
             flipped={flipped}
             disposableUsesCount={card.disposableUsesCount}
           />

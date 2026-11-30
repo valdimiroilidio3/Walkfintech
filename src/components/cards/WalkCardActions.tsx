@@ -72,11 +72,97 @@ export function WalkCardActions({
 
     return (
       <div className="space-y-4">
-        {/* Swissquote Primary 2-Action Bar: Bold Card Info + Lock/Unlock */}
+        {/* Mobile Opay-Style 3 Circular Quick Actions (Ver números · Detalhes · Bloquear) */}
+        {(showPrimaryNumbers || showPrimaryFreeze) && (
+          <div
+            data-testid="walk-card-mobile-quick-actions"
+            className="grid grid-cols-3 gap-2 pt-0.5 sm:hidden"
+          >
+            {showPrimaryNumbers && onToggleNumbers && (
+              <button
+                type="button"
+                disabled={numbersLoading}
+                onClick={onToggleNumbers}
+                aria-expanded={numbersRevealed}
+                className="group flex flex-col items-center gap-2 rounded-2xl py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green disabled:opacity-60"
+              >
+                <span
+                  className={`flex h-[52px] w-[52px] items-center justify-center rounded-full shadow-walk-xs transition-all duration-150 group-active:scale-95 ${
+                    numbersRevealed
+                      ? "bg-walk-green text-[#FAFBF9]"
+                      : "bg-[#00221A] text-[#FAFBF9] dark:bg-walk-surface-elevated dark:text-walk-ink dark:border dark:border-walk-border-strong"
+                  }`}
+                >
+                  {numbersLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  ) : numbersRevealed ? (
+                    <EyeOff className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <CreditCard className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="text-[11px] font-semibold text-walk-ink leading-tight text-center">
+                  {numbersRevealed ? "Ocultar" : "Ver números"}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onToggleDetails}
+              aria-expanded={detailsOpen}
+              className="group flex flex-col items-center gap-2 rounded-2xl py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+            >
+              <span
+                className={`flex h-[52px] w-[52px] items-center justify-center rounded-full shadow-walk-xs transition-all duration-150 group-active:scale-95 ${
+                  detailsOpen
+                    ? "bg-walk-green text-[#FAFBF9]"
+                    : "bg-[#00221A] text-[#FAFBF9] dark:bg-walk-surface-elevated dark:text-walk-ink dark:border dark:border-walk-border-strong"
+                }`}
+              >
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold text-walk-ink leading-tight text-center">
+                Detalhes
+              </span>
+            </button>
+
+            {showPrimaryFreeze && onRequestFreezeToggle && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onRequestFreezeToggle}
+                className="group flex flex-col items-center gap-2 rounded-2xl py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green disabled:opacity-50"
+              >
+                <span
+                  className={`flex h-[52px] w-[52px] items-center justify-center rounded-full shadow-walk-xs transition-all duration-150 group-active:scale-95 ${
+                    effectiveStatus === "frozen"
+                      ? "bg-walk-green text-[#FAFBF9]"
+                      : "bg-[#00221A] text-[#FAFBF9] dark:bg-walk-surface-elevated dark:text-walk-ink dark:border dark:border-walk-border-strong"
+                  }`}
+                >
+                  <WalkIcon
+                    name={
+                      effectiveStatus === "frozen"
+                        ? "card-unlock"
+                        : "card-lock"
+                    }
+                    size={20}
+                  />
+                </span>
+                <span className="text-[11px] font-semibold text-walk-ink leading-tight text-center">
+                  {effectiveStatus === "frozen" ? "Desbloquear" : "Bloquear"}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Desktop Swissquote Primary 2-Action Bar: Bold Card Info + Lock/Unlock */}
         {(showPrimaryNumbers || showPrimaryFreeze) && (
           <div
             data-testid="walk-card-primary-actions"
-            className={`grid gap-2.5 ${
+            className={`hidden sm:grid gap-2.5 ${
               showPrimaryNumbers && showPrimaryFreeze
                 ? "grid-cols-2"
                 : "grid-cols-1"
@@ -139,11 +225,15 @@ export function WalkCardActions({
           </div>
         )}
 
-        {/* Swissquote Clean Stacked Card Settings Rows */}
-        <div
-          data-testid="walk-card-settings-list"
-          className="divide-y divide-walk-border/60 border-t border-walk-border/70 pt-1"
-        >
+        {/* Section Caption + Clean Stacked Card Settings Rows */}
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted pt-1">
+            Gerir cartão
+          </p>
+          <div
+            data-testid="walk-card-settings-list"
+            className="divide-y divide-walk-border/60 border-t border-walk-border/70 pt-1"
+          >
           {customizeHref && canCancel && (
             <Link
               href={customizeHref}
@@ -300,6 +390,7 @@ export function WalkCardActions({
               />
             </button>
           )}
+          </div>
         </div>
       </div>
     );

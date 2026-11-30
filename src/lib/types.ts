@@ -601,8 +601,10 @@ export interface AuthorizedCardRevealData {
   last4: string;
   expiryDisplay: string;
   fullPanAvailable: boolean;
+  fullPan?: string | null;
   fullPanNotice: string;
   cvvAvailable: boolean;
+  cvv?: string | null;
   cvvNotice: string;
   network: CardNetwork | null;
   cardFunction: CardFunction;
