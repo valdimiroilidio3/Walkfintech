@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Globe2,
@@ -8,30 +8,33 @@ import {
   Lock,
   Package,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sliders,
+  Smartphone,
 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { CardWalletDeck } from "@/components/app/CardWalletDeck";
+import { CardStudioPanel } from "@/components/app/cards/CardStudioPanel";
+import {
+  CreateCardModal,
+  type CreateCardSubmitPayload,
+} from "@/components/app/cards/CreateCardModal";
 import { TransactionDetailModal } from "@/components/app/TransactionDetailModal";
 import { TransactionListItem } from "@/components/app/TransactionListItem";
 import { WalkIcon } from "@/components/brand/WalkIcon";
-import { WalkCard } from "@/components/cards/WalkCard";
-import { WalkVariantSelector } from "@/components/cards/WalkCardSelector";
 import {
   AlertBanner,
   Button,
   Card,
-  Input,
-  Modal,
   Skeleton,
 } from "@/components/ui/primitives";
 import {
-  CARD_MATERIAL_META,
-  getCardVariantSpec,
-  resolveCardVariant,
-  WALK_CARD_VARIANT_LIST,
-} from "@/lib/design-tokens";
+  CARD_FORMAT_SPECS,
+  CARD_FUNCTION_SPECS,
+  CARD_NETWORK_SPECS,
+  CARD_PLAN_CATALOG,
+} from "@/lib/card-catalog";
 import { formatMinorMoney } from "@/lib/money";
 import {
   fetchJsonWithTimeout,
@@ -40,28 +43,11 @@ import {
 } from "@/lib/wallet-helpers";
 import type {
   AccountSummary,
-  CardAccent,
-  CardDesignVariant,
-  CardKind,
-  CardMaterial,
   CardOrderStatus,
+  CardPaymentReceipt,
   CardRecord,
   TransactionRecord,
 } from "@/lib/types";
-
-const MATERIALS: Array<{ value: CardMaterial; label: string }> = [
-  { value: "matte_titanium", label: CARD_MATERIAL_META.matte_titanium.label },
-  { value: "brushed_metal", label: CARD_MATERIAL_META.brushed_metal.label },
-  { value: "polymer", label: CARD_MATERIAL_META.polymer.label },
-  { value: "carbon", label: CARD_MATERIAL_META.carbon.label },
-];
-
-const ACCENTS: Array<{ value: CardAccent; label: string }> = [
-  { value: "emerald", label: "Verde WALK" },
-  { value: "forest", label: "Floresta" },
-  { value: "silver", label: "Prata" },
-  { value: "obsidian", label: "Obsidiana" },
-];
 
 const ORDER_STEPS: Array<{ status: CardOrderStatus; label: string }> = [
   { status: "requested_demo", label: "Pedido registado" },
@@ -94,16 +80,8 @@ function CartoesAppInner() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Create card modal
   const [createOpen, setCreateOpen] = useState(false);
-  const [newLabel, setNewLabel] = useState("WALK Viagens");
-  const [newKind, setNewKind] = useState<CardKind>("virtual");
-  const [newVariant, setNewVariant] = useState<CardDesignVariant>("walk_emerald");
-  const [newMaterial, setNewMaterial] = useState<CardMaterial>("polymer");
-  const [newAccent, setNewAccent] = useState<CardAccent>("emerald");
-  const [newAccountId, setNewAccountId] = useState("");
-  const [newCity, setNewCity] = useState("Lisboa");
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const loadCards = useCallback(async () => {
     setLoading(true);
@@ -143,9 +121,7 @@ function CartoesAppInner() {
     });
 
     if (aRes.ok) {
-      const accs = Array.isArray(aRes.data.accounts) ? aRes.data.accounts : [];
-      setAccounts(accs);
-      setNewAccountId((prev) => prev || accs[0]?.id || "");
+      setAccounts(Array.isArray(aRes.data.accounts) ? aRes.data.accounts : []);
     }
 
     setLoading(false);
@@ -188,14 +164,14 @@ function CartoesAppInner() {
     setActionError(null);
     setFeedback(null);
 
-    const res = await fetchJsonWithTimeout<{ card: CardRecord }>(
-      `/api/cards/${encodeURIComponent(targetCardId)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      }
-    );
+    const res = await fetchJsonWithTimeout<{
+      card: CardRecord;
+      receipt?: CardPaymentReceipt | null;
+    }>(`/api/cards/${encodeURIComponent(targetCardId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
 
     setSaving(false);
 
@@ -211,7 +187,18 @@ function CartoesAppInner() {
     setCards((prev) =>
       prev.map((c) => (c.id === targetCardId ? res.data.card : c))
     );
-    if (msg) setFeedback(msg);
+
+    if (res.data.receipt) {
+      const paid = formatMinorMoney(
+        res.data.receipt.chargedMinor,
+        res.data.receipt.currency
+      );
+      setFeedback(
+        `${msg || "Personalização aplicada!"} Pagamento confirmado (${paid} · Ref. ${res.data.receipt.reference}).`
+      );
+    } else if (msg) {
+      setFeedback(msg);
+    }
     notifyFinancialMutation();
   }
 
@@ -228,33 +215,21 @@ function CartoesAppInner() {
     await patchCard(card.id, { status: nextStatus }, message);
   }
 
-  function handleSelectNewVariant(variant: CardDesignVariant) {
-    const spec = getCardVariantSpec(variant);
-    setNewVariant(variant);
-    setNewMaterial(spec.defaultMaterial);
-    setNewAccent(spec.defaultAccent);
-  }
-
-  async function handleCreateCard(e: FormEvent) {
-    e.preventDefault();
+  async function handleRegenerateDisposable(
+    card: CardRecord,
+    reason: "manual" | "simulated_purchase"
+  ) {
     setSaving(true);
     setActionError(null);
     setFeedback(null);
 
-    const res = await fetchJsonWithTimeout<{ card: CardRecord }>("/api/cards", {
+    const res = await fetchJsonWithTimeout<{
+      card: CardRecord;
+      previousLast4: string;
+    }>(`/api/cards/${encodeURIComponent(card.id)}/regenerate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        accountId: newAccountId,
-        label: newLabel.trim(),
-        tier: newVariant,
-        kind: newKind,
-        material: newMaterial,
-        accent: newAccent,
-        monthlyLimitMinor: 250000,
-        dailyLimitMinor: 75000,
-        shippingCity: newKind === "physical" ? newCity.trim() : undefined,
-      }),
+      body: JSON.stringify({ reason }),
     });
 
     setSaving(false);
@@ -268,26 +243,72 @@ function CartoesAppInner() {
       return;
     }
 
-    setCreateOpen(false);
-    setSelectedId(res.data.card.id);
+    setCards((prev) =>
+      prev.map((c) => (c.id === card.id ? res.data.card : c))
+    );
     setFeedback(
-      `Cartão ${res.data.card.label} (•••• ${res.data.card.last4}) criado em modo de demonstração.`
+      reason === "simulated_purchase"
+        ? `Compra online simulada! Cartão descartável regenerado automaticamente: •••• ${res.data.previousLast4} → •••• ${res.data.card.last4} (validade ${res.data.card.expiryDisplay}).`
+        : `Novos dados gerados para o cartão descartável: •••• ${res.data.card.last4} (validade ${res.data.card.expiryDisplay}).`
     );
     notifyFinancialMutation();
-    await loadCards();
+  }
+
+  async function handleCreateCard(payload: CreateCardSubmitPayload) {
+    setSaving(true);
+    setCreateError(null);
+    setActionError(null);
+    setFeedback(null);
+
+    const res = await fetchJsonWithTimeout<{
+      card: CardRecord;
+      receipt?: CardPaymentReceipt | null;
+    }>("/api/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    setSaving(false);
+
+    if (!res.ok) {
+      if (res.sessionExpired) {
+        markSessionExpired();
+        return;
+      }
+      setCreateError(res.error);
+      return;
+    }
+
+    setCards((prev) => [...prev, res.data.card]);
+    setSelectedId(res.data.card.id);
+    setCreateOpen(false);
+    setCreateError(null);
+
+    const receipt = res.data.receipt;
+    if (receipt) {
+      const paid = formatMinorMoney(receipt.chargedMinor, receipt.currency);
+      setFeedback(
+        `Cartão "${res.data.card.label}" (${CARD_NETWORK_SPECS[res.data.card.network ?? "visa"].name} ${CARD_FUNCTION_SPECS[res.data.card.cardFunction ?? "debit"].label}) criado! Pagamento debitado: ${paid} (Ref. ${receipt.reference}).`
+      );
+    } else {
+      setFeedback(
+        `Cartão "${res.data.card.label}" (${CARD_FORMAT_SPECS[res.data.card.kind].name}) emitido gratuitamente!`
+      );
+    }
+    notifyFinancialMutation();
   }
 
   const activeCurrency = activeCard
     ? resolveCardCurrency(activeCard, accounts, user.displayCurrency)
     : user.displayCurrency;
-  const activeEffectiveStatus = activeCard
+  const effectiveStatus = activeCard
     ? resolveCardEffectiveStatus(activeCard)
     : null;
-  const activeResolvedVariant = activeCard
-    ? resolveCardVariant(activeCard.tier)
-    : "walk_forest";
   const controlsLocked =
-    activeEffectiveStatus === "cancelled" || activeEffectiveStatus === "expired";
+    !activeCard ||
+    effectiveStatus === "cancelled" ||
+    effectiveStatus === "expired";
 
   const orderIndex = activeCard?.orderStatus
     ? ORDER_STEPS.findIndex((s) => s.status === activeCard.orderStatus)
@@ -296,147 +317,121 @@ function CartoesAppInner() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-walk-ink">
             Cartões WALK
           </h1>
-          <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Explora os cartões 3D, alterna entre frente e verso, protege os dados
-            visíveis e gere bloqueios e limites reais.
+          <p className="mt-1 text-sm text-walk-ink-secondary">
+            Físicos, virtuais e virtuais descartáveis · Visa ou Mastercard ·
+            Débito ou Crédito · Personalização completa com cor, nome, ícone e imagem.
           </p>
         </div>
 
         <Button
-          size="sm"
           onClick={() => {
-            setActionError(null);
+            setCreateError(null);
             setCreateOpen(true);
           }}
         >
-          <Plus className="h-4 w-4" /> Novo cartão virtual / físico
+          <Plus className="h-4 w-4" /> Criar / Encomendar Cartão
         </Button>
       </div>
 
-      {actionError && (
-        <AlertBanner tone="danger" title="Erro na operação" description={actionError} />
-      )}
-      {feedback && (
-        <AlertBanner tone="success" title="Carteira atualizada" description={feedback} />
-      )}
+      {/* Format Summary Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-walk-border bg-walk-surface p-3.5 flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-walk-green-soft text-walk-green-text">
+            <WalkIcon name="cards" size={18} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-walk-ink">Cartões Físicos</p>
+            <p className="text-[11px] text-walk-ink-secondary mt-0.5 leading-snug">
+              Polímero, Aço Inoxidável (Metal) ou Platina (Ultra) para lojas, ATM e online.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-walk-border bg-walk-surface p-3.5 flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-walk-green-soft text-walk-green-text">
+            <Smartphone className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-walk-ink">Cartões Virtuais</p>
+            <p className="text-[11px] text-walk-ink-secondary mt-0.5 leading-snug">
+              Emissão instantânea para compras online e carteiras digitais (Apple Pay / Google Pay).
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-walk-border bg-walk-surface p-3.5 flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-walk-green-soft text-walk-green-text">
+            <RefreshCw className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-walk-ink">Virtuais Descartáveis</p>
+            <p className="text-[11px] text-walk-ink-secondary mt-0.5 leading-snug">
+              Dados regeneram-se automaticamente após cada compra para máxima segurança online.
+            </p>
+          </div>
+        </div>
+      </div>
 
-      {/* Digital Wallet Deck (Handles Loading, Error, Empty, Active, Frozen, Expired, Cancelled) */}
+      {feedback && (
+        <AlertBanner
+          tone="success"
+          title={feedback}
+          action={
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-xs font-semibold underline"
+            >
+              Fechar
+            </button>
+          }
+        />
+      )}
+      {actionError && <AlertBanner tone="danger" title={actionError} />}
+
+      {/* Interactive Wallet Deck */}
       <CardWalletDeck
         cards={cards}
         accounts={accounts}
         selectedId={selectedId}
-        onSelect={(id) => setSelectedId(id)}
+        onSelect={(id) => {
+          setSelectedId(id);
+          setFeedback(null);
+          setActionError(null);
+        }}
         loading={loading}
         error={loadError}
         onRetry={() => void loadCards()}
         saving={saving}
         hideBalances={hideBalances}
-        onRequestCreate={() => setCreateOpen(true)}
+        onRequestCreate={() => {
+          setCreateError(null);
+          setCreateOpen(true);
+        }}
         onChangeStatus={handleStatusChange}
+        onRegenerateDisposable={handleRegenerateDisposable}
       />
 
-      {/* Detailed Controls & Card Activity when a card is active/selected */}
+      {/* Detailed Controls + Personalization Studio for Selected Card */}
       {!loading && !loadError && activeCard && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: 5-Edition Visual Configurator & Physical Order Status */}
-          <div className="lg:col-span-5 space-y-5">
-            <Card padding="md" className="space-y-4">
-              <div>
-                <h2 className="text-sm font-bold text-walk-ink">
-                  Edição visual e acabamento
-                </h2>
-                <p className="text-xs text-walk-ink-muted">
-                  Personaliza o conceito visual do cartão em tempo real. As edições
-                  são puramente visuais e não alteram condições comerciais.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-2">
-                    Edição visual WALK
-                  </span>
-                  <WalkVariantSelector
-                    selectedVariant={activeResolvedVariant}
-                    disabled={controlsLocked || saving}
-                    onSelect={(variant) => {
-                      const spec = getCardVariantSpec(variant);
-                      void patchCard(
-                        activeCard.id,
-                        {
-                          tier: variant,
-                          material: spec.defaultMaterial,
-                          accent: spec.defaultAccent,
-                        },
-                        `Edição visual alterada para ${spec.name} (${spec.edition}).`
-                      );
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-1.5">
-                    Material de superfície
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {MATERIALS.map((m) => (
-                      <button
-                        key={m.value}
-                        type="button"
-                        disabled={controlsLocked || saving}
-                        onClick={() =>
-                          void patchCard(
-                            activeCard.id,
-                            { material: m.value },
-                            `Acabamento alterado para ${m.label}.`
-                          )
-                        }
-                        className={`rounded-xl border py-2 px-2.5 text-xs font-semibold transition-colors disabled:opacity-45 ${
-                          activeCard.material === m.value
-                            ? "border-walk-green bg-walk-green-soft text-walk-green-text"
-                            : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-1.5">
-                    Detalhe de cor
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {ACCENTS.map((a) => (
-                      <button
-                        key={a.value}
-                        type="button"
-                        disabled={controlsLocked || saving}
-                        onClick={() =>
-                          void patchCard(
-                            activeCard.id,
-                            { accent: a.value },
-                            `Detalhe atualizado para ${a.label}.`
-                          )
-                        }
-                        className={`rounded-xl border py-2 px-2.5 text-xs font-semibold transition-colors disabled:opacity-45 ${
-                          activeCard.accent === a.value
-                            ? "border-walk-green bg-walk-green-soft text-walk-green-text"
-                            : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink"
-                        }`}
-                      >
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </Card>
+          {/* Left: Full Revolut-Style Personalization Studio + Physical Order Tracker */}
+          <div className="lg:col-span-7 space-y-5">
+            <CardStudioPanel
+              card={activeCard}
+              accounts={accounts}
+              currency={activeCurrency}
+              saving={saving}
+              onApplyCustomization={async (cardId, payload) => {
+                await patchCard(
+                  cardId,
+                  payload,
+                  `Cartão personalizado (${CARD_PLAN_CATALOG[payload.planTier].name} · ${CARD_NETWORK_SPECS[payload.network].name} ${CARD_FUNCTION_SPECS[payload.cardFunction].label}).`
+                );
+              }}
+            />
 
             {/* Physical Card Order Tracking */}
             {activeCard.kind === "physical" && activeCard.orderStatus && (
@@ -488,7 +483,7 @@ function CartoesAppInner() {
           </div>
 
           {/* Right: Limits, Channel Controls & Card Transactions */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-5 space-y-5">
             <Card padding="md" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-walk-ink flex items-center gap-2">
@@ -523,100 +518,147 @@ function CartoesAppInner() {
                 />
               </div>
 
-              <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div className="flex justify-between text-xs mb-1">
-                    <label
-                      htmlFor="card-monthly-limit"
-                      className="text-walk-ink-secondary"
-                    >
-                      Limite mensal
-                    </label>
-                    <span className="font-mono font-bold tabular-nums text-walk-ink">
+                    <span className="text-walk-ink-secondary">Limite mensal</span>
+                    <span className="font-mono font-bold text-walk-ink tabular-nums">
                       {formatMinorMoney(
                         activeCard.monthlyLimitMinor,
-                        activeCurrency
+                        activeCurrency,
+                        { masked: hideBalances }
                       )}
                     </span>
                   </div>
                   <input
-                    id="card-monthly-limit"
                     type="range"
-                    disabled={controlsLocked || saving}
-                    min={50000}
+                    aria-label="Limite mensal do cartão"
+                    min={5000}
                     max={1000000}
-                    step={25000}
+                    step={5000}
+                    disabled={controlsLocked || saving}
                     value={activeCard.monthlyLimitMinor}
-                    onChange={(e) =>
-                      void patchCard(activeCard.id, {
-                        monthlyLimitMinor: Number(e.target.value),
-                      })
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setCards((prev) =>
+                        prev.map((c) =>
+                          c.id === activeCard.id
+                            ? { ...c, monthlyLimitMinor: val }
+                            : c
+                        )
+                      );
+                    }}
+                    onMouseUp={(e) =>
+                      void patchCard(
+                        activeCard.id,
+                        {
+                          monthlyLimitMinor: Number(
+                            (e.target as HTMLInputElement).value
+                          ),
+                        },
+                        "Limite mensal atualizado."
+                      )
                     }
-                    className="w-full accent-walk-green disabled:opacity-45"
+                    onTouchEnd={(e) =>
+                      void patchCard(
+                        activeCard.id,
+                        {
+                          monthlyLimitMinor: Number(
+                            (e.target as HTMLInputElement).value
+                          ),
+                        },
+                        "Limite mensal atualizado."
+                      )
+                    }
+                    className="w-full accent-walk-green"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs mb-1">
-                    <label
-                      htmlFor="card-daily-limit"
-                      className="text-walk-ink-secondary"
-                    >
-                      Limite diário
-                    </label>
-                    <span className="font-mono font-bold tabular-nums text-walk-ink">
+                    <span className="text-walk-ink-secondary">Limite diário</span>
+                    <span className="font-mono font-bold text-walk-ink tabular-nums">
                       {formatMinorMoney(
                         activeCard.dailyLimitMinor,
-                        activeCurrency
+                        activeCurrency,
+                        { masked: hideBalances }
                       )}
                     </span>
                   </div>
                   <input
-                    id="card-daily-limit"
                     type="range"
+                    aria-label="Limite diário do cartão"
+                    min={2000}
+                    max={300000}
+                    step={2000}
                     disabled={controlsLocked || saving}
-                    min={10000}
-                    max={activeCard.monthlyLimitMinor}
-                    step={10000}
                     value={activeCard.dailyLimitMinor}
-                    onChange={(e) =>
-                      void patchCard(activeCard.id, {
-                        dailyLimitMinor: Number(e.target.value),
-                      })
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setCards((prev) =>
+                        prev.map((c) =>
+                          c.id === activeCard.id
+                            ? { ...c, dailyLimitMinor: val }
+                            : c
+                        )
+                      );
+                    }}
+                    onMouseUp={(e) =>
+                      void patchCard(
+                        activeCard.id,
+                        {
+                          dailyLimitMinor: Number(
+                            (e.target as HTMLInputElement).value
+                          ),
+                        },
+                        "Limite diário atualizado."
+                      )
                     }
-                    className="w-full accent-walk-green disabled:opacity-45"
+                    onTouchEnd={(e) =>
+                      void patchCard(
+                        activeCard.id,
+                        {
+                          dailyLimitMinor: Number(
+                            (e.target as HTMLInputElement).value
+                          ),
+                        },
+                        "Limite diário atualizado."
+                      )
+                    }
+                    className="w-full accent-walk-green"
                   />
                 </div>
               </div>
 
-              {/* Channel Toggles */}
-              <div className="pt-3 border-t border-walk-border divide-y divide-walk-border">
-                {[
-                  {
-                    key: "onlinePaymentsEnabled" as const,
-                    label: "Pagamentos online",
-                    desc: "Compras em lojas eletrónicas e subscrições",
-                    icon: ShieldCheck,
-                  },
-                  {
-                    key: "internationalEnabled" as const,
-                    label: "Pagamentos internacionais",
-                    desc: "Utilização fora do país de residência",
-                    icon: Globe2,
-                  },
-                  {
-                    key: "contactlessEnabled" as const,
-                    label: "Contactless (NFC)",
-                    desc: "Aproximação em terminais físicos",
-                    walkIcon: "cards" as const,
-                  },
-                  {
-                    key: "atmEnabled" as const,
-                    label: "Levantamentos ATM",
-                    desc: "Permitir levantamentos em caixas automáticas",
-                    icon: Lock,
-                  },
-                ].map((toggle) => {
+              <div className="divide-y divide-walk-border pt-2">
+                {(
+                  [
+                    {
+                      key: "onlinePaymentsEnabled" as const,
+                      label: "Pagamentos online",
+                      desc: "Compras em lojas e subscrições na internet",
+                      icon: Globe2,
+                    },
+                    {
+                      key: "internationalEnabled" as const,
+                      label: "Pagamentos internacionais",
+                      desc: "Utilização em moeda estrangeira fora do país de origem",
+                      icon: ShieldCheck,
+                    },
+                    {
+                      key: "contactlessEnabled" as const,
+                      label: "Contactless / NFC & Carteiras",
+                      desc: "Pagamentos por aproximação e preparação Apple Pay / Google Pay",
+                      walkIcon: "cards" as const,
+                    },
+                    {
+                      key: "atmEnabled" as const,
+                      label: "Levantamentos ATM",
+                      desc: "Levantamento de numerário em caixas multibanco",
+                      icon: Lock,
+                    },
+                  ] as const
+                ).map((toggle) => {
                   const checked = activeCard[toggle.key];
                   return (
                     <label
@@ -626,16 +668,14 @@ function CartoesAppInner() {
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        {"walkIcon" in toggle && toggle.walkIcon ? (
+                        {"walkIcon" in toggle ? (
                           <WalkIcon
                             name={toggle.walkIcon}
                             size={16}
                             className="text-walk-green-text mt-0.5 shrink-0"
                           />
                         ) : (
-                          toggle.icon && (
-                            <toggle.icon className="h-4 w-4 text-walk-green-text mt-0.5 shrink-0" />
-                          )
+                          <toggle.icon className="h-4 w-4 text-walk-green-text mt-0.5 shrink-0" />
                         )}
                         <div>
                           <p className="text-xs font-bold text-walk-ink">
@@ -671,7 +711,7 @@ function CartoesAppInner() {
                     Movimentos deste cartão
                   </h3>
                   <p className="text-xs text-walk-ink-muted">
-                    Clica num movimento para inspecionar o comprovativo
+                    Inclui taxas de emissão/personalização e pagamentos
                   </p>
                 </div>
                 <span className="font-mono text-xs text-walk-ink-muted">
@@ -703,191 +743,29 @@ function CartoesAppInner() {
                   Privacidade e âmbito de demonstração:
                 </strong>{" "}
                 cartões WALK são configurados no ledger de demonstração. Redes
-                externas, tokenização Apple Pay / Google Pay e emissão física
-                bancária requerem integração futura com emissor regulado.
+                Visa/Mastercard, modalidades débito/crédito, tokenização Apple Pay /
+                Google Pay e emissão física bancária real requerem integração
+                futura com emissor regulado.
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Create Card Modal */}
-      <Modal
+      {/* Revolut-Inspired Create & Customize Card Modal */}
+      <CreateCardModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Criar cartão conceptual WALK"
-        description="Configura um novo cartão virtual ou solicita um pedido físico de demonstração."
-      >
-        <form onSubmit={handleCreateCard} className="space-y-4">
-          <div className="flex justify-center pb-2">
-            <WalkCard
-              tier={newVariant}
-              material={newMaterial}
-              accent={newAccent}
-              holderName={user.fullName.toUpperCase()}
-              last4="0000"
-              expiryDisplay="11/30"
-              label={newLabel}
-              currency={
-                accounts.find((a) => a.id === newAccountId)?.currency ?? "EUR"
-              }
-              kind={newKind}
-              compact
-              interactive={false}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-walk-surface-alt p-1 border border-walk-border">
-            <button
-              type="button"
-              onClick={() => setNewKind("virtual")}
-              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-                newKind === "virtual"
-                  ? "bg-walk-green text-white"
-                  : "text-walk-ink-secondary hover:text-walk-ink"
-              }`}
-            >
-              Cartão virtual
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewKind("physical")}
-              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-                newKind === "physical"
-                  ? "bg-walk-green text-white"
-                  : "text-walk-ink-secondary hover:text-walk-ink"
-              }`}
-            >
-              Pedido físico (Demo)
-            </button>
-          </div>
-
-          <Input
-            label="Nome do cartão"
-            required
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-            placeholder="Ex. Subscrições Online"
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new-card-account"
-                className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-              >
-                Conta associada
-              </label>
-              <select
-                id="new-card-account"
-                value={newAccountId}
-                onChange={(e) => setNewAccountId(e.target.value)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.currency}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new-card-tier"
-                className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-              >
-                Edição visual
-              </label>
-              <select
-                id="new-card-tier"
-                value={newVariant}
-                onChange={(e) =>
-                  handleSelectNewVariant(e.target.value as CardDesignVariant)
-                }
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink"
-              >
-                {WALK_CARD_VARIANT_LIST.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} — {v.edition}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new-card-material"
-                className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-              >
-                Material
-              </label>
-              <select
-                id="new-card-material"
-                value={newMaterial}
-                onChange={(e) => setNewMaterial(e.target.value as CardMaterial)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink"
-              >
-                {MATERIALS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new-card-accent"
-                className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-              >
-                Detalhe
-              </label>
-              <select
-                id="new-card-accent"
-                value={newAccent}
-                onChange={(e) => setNewAccent(e.target.value as CardAccent)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink"
-              >
-                {ACCENTS.map((a) => (
-                  <option key={a.value} value={a.value}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {newKind === "physical" && (
-            <Input
-              label="Cidade de expedição (Demo)"
-              value={newCity}
-              onChange={(e) => setNewCity(e.target.value)}
-            />
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCreateOpen(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={saving}>
-              Criar cartão
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        accounts={accounts}
+        defaultHolderName={user.fullName}
+        saving={saving}
+        error={createError}
+        onSubmit={handleCreateCard}
+      />
 
       <TransactionDetailModal
         transactionId={selectedTxId}
         onClose={() => setSelectedTxId(null)}
-        onUpdated={() => {
-          notifyFinancialMutation();
-          void loadCards();
-        }}
       />
     </div>
   );
@@ -895,7 +773,14 @@ function CartoesAppInner() {
 
 export default function CartoesAppPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-96 w-full rounded-2xl" />
+        </div>
+      }
+    >
       <CartoesAppInner />
     </Suspense>
   );

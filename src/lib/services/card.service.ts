@@ -1,19 +1,52 @@
-import { getDb } from "../db";
-import { generateId } from "../security/crypto";
-import { getUserProfileById, logAuditEvent } from "./auth.service";
-import { getUserAccountById } from "./ledger.service";
-import { isNotificationChannelEnabled } from "./user.service";
+import crypto from "node:crypto";
+import { getDb, runInTransaction, type SqlDatabase } from "../db";
+import { logAuditEvent } from "./auth.service";
+import { postBalancedLedgerEntries } from "./ledger.service";
+import {
+  CARD_COLOR_PRESETS,
+  CARD_PLAN_CATALOG,
+  calculateCardCustomizationUpdatePricing,
+  calculateCardIssuancePricing,
+} from "../card-catalog";
+import { RATE_SCALE } from "../money";
+
+class CardServiceError extends Error {
+  statusCode: number;
+  code: string;
+  constructor(message: string, statusCode = 400, code = "CARD_ERROR") {
+    super(message);
+    this.name = "CardServiceError";
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
 import type {
   CardAccent,
+  CardColorPreset,
+  CardCustomIcon,
+  CardCustomIconPosition,
+  CardFunction,
   CardKind,
   CardMaterial,
+  CardNetwork,
   CardOrderStatus,
+  CardPaymentReceipt,
+  CardPlanTier,
   CardRecord,
   CardStatus,
   CardTier,
+  CurrencyCode,
 } from "../types";
 
-function mapCardRow(row: Record<string, unknown>, spentThisMonthMinor: number): CardRecord {
+function mapCardRow(
+  row: Record<string, unknown>,
+  spentThisMonthMinor: number
+): CardRecord {
+  const planTier = (String(row.plan_tier || "standard") as CardPlanTier);
+  const colorPreset = (String(row.color_preset || "classic_forest") as CardColorPreset);
+  const network = (String(row.network || "visa") as CardNetwork);
+  const cardFunction = (String(row.card_function || "debit") as CardFunction);
+
   return {
     id: String(row.id),
     userId: String(row.user_id),
@@ -22,6 +55,23 @@ function mapCardRow(row: Record<string, unknown>, spentThisMonthMinor: number): 
     holderName: String(row.holder_name),
     tier: String(row.tier) as CardTier,
     kind: String(row.kind) as CardKind,
+    network,
+    cardFunction,
+    planTier,
+    colorPreset,
+    customText: row.custom_text ? String(row.custom_text) : null,
+    customIcon: row.custom_icon ? (String(row.custom_icon) as CardCustomIcon) : null,
+    customIconPosition: (String(
+      row.custom_icon_position || "top-right"
+    ) as CardCustomIconPosition),
+    customImageData: row.custom_image_data ? String(row.custom_image_data) : null,
+    customImageOpacity:
+      row.custom_image_opacity !== null && row.custom_image_opacity !== undefined
+        ? Number(row.custom_image_opacity)
+        : 85,
+    disposableUsesCount: Number(row.disposable_uses_count ?? 0),
+    issuanceFeePaidMinor: Number(row.issuance_fee_paid_minor ?? 0),
+    issuanceTxId: row.issuance_tx_id ? String(row.issuance_tx_id) : null,
     status: String(row.status) as CardStatus,
     last4: String(row.last4),
     expiryDisplay: String(row.expiry_display),
@@ -30,242 +80,762 @@ function mapCardRow(row: Record<string, unknown>, spentThisMonthMinor: number): 
     monthlyLimitMinor: Number(row.monthly_limit_minor),
     dailyLimitMinor: Number(row.daily_limit_minor),
     spentThisMonthMinor,
-    onlinePaymentsEnabled: Boolean(row.online_payments_enabled),
-    internationalEnabled: Boolean(row.international_enabled),
-    contactlessEnabled: Boolean(row.contactless_enabled),
-    atmEnabled: Boolean(row.atm_enabled),
+    onlinePaymentsEnabled: Number(row.online_payments_enabled) === 1,
+    internationalEnabled: Number(row.international_enabled) === 1,
+    contactlessEnabled: Number(row.contactless_enabled) === 1,
+    atmEnabled: Number(row.atm_enabled) === 1,
     orderStatus: row.order_status ? (String(row.order_status) as CardOrderStatus) : null,
     shippingCity: row.shipping_city ? String(row.shipping_city) : null,
     createdAt: String(row.created_at),
   };
 }
 
-export function listUserCards(userId: string): CardRecord[] {
-  const db = getDb();
-  const startOfMonth = new Date();
-  startOfMonth.setUTCDate(1);
-  startOfMonth.setUTCHours(0, 0, 0, 0);
-
-  const rows = db
-    .prepare("SELECT * FROM cards WHERE user_id = ? ORDER BY created_at ASC")
-    .all(userId);
-
-  const spendRows = db
-    .prepare(`
-      SELECT card_id, COALESCE(SUM(amount_minor), 0) AS total_spent
-      FROM transactions
-      WHERE user_id = ?
-        AND card_id IS NOT NULL
-        AND direction = 'debit'
-        AND status = 'completed'
-        AND created_at >= ?
-      GROUP BY card_id
-    `)
-    .all(userId, startOfMonth.toISOString());
-
-  const spendMap = new Map<string, number>();
-  for (const s of spendRows) {
-    spendMap.set(String(s.card_id), Number(s.total_spent));
+function generateSyntheticLast4(exclude?: string): string {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const candidate = String(1000 + crypto.randomInt(0, 9000));
+    if (!exclude || candidate !== exclude) {
+      return candidate;
+    }
   }
-
-  return rows.map((r) => mapCardRow(r, spendMap.get(String(r.id)) ?? 0));
+  return String(((Number(exclude || "1000") + 137) % 9000) + 1000);
 }
 
-export function createUserCard(params: {
-  userId: string;
-  accountId: string;
-  label: string;
-  tier: CardTier;
-  kind: CardKind;
-  material: CardMaterial;
-  accent: CardAccent;
-  monthlyLimitMinor: number;
-  dailyLimitMinor: number;
-  shippingCity?: string;
-}): CardRecord {
-  const user = getUserProfileById(params.userId);
-  if (!user) throw new Error("Utilizador não encontrado.");
+function generateSyntheticExpiry(exclude?: string): string {
+  const now = new Date();
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const month = String(1 + crypto.randomInt(0, 12)).padStart(2, "0");
+    const yearOffset = 2 + crypto.randomInt(0, 4);
+    const year = String((now.getFullYear() + yearOffset) % 100).padStart(2, "0");
+    const value = `${month}/${year}`;
+    if (!exclude || value !== exclude) {
+      return value;
+    }
+  }
+  const fallbackYear = String((now.getFullYear() + 3) % 100).padStart(2, "0");
+  return `11/${fallbackYear}`;
+}
 
-  const account = getUserAccountById(params.userId, params.accountId);
-  if (!account) throw new Error("Conta associada não encontrada.");
+function generateCardTxReference(): string {
+  const token = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `WLK-CRD-${token}`;
+}
 
-  const db = getDb();
-  const existingCount = db
-    .prepare("SELECT COUNT(*) as c FROM cards WHERE user_id = ? AND status != 'cancelled'")
-    .get(params.userId) as { c: number };
-  if (Number(existingCount.c) >= 6) {
-    throw new Error("Limite máximo de 6 cartões ativos em modo de demonstração atingido.");
+function convertEurMinorToAccountCurrency(
+  db: SqlDatabase,
+  eurMinor: number,
+  currency: CurrencyCode
+): number {
+  if (eurMinor <= 0 || currency === "EUR") return eurMinor;
+  const row = db
+    .prepare(
+      `SELECT market_rate_scaled
+       FROM exchange_rates
+       WHERE base_currency = 'EUR' AND quote_currency = ?`
+    )
+    .get(currency) as { market_rate_scaled?: number } | undefined;
+
+  if (!row?.market_rate_scaled) {
+    return eurMinor;
   }
 
-  const cardId = generateId("crd");
-  const now = new Date();
-  const expiryYear = String((now.getUTCFullYear() + 4) % 100).padStart(2, "0");
-  const expiryMonth = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const last4 = String(1000 + Math.floor(Math.random() * 8999));
-  const orderStatus: CardOrderStatus | null =
-    params.kind === "physical" ? "requested_demo" : null;
-
-  db.prepare(`
-    INSERT INTO cards (
-      id, user_id, account_id, label, holder_name, tier, kind, status,
-      last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
-      online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
-      order_status, shipping_city, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, ?, ?)
-  `).run(
-    cardId,
-    params.userId,
-    account.id,
-    params.label,
-    user.fullName.toUpperCase(),
-    params.tier,
-    params.kind,
-    last4,
-    `${expiryMonth}/${expiryYear}`,
-    params.material,
-    params.accent,
-    params.monthlyLimitMinor,
-    Math.min(params.dailyLimitMinor, params.monthlyLimitMinor),
-    params.kind === "physical" ? 1 : 0,
-    orderStatus,
-    params.shippingCity ?? null,
-    now.toISOString()
+  return Math.max(
+    1,
+    Math.round((eurMinor * Number(row.market_rate_scaled)) / Number(RATE_SCALE))
   );
+}
 
-  if (isNotificationChannelEnabled(db, params.userId, "transactions")) {
-    db.prepare(`
-      INSERT INTO notifications (id, user_id, category, title, body, read_at, action_href, created_at)
-      VALUES (?, ?, 'card', ?, ?, NULL, '/app/cartoes', ?)
-    `).run(
-      generateId("ntf"),
-      params.userId,
-      params.kind === "physical"
-        ? `Pedido de cartão físico registado (Demo)`
-        : `Cartão virtual criado · •••• ${last4}`,
-      `Cartão conceptual ${params.label} configurado em ambiente de demonstração.`,
-      now.toISOString()
+function chargeCardFeeInTransaction(
+  db: SqlDatabase,
+  params: {
+    userId: string;
+    paymentAccountId: string;
+    cardId: string;
+    eurTotalMinor: number;
+    planBaseFeeMinor: number;
+    customizationFeeMinor: number;
+    shippingFeeMinor: number;
+    title: string;
+    description: string;
+    items: Array<{ label: string; amountEurMinor: number }>;
+  }
+): CardPaymentReceipt | null {
+  if (params.eurTotalMinor <= 0) return null;
+
+  const payAccount = db
+    .prepare(
+      `SELECT id, currency, status
+       FROM accounts
+       WHERE id = ? AND user_id = ?`
+    )
+    .get(params.paymentAccountId, params.userId) as
+    | { id: string; currency: CurrencyCode; status: string }
+    | undefined;
+
+  if (!payAccount || payAccount.status !== "active") {
+    throw new CardServiceError(
+      "Conta de pagamento inválida ou inativa para liquidar o cartão.",
+      400,
+      "INVALID_PAYMENT_ACCOUNT"
     );
   }
 
-  logAuditEvent({
-    userId: params.userId,
-    action: "card.created",
-    entityType: "card",
-    entityId: cardId,
-    status: "success",
-    details: `Cartão ${params.kind} (${params.tier}) criado em modo demo (•••• ${last4}).`,
-  });
+  const chargedMinor = convertEurMinorToAccountCurrency(
+    db,
+    params.eurTotalMinor,
+    payAccount.currency
+  );
 
-  const row = db.prepare("SELECT * FROM cards WHERE id = ?").get(cardId)!;
-  return mapCardRow(row, 0);
+  const balanceRow = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount_minor), 0) AS balance
+       FROM ledger_entries
+       WHERE account_id = ?`
+    )
+    .get(payAccount.id) as { balance: number } | undefined;
+
+  const availableMinor = Number(balanceRow?.balance ?? 0);
+  if (availableMinor < chargedMinor) {
+    throw new CardServiceError(
+      "Saldo insuficiente na conta selecionada para pagar a emissão ou personalização deste cartão. Adiciona fundos demo ou escolhe outra conta.",
+      400,
+      "INSUFFICIENT_BALANCE"
+    );
+  }
+
+  const now = new Date().toISOString();
+  const txId = crypto.randomUUID();
+  const reference = generateCardTxReference();
+
+  db.prepare(
+    `INSERT INTO transactions (
+      id, reference, user_id, account_id, currency, direction, type, status,
+      amount_minor, fee_minor, category, title, counterparty_name, description,
+      card_id, is_simulated, metadata_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, 'debit', 'card_payment', 'completed', ?, 0, 'Cartões', ?, 'WALK Cards', ?, ?, 1, ?, ?, ?)`
+  ).run(
+    txId,
+    reference,
+    params.userId,
+    payAccount.id,
+    payAccount.currency,
+    chargedMinor,
+    params.title,
+    params.description,
+    params.cardId,
+    JSON.stringify({
+      eurTotalMinor: params.eurTotalMinor,
+      chargedMinor,
+      currency: payAccount.currency,
+      items: params.items,
+    }),
+    now,
+    now
+  );
+
+  postBalancedLedgerEntries(
+    db,
+    txId,
+    [
+      {
+        accountId: payAccount.id,
+        systemAccountCode: null,
+        currency: payAccount.currency,
+        amountMinor: -chargedMinor,
+      },
+      {
+        accountId: null,
+        systemAccountCode: "SYSTEM_CARD_ISSUANCE_REVENUE",
+        currency: payAccount.currency,
+        amountMinor: chargedMinor,
+      },
+    ],
+    now
+  );
+
+  return {
+    transactionId: txId,
+    reference,
+    chargedMinor,
+    currency: payAccount.currency,
+    eurTotalMinor: params.eurTotalMinor,
+    breakdown: {
+      planBaseFeeMinor: params.planBaseFeeMinor,
+      customizationFeeMinor: params.customizationFeeMinor,
+      shippingFeeMinor: params.shippingFeeMinor,
+    },
+  };
 }
 
-export function updateUserCard(
+function getCardMonthlySpend(db: SqlDatabase, userId: string, cardId: string): number {
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  const spend = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount_minor), 0) AS total
+       FROM transactions
+       WHERE user_id = ?
+         AND card_id = ?
+         AND direction = 'debit'
+         AND status = 'completed'
+         AND created_at >= ?`
+    )
+    .get(userId, cardId, monthStart.toISOString()) as { total: number } | undefined;
+  return Number(spend?.total ?? 0);
+}
+
+export function listUserCards(userId: string): CardRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT *
+       FROM cards
+       WHERE user_id = ?
+       ORDER BY created_at ASC`
+    )
+    .all(userId);
+
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+
+  return rows.map((row) => {
+    const spend = db
+      .prepare(
+        `SELECT COALESCE(SUM(amount_minor), 0) AS total
+         FROM transactions
+         WHERE user_id = ?
+           AND card_id = ?
+           AND direction = 'debit'
+           AND status = 'completed'
+           AND created_at >= ?`
+      )
+      .get(userId, String(row.id), monthStart.toISOString()) as
+      | { total: number }
+      | undefined;
+
+    return mapCardRow(row, Number(spend?.total ?? 0));
+  });
+}
+
+export interface CreateUserCardInput {
+  userId: string;
+  accountId: string;
+  paymentAccountId?: string;
+  label: string;
+  holderName?: string;
+  tier: CardTier;
+  kind: CardKind;
+  network?: CardNetwork;
+  cardFunction?: CardFunction;
+  planTier?: CardPlanTier;
+  colorPreset?: CardColorPreset;
+  customText?: string | null;
+  customIcon?: CardCustomIcon | null;
+  customIconPosition?: CardCustomIconPosition;
+  customImageData?: string | null;
+  customImageOpacity?: number;
+  material?: CardMaterial;
+  accent?: CardAccent;
+  monthlyLimitMinor: number;
+  dailyLimitMinor: number;
+  shippingCity?: string;
+}
+
+export function createUserCardWithReceipt(
+  input: CreateUserCardInput
+): { card: CardRecord; receipt: CardPaymentReceipt | null } {
+  const userId = input.userId;
+  const planTier: CardPlanTier = input.planTier ?? "standard";
+  const planSpec = CARD_PLAN_CATALOG[planTier];
+  const colorPreset: CardColorPreset =
+    input.colorPreset ?? planSpec.defaultColorPreset;
+  const presetSpec = CARD_COLOR_PRESETS[colorPreset];
+
+  if (!presetSpec.allowedPlans.includes(planTier)) {
+    throw new CardServiceError(
+      `A cor "${presetSpec.name}" está disponível nos planos ${presetSpec.familyLabel}. Seleciona o plano adequado ou uma cor do Cartão Clássico.`,
+      400,
+      "COLOR_NOT_IN_PLAN"
+    );
+  }
+
+  const network: CardNetwork = input.network ?? "visa";
+  const cardFunction: CardFunction = input.cardFunction ?? "debit";
+  const material: CardMaterial =
+    input.material ??
+    (input.kind === "disposable" ? "polymer" : planSpec.defaultMaterial);
+  const accent: CardAccent = input.accent ?? presetSpec.defaultAccent;
+  const normalizedCustomText = input.customText?.trim() ? input.customText.trim() : null;
+  const normalizedCustomIcon = input.customIcon ?? null;
+  const normalizedCustomImage = input.customImageData?.trim()
+    ? input.customImageData.trim()
+    : null;
+  const customIconPosition: CardCustomIconPosition =
+    input.customIconPosition ?? "top-right";
+  const customImageOpacity = input.customImageOpacity ?? 85;
+
+  const pricing = calculateCardIssuancePricing({
+    planTier,
+    kind: input.kind,
+    customText: normalizedCustomText,
+    customIcon: normalizedCustomIcon,
+    customImageData: normalizedCustomImage,
+  });
+
+  return runInTransaction((db) => {
+    const activeCount = db
+      .prepare(
+        `SELECT COUNT(*) AS count
+         FROM cards
+         WHERE user_id = ? AND status != 'cancelled'`
+      )
+      .get(userId) as { count: number } | undefined;
+
+    if (Number(activeCount?.count ?? 0) >= 10) {
+      throw new CardServiceError(
+        "Atingiste o limite máximo de 10 cartões ativos em ambiente de demonstração.",
+        400,
+        "MAX_CARDS_REACHED"
+      );
+    }
+
+    const account = db
+      .prepare(
+        `SELECT id, currency, status
+         FROM accounts
+         WHERE id = ? AND user_id = ?`
+      )
+      .get(input.accountId, userId) as
+      | { id: string; currency: CurrencyCode; status: string }
+      | undefined;
+
+    if (!account || account.status !== "active") {
+      throw new CardServiceError("Conta associada inválida.", 400, "INVALID_ACCOUNT");
+    }
+
+    const userRow = db
+      .prepare("SELECT full_name FROM users WHERE id = ?")
+      .get(userId) as { full_name: string } | undefined;
+
+    if (!userRow) {
+      throw new CardServiceError("Utilizador não encontrado.", 404, "USER_NOT_FOUND");
+    }
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const last4 = generateSyntheticLast4();
+    const expiry = generateSyntheticExpiry();
+    const orderStatus: CardOrderStatus | null =
+      input.kind === "physical" ? "requested_demo" : null;
+    const holderName = (input.holderName?.trim() || userRow.full_name).toUpperCase();
+
+    const receipt = chargeCardFeeInTransaction(db, {
+      userId,
+      paymentAccountId: input.paymentAccountId ?? input.accountId,
+      cardId: id,
+      eurTotalMinor: pricing.totalFeeEurMinor,
+      planBaseFeeMinor: pricing.planBaseFeeMinor,
+      customizationFeeMinor: pricing.customizationFeeMinor,
+      shippingFeeMinor: pricing.shippingFeeMinor,
+      title: `Emissão Cartão ${planSpec.name} · ${input.label}`,
+      description: `${network.toUpperCase()} ${cardFunction === "credit" ? "Crédito" : "Débito"} · ${input.kind === "physical" ? "Físico" : input.kind === "disposable" ? "Virtual Descartável" : "Virtual"}`,
+      items: pricing.items,
+    });
+
+    db.prepare(
+      `INSERT INTO cards (
+        id, user_id, account_id, label, holder_name, tier, kind,
+        network, card_function, plan_tier, color_preset,
+        custom_text, custom_icon, custom_icon_position,
+        custom_image_data, custom_image_opacity,
+        disposable_uses_count, issuance_fee_paid_minor, issuance_tx_id,
+        status, last4, expiry_display, material, accent,
+        monthly_limit_minor, daily_limit_minor,
+        online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
+        order_status, shipping_city, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      userId,
+      input.accountId,
+      input.label,
+      holderName,
+      input.tier,
+      input.kind,
+      network,
+      cardFunction,
+      planTier,
+      colorPreset,
+      normalizedCustomText,
+      normalizedCustomIcon,
+      customIconPosition,
+      normalizedCustomImage,
+      customImageOpacity,
+      receipt?.chargedMinor ?? 0,
+      receipt?.transactionId ?? null,
+      last4,
+      expiry,
+      material,
+      accent,
+      input.monthlyLimitMinor,
+      input.dailyLimitMinor,
+      input.kind === "disposable" ? 0 : 1,
+      input.kind === "physical" ? 1 : 0,
+      orderStatus,
+      input.kind === "physical" ? input.shippingCity || "Lisboa" : null,
+      now
+    );
+
+    const created = db
+      .prepare("SELECT * FROM cards WHERE id = ?")
+      .get(id) as Record<string, unknown>;
+
+    logAuditEvent({
+      userId,
+      action: "card_created",
+      entityType: "card",
+      entityId: id,
+      status: "success",
+      details: `Cartão ${planTier} ${network.toUpperCase()} ${cardFunction} (${input.kind}) •••• ${last4}`,
+    });
+
+    return {
+      card: mapCardRow(created, 0),
+      receipt,
+    };
+  });
+}
+
+export function createUserCard(input: CreateUserCardInput): CardRecord {
+  return createUserCardWithReceipt(input).card;
+}
+
+export interface UpdateUserCardInput {
+  status?: CardStatus;
+  label?: string;
+  holderName?: string;
+  tier?: CardTier;
+  network?: CardNetwork;
+  cardFunction?: CardFunction;
+  planTier?: CardPlanTier;
+  colorPreset?: CardColorPreset;
+  customText?: string | null;
+  customIcon?: CardCustomIcon | null;
+  customIconPosition?: CardCustomIconPosition;
+  customImageData?: string | null;
+  customImageOpacity?: number;
+  paymentAccountId?: string;
+  material?: CardMaterial;
+  accent?: CardAccent;
+  monthlyLimitMinor?: number;
+  dailyLimitMinor?: number;
+  onlinePaymentsEnabled?: boolean;
+  internationalEnabled?: boolean;
+  contactlessEnabled?: boolean;
+  atmEnabled?: boolean;
+  advanceOrderDemo?: boolean;
+}
+
+export function updateUserCardWithReceipt(
   userId: string,
   cardId: string,
-  updates: {
-    status?: CardStatus;
-    label?: string;
-    tier?: CardTier;
-    material?: CardMaterial;
-    accent?: CardAccent;
-    monthlyLimitMinor?: number;
-    dailyLimitMinor?: number;
-    onlinePaymentsEnabled?: boolean;
-    internationalEnabled?: boolean;
-    contactlessEnabled?: boolean;
-    atmEnabled?: boolean;
-    advanceOrderDemo?: boolean;
-  }
-): CardRecord {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM cards WHERE id = ? AND user_id = ?")
-    .get(cardId, userId);
+  updates: UpdateUserCardInput
+): { card: CardRecord; receipt: CardPaymentReceipt | null } {
+  return runInTransaction((db) => {
+    const existing = db
+      .prepare("SELECT * FROM cards WHERE id = ? AND user_id = ?")
+      .get(cardId, userId) as Record<string, unknown> | undefined;
 
-  if (!row) throw new Error("Cartão não encontrado.");
+    if (!existing) {
+      throw new CardServiceError("Cartão não encontrado.", 404, "CARD_NOT_FOUND");
+    }
 
-  if (String(row.status) === "cancelled") {
-    throw new Error("Um cartão cancelado não pode ser reativado.");
-  }
+    if (String(existing.status) === "cancelled" && updates.status !== "cancelled") {
+      throw new CardServiceError(
+        "Um cartão cancelado não pode ser reativado nem alterado.",
+        400,
+        "CARD_CANCELLED"
+      );
+    }
 
-  let nextOrderStatus = row.order_status ? String(row.order_status) : null;
-  if (updates.advanceOrderDemo && nextOrderStatus) {
-    const sequence: CardOrderStatus[] = [
+    const currentPlanTier = (String(existing.plan_tier || "standard") as CardPlanTier);
+    const nextPlanTier = updates.planTier ?? currentPlanTier;
+    const currentColorPreset = (String(
+      existing.color_preset || "classic_forest"
+    ) as CardColorPreset);
+    const nextColorPreset = updates.colorPreset ?? currentColorPreset;
+    const presetSpec = CARD_COLOR_PRESETS[nextColorPreset];
+
+    if (updates.colorPreset !== undefined || updates.planTier !== undefined) {
+      if (!presetSpec.allowedPlans.includes(nextPlanTier)) {
+        throw new CardServiceError(
+          `A cor "${presetSpec.name}" requer o plano ${presetSpec.familyLabel}. Atualiza o plano do cartão ou escolhe uma cor do Cartão Clássico.`,
+          400,
+          "COLOR_NOT_IN_PLAN"
+        );
+      }
+    }
+
+    const prevText = existing.custom_text ? String(existing.custom_text) : null;
+    const nextText =
+      updates.customText !== undefined
+        ? updates.customText?.trim() || null
+        : prevText;
+
+    const prevIcon = existing.custom_icon
+      ? (String(existing.custom_icon) as CardCustomIcon)
+      : null;
+    const nextIcon =
+      updates.customIcon !== undefined ? updates.customIcon : prevIcon;
+
+    const prevImage = existing.custom_image_data
+      ? String(existing.custom_image_data)
+      : null;
+    const nextImage =
+      updates.customImageData !== undefined
+        ? updates.customImageData?.trim() || null
+        : prevImage;
+
+    const pricing = calculateCardCustomizationUpdatePricing({
+      currentPlanTier,
+      nextPlanTier,
+      hadText: Boolean(prevText),
+      hasText: Boolean(nextText),
+      hadIcon: Boolean(prevIcon),
+      hasIcon: Boolean(nextIcon),
+      hadImage: Boolean(prevImage),
+      hasImage: Boolean(nextImage),
+    });
+
+    const receipt = chargeCardFeeInTransaction(db, {
+      userId,
+      paymentAccountId: updates.paymentAccountId ?? String(existing.account_id),
+      cardId,
+      eurTotalMinor: pricing.totalFeeEurMinor,
+      planBaseFeeMinor: pricing.planBaseFeeMinor,
+      customizationFeeMinor: pricing.customizationFeeMinor,
+      shippingFeeMinor: pricing.shippingFeeMinor,
+      title: `Personalização / Upgrade · ${updates.label ?? String(existing.label)}`,
+      description: `Plano ${CARD_PLAN_CATALOG[nextPlanTier].name} · Personalização de cartão WALK`,
+      items: pricing.items,
+    });
+
+    const nextStatus = updates.status ?? String(existing.status);
+    const nextLabel = updates.label ?? String(existing.label);
+    const nextHolderName = updates.holderName
+      ? updates.holderName.trim().toUpperCase()
+      : String(existing.holder_name);
+    const nextTier = updates.tier ?? String(existing.tier);
+    const nextNetwork = updates.network ?? String(existing.network || "visa");
+    const nextCardFunction =
+      updates.cardFunction ?? String(existing.card_function || "debit");
+    const nextMaterial = updates.material ?? String(existing.material);
+    const nextAccent = updates.accent ?? String(existing.accent);
+    const nextIconPosition =
+      updates.customIconPosition ??
+      String(existing.custom_icon_position || "top-right");
+    const nextImageOpacity =
+      updates.customImageOpacity ??
+      Number(existing.custom_image_opacity ?? 85);
+    const nextMonthly =
+      updates.monthlyLimitMinor ?? Number(existing.monthly_limit_minor);
+    const nextDaily = updates.dailyLimitMinor ?? Number(existing.daily_limit_minor);
+    const nextOnline =
+      updates.onlinePaymentsEnabled !== undefined
+        ? updates.onlinePaymentsEnabled
+          ? 1
+          : 0
+        : Number(existing.online_payments_enabled);
+    const nextIntl =
+      updates.internationalEnabled !== undefined
+        ? updates.internationalEnabled
+          ? 1
+          : 0
+        : Number(existing.international_enabled);
+    const nextContactless =
+      updates.contactlessEnabled !== undefined
+        ? updates.contactlessEnabled
+          ? 1
+          : 0
+        : Number(existing.contactless_enabled);
+    const nextAtm =
+      updates.atmEnabled !== undefined
+        ? updates.atmEnabled
+          ? 1
+          : 0
+        : Number(existing.atm_enabled);
+
+    const ORDER_FLOW: CardOrderStatus[] = [
       "requested_demo",
       "in_production_demo",
       "shipped_demo",
       "delivered_demo",
     ];
-    const idx = sequence.indexOf(nextOrderStatus as CardOrderStatus);
-    if (idx >= 0 && idx < sequence.length - 1) {
-      nextOrderStatus = sequence[idx + 1];
+    let nextOrderStatus: string | null = existing.order_status
+      ? String(existing.order_status)
+      : null;
+    if (updates.advanceOrderDemo && nextOrderStatus) {
+      const idx = ORDER_FLOW.indexOf(nextOrderStatus as CardOrderStatus);
+      if (idx >= 0 && idx < ORDER_FLOW.length - 1) {
+        nextOrderStatus = ORDER_FLOW[idx + 1];
+      }
     }
-  }
 
-  const nextMonthly = updates.monthlyLimitMinor ?? Number(row.monthly_limit_minor);
-  const nextDaily = Math.min(
-    nextMonthly,
-    updates.dailyLimitMinor ?? Number(row.daily_limit_minor)
-  );
+    const nextIssuancePaid =
+      Number(existing.issuance_fee_paid_minor ?? 0) + (receipt?.chargedMinor ?? 0);
+    const nextIssuanceTxId =
+      receipt?.transactionId ??
+      (existing.issuance_tx_id ? String(existing.issuance_tx_id) : null);
 
-  db.prepare(`
-    UPDATE cards SET
-      status = ?,
-      label = ?,
-      tier = ?,
-      material = ?,
-      accent = ?,
-      monthly_limit_minor = ?,
-      daily_limit_minor = ?,
-      online_payments_enabled = ?,
-      international_enabled = ?,
-      contactless_enabled = ?,
-      atm_enabled = ?,
-      order_status = ?
-    WHERE id = ? AND user_id = ?
-  `).run(
-    updates.status ?? String(row.status),
-    updates.label ?? String(row.label),
-    updates.tier ?? String(row.tier),
-    updates.material ?? String(row.material),
-    updates.accent ?? String(row.accent),
-    nextMonthly,
-    nextDaily,
-    updates.onlinePaymentsEnabled !== undefined
-      ? updates.onlinePaymentsEnabled
-        ? 1
-        : 0
-      : Number(row.online_payments_enabled),
-    updates.internationalEnabled !== undefined
-      ? updates.internationalEnabled
-        ? 1
-        : 0
-      : Number(row.international_enabled),
-    updates.contactlessEnabled !== undefined
-      ? updates.contactlessEnabled
-        ? 1
-        : 0
-      : Number(row.contactless_enabled),
-    updates.atmEnabled !== undefined
-      ? updates.atmEnabled
-        ? 1
-        : 0
-      : Number(row.atm_enabled),
-    nextOrderStatus,
-    cardId,
-    userId
-  );
+    db.prepare(
+      `UPDATE cards
+       SET status = ?,
+           label = ?,
+           holder_name = ?,
+           tier = ?,
+           network = ?,
+           card_function = ?,
+           plan_tier = ?,
+           color_preset = ?,
+           custom_text = ?,
+           custom_icon = ?,
+           custom_icon_position = ?,
+           custom_image_data = ?,
+           custom_image_opacity = ?,
+           issuance_fee_paid_minor = ?,
+           issuance_tx_id = ?,
+           material = ?,
+           accent = ?,
+           monthly_limit_minor = ?,
+           daily_limit_minor = ?,
+           online_payments_enabled = ?,
+           international_enabled = ?,
+           contactless_enabled = ?,
+           atm_enabled = ?,
+           order_status = ?
+       WHERE id = ? AND user_id = ?`
+    ).run(
+      nextStatus,
+      nextLabel,
+      nextHolderName,
+      nextTier,
+      nextNetwork,
+      nextCardFunction,
+      nextPlanTier,
+      nextColorPreset,
+      nextText,
+      nextIcon,
+      nextIconPosition,
+      nextImage,
+      nextImageOpacity,
+      nextIssuancePaid,
+      nextIssuanceTxId,
+      nextMaterial,
+      nextAccent,
+      nextMonthly,
+      nextDaily,
+      nextOnline,
+      nextIntl,
+      nextContactless,
+      nextAtm,
+      nextOrderStatus,
+      cardId,
+      userId
+    );
 
-  logAuditEvent({
-    userId,
-    action: "card.updated",
-    entityType: "card",
-    entityId: cardId,
-    status: "success",
-    details: `Configuração do cartão atualizada (estado=${updates.status ?? String(row.status)}).`,
+    const updated = db
+      .prepare("SELECT * FROM cards WHERE id = ?")
+      .get(cardId) as Record<string, unknown>;
+
+    const spent = getCardMonthlySpend(db, userId, cardId);
+
+    logAuditEvent({
+      userId,
+      action: "card_updated",
+      entityType: "card",
+      entityId: cardId,
+      status: "success",
+      details: `Cartão atualizado: plano=${nextPlanTier}, cor=${nextColorPreset}, rede=${nextNetwork}, estado=${nextStatus}`,
+    });
+
+    return {
+      card: mapCardRow(updated, spent),
+      receipt,
+    };
   });
+}
 
-  const all = listUserCards(userId);
-  return all.find((c) => c.id === cardId)!;
+export function updateUserCard(
+  userId: string,
+  cardId: string,
+  updates: UpdateUserCardInput
+): CardRecord {
+  return updateUserCardWithReceipt(userId, cardId, updates).card;
+}
+
+export function regenerateDisposableCard(
+  userId: string,
+  cardId: string,
+  reason: "manual" | "simulated_purchase" = "manual"
+): { card: CardRecord; previousLast4: string } {
+  return runInTransaction((db) => {
+    const existing = db
+      .prepare("SELECT * FROM cards WHERE id = ? AND user_id = ?")
+      .get(cardId, userId) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      throw new CardServiceError("Cartão não encontrado.", 404, "CARD_NOT_FOUND");
+    }
+
+    if (String(existing.kind) !== "disposable") {
+      throw new CardServiceError(
+        "A regeneração automática de dados só está disponível para cartões virtuais descartáveis.",
+        400,
+        "NOT_DISPOSABLE_CARD"
+      );
+    }
+
+    if (String(existing.status) !== "active") {
+      throw new CardServiceError(
+        "Descongela ou ativa o cartão descartável antes de regenerar os dados.",
+        400,
+        "CARD_NOT_ACTIVE"
+      );
+    }
+
+    const previousLast4 = String(existing.last4);
+    const previousExpiry = String(existing.expiry_display);
+    const nextLast4 = generateSyntheticLast4(previousLast4);
+    const nextExpiry = generateSyntheticExpiry(previousExpiry);
+    const nextCount = Number(existing.disposable_uses_count ?? 0) + 1;
+
+    db.prepare(
+      `UPDATE cards
+       SET last4 = ?,
+           expiry_display = ?,
+           disposable_uses_count = ?
+       WHERE id = ? AND user_id = ?`
+    ).run(nextLast4, nextExpiry, nextCount, cardId, userId);
+
+    const updated = db
+      .prepare("SELECT * FROM cards WHERE id = ?")
+      .get(cardId) as Record<string, unknown>;
+
+    const spent = getCardMonthlySpend(db, userId, cardId);
+
+    logAuditEvent({
+      userId,
+      action: "card_disposable_regenerated",
+      entityType: "card",
+      entityId: cardId,
+      status: "success",
+      details: `Regeneração (${reason}): •••• ${previousLast4} -> •••• ${nextLast4} (#${nextCount})`,
+    });
+
+    return {
+      card: mapCardRow(updated, spent),
+      previousLast4,
+    };
+  });
 }

@@ -344,15 +344,65 @@ export type LegacyCardTier =
   | "walk_black";
 
 export type CardTier = CardDesignVariant | LegacyCardTier;
-export type CardKind = "virtual" | "physical";
+export type CardKind = "virtual" | "physical" | "disposable";
+export type CardNetwork = "visa" | "mastercard";
+export type CardFunction = "debit" | "credit";
+export type CardPlanTier =
+  | "standard"
+  | "plus"
+  | "premium"
+  | "metal"
+  | "ultra"
+  | "special_edition";
 export type CardStatus = "active" | "frozen" | "cancelled";
-export type CardMaterial = "polymer" | "brushed_metal" | "matte_titanium" | "carbon";
+export type CardMaterial =
+  | "polymer"
+  | "brushed_metal"
+  | "matte_titanium"
+  | "carbon"
+  | "platinum_plated";
 export type CardAccent = "emerald" | "forest" | "silver" | "obsidian";
 export type CardOrderStatus =
   | "requested_demo"
   | "in_production_demo"
   | "shipped_demo"
   | "delivered_demo";
+
+export type CardColorPreset =
+  | "classic_forest"
+  | "classic_emerald"
+  | "classic_obsidian"
+  | "classic_pearl"
+  | "classic_ocean"
+  | "classic_crimson"
+  | "sage_green"
+  | "slate_grey"
+  | "midnight_blue"
+  | "rose_quartz"
+  | "metal_black"
+  | "metal_gold"
+  | "metal_bronze"
+  | "metal_silver"
+  | "ultra_platinum"
+  | "ultra_obsidian_plat"
+  | "edition_pulse"
+  | "edition_aurora";
+
+export type CardCustomIcon =
+  | "star"
+  | "plane"
+  | "bolt"
+  | "crown"
+  | "compass"
+  | "mountain"
+  | "flame"
+  | "diamond"
+  | "globe"
+  | "shield"
+  | "music"
+  | "walk";
+
+export type CardCustomIconPosition = "top-right" | "center" | "bottom-left";
 
 export interface CardRecord {
   id: string;
@@ -362,6 +412,18 @@ export interface CardRecord {
   holderName: string;
   tier: CardTier;
   kind: CardKind;
+  network?: CardNetwork;
+  cardFunction?: CardFunction;
+  planTier?: CardPlanTier;
+  colorPreset?: CardColorPreset;
+  customText?: string | null;
+  customIcon?: CardCustomIcon | null;
+  customIconPosition?: CardCustomIconPosition;
+  customImageData?: string | null;
+  customImageOpacity?: number;
+  disposableUsesCount?: number;
+  issuanceFeePaidMinor?: number;
+  issuanceTxId?: string | null;
   status: CardStatus;
   last4: string; // synthetic masked digits only; NEVER real PAN/CVV
   expiryDisplay: string;
@@ -377,6 +439,19 @@ export interface CardRecord {
   orderStatus: CardOrderStatus | null;
   shippingCity: string | null;
   createdAt: string;
+}
+
+export interface CardPaymentReceipt {
+  transactionId: string;
+  reference: string;
+  chargedMinor: number;
+  currency: CurrencyCode;
+  eurTotalMinor: number;
+  breakdown: {
+    planBaseFeeMinor: number;
+    customizationFeeMinor: number;
+    shippingFeeMinor: number;
+  };
 }
 
 export interface ExchangeRateRecord {

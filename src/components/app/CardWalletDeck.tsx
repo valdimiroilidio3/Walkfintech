@@ -24,7 +24,14 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
-import { getCardVariantSpec } from "@/lib/design-tokens";
+import {
+  CARD_FORMAT_SPECS,
+  CARD_FUNCTION_SPECS,
+  CARD_NETWORK_SPECS,
+  CARD_PLAN_CATALOG,
+  getCardColorPreset,
+} from "@/lib/card-catalog";
+import { CARD_MATERIAL_META, getCardVariantSpec } from "@/lib/design-tokens";
 import { formatMinorMoney } from "@/lib/money";
 import {
   CARD_STATUS_DISPLAY,
@@ -48,6 +55,10 @@ export interface CardWalletDeckProps {
     card: CardRecord,
     nextStatus: "active" | "frozen" | "cancelled"
   ) => Promise<void> | void;
+  onRegenerateDisposable?: (
+    card: CardRecord,
+    reason: "manual" | "simulated_purchase"
+  ) => Promise<void> | void;
   now?: Date;
 }
 
@@ -63,6 +74,7 @@ export function CardWalletDeck({
   hideBalances = false,
   onRequestCreate,
   onChangeStatus,
+  onRegenerateDisposable,
   now,
 }: CardWalletDeckProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -213,6 +225,16 @@ export function CardWalletDeck({
                   isExpired={effectiveStatus === "expired"}
                   currency={cardCurrency}
                   kind={activeCard.kind}
+                  network={activeCard.network}
+                  cardFunction={activeCard.cardFunction}
+                  planTier={activeCard.planTier}
+                  colorPreset={activeCard.colorPreset}
+                  customText={activeCard.customText}
+                  customIcon={activeCard.customIcon}
+                  customIconPosition={activeCard.customIconPosition}
+                  customImageData={activeCard.customImageData}
+                  customImageOpacity={activeCard.customImageOpacity}
+                  disposableUsesCount={activeCard.disposableUsesCount}
                   flipped={flipped}
                   maskSensitive={maskSensitive}
                 />
@@ -220,10 +242,77 @@ export function CardWalletDeck({
             </AnimatePresence>
           </div>
 
+          {/* Identity Pills: Network + Debit/Credit + Plan + Format */}
+          {(activeCard.network || activeCard.planTier || activeCard.kind === "disposable") && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+              {activeCard.network && (
+                <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-semibold text-white">
+                  {CARD_NETWORK_SPECS[activeCard.network].name} ·{" "}
+                  {CARD_FUNCTION_SPECS[activeCard.cardFunction ?? "debit"].label}
+                </span>
+              )}
+              {activeCard.planTier && (
+                <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-medium text-white/90">
+                  Plano {CARD_PLAN_CATALOG[activeCard.planTier].name}
+                </span>
+              )}
+              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-medium text-white/85">
+                {CARD_FORMAT_SPECS[activeCard.kind].name}
+              </span>
+              {getCardColorPreset(activeCard.colorPreset) && (
+                <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-white/80">
+                  {getCardColorPreset(activeCard.colorPreset)?.name}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Status Context Message */}
           <p className="text-center text-xs text-white/75 max-w-md mx-auto">
             {statusMeta.shortDesc}
           </p>
+
+          {/* Disposable Virtual Card Auto-Regeneration Strip */}
+          {activeCard.kind === "disposable" &&
+            effectiveStatus === "active" &&
+            onRegenerateDisposable && (
+              <div className="rounded-2xl border border-[#19D83F]/30 bg-[#00291F]/80 p-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold flex items-center gap-1.5 text-[#7CF0B2]">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Cartão descartável · Auto-regeneração ativa
+                  </p>
+                  <p className="text-[11px] text-white/75">
+                    Os dados regeneram-se automaticamente após cada compra online.
+                    Regenerações efetuadas:{" "}
+                    <strong className="font-mono text-white">
+                      {activeCard.disposableUsesCount ?? 0}
+                    </strong>
+                    .
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      onRegenerateDisposable(activeCard, "simulated_purchase")
+                    }
+                    className="rounded-xl bg-[#008542] hover:bg-[#00994C] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  >
+                    Simular compra & regenerar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => onRegenerateDisposable(activeCard, "manual")}
+                    className="rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  >
+                    Regenerar dados
+                  </button>
+                </div>
+              </div>
+            )}
 
           {/* Accessible Action Bar wired strictly to real card endpoints & safe toggles */}
           <WalkCardActions
@@ -288,18 +377,35 @@ export function CardWalletDeck({
                     </dd>
                   </div>
                   <div className="bg-walk-surface p-3.5">
+                    <dt className="text-walk-ink-muted">Rede & Função</dt>
+                    <dd className="mt-0.5 font-bold text-walk-ink">
+                      {activeCard.network
+                        ? `${CARD_NETWORK_SPECS[activeCard.network].name} · ${CARD_FUNCTION_SPECS[activeCard.cardFunction ?? "debit"].label}`
+                        : CARD_FUNCTION_SPECS[activeCard.cardFunction ?? "debit"].label}
+                    </dd>
+                  </div>
+                  <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Identificação mascarada</dt>
                     <dd className="mt-0.5 font-mono font-bold text-walk-ink tabular-nums">
                       •••• •••• •••• {maskSensitive ? "••••" : activeCard.last4}
                     </dd>
                   </div>
                   <div className="bg-walk-surface p-3.5">
-                    <dt className="text-walk-ink-muted">Validade & Edição</dt>
+                    <dt className="text-walk-ink-muted">Plano, Formato & Material</dt>
+                    <dd className="mt-0.5 font-semibold text-walk-ink">
+                      {CARD_PLAN_CATALOG[activeCard.planTier ?? "standard"].name} ·{" "}
+                      {CARD_FORMAT_SPECS[activeCard.kind].shortLabel} ·{" "}
+                      {CARD_MATERIAL_META[activeCard.material]?.label ?? activeCard.material}
+                    </dd>
+                  </div>
+                  <div className="bg-walk-surface p-3.5">
+                    <dt className="text-walk-ink-muted">Validade & Personalização</dt>
                     <dd className="mt-0.5 font-semibold text-walk-ink">
                       <span className="font-mono">
                         {maskSensitive ? "••/••" : activeCard.expiryDisplay}
                       </span>{" "}
-                      · {activeSpec.name} ({activeSpec.edition})
+                      · {getCardColorPreset(activeCard.colorPreset)?.name ?? activeSpec.name}
+                      {activeCard.customText ? ` · "${activeCard.customText}"` : ""}
                     </dd>
                   </div>
                   <div className="bg-walk-surface p-3.5">

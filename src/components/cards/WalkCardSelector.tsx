@@ -1,9 +1,10 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { Smartphone } from "lucide-react";
+import { RefreshCw, Smartphone } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkIcon } from "@/components/brand/WalkIcon";
+import { getCardColorPreset } from "@/lib/card-catalog";
 import {
   getCardVariantSpec,
   WALK_CARD_VARIANT_LIST,
@@ -63,6 +64,7 @@ export function WalkWalletCardSelector({
         const meta = CARD_STATUS_DISPLAY[eff];
         const cur = resolveCardCurrency(card, accounts, "EUR");
         const spec = getCardVariantSpec(card.tier);
+        const preset = getCardColorPreset(card.colorPreset);
 
         return (
           <button
@@ -87,9 +89,9 @@ export function WalkWalletCardSelector({
                 eff !== "active" && "opacity-70 saturate-50"
               )}
               style={{
-                background: spec.swatchBackground,
-                color: spec.swatchText,
-                border: `1px solid ${spec.swatchBorder}`,
+                background: preset ? preset.surfaceGradient : spec.swatchBackground,
+                color: preset ? preset.textPrimary : spec.swatchText,
+                border: `1px solid ${preset ? preset.borderColor : spec.swatchBorder}`,
               }}
               aria-hidden="true"
             >
@@ -107,9 +109,16 @@ export function WalkWalletCardSelector({
                 <p className="truncate max-w-[136px] text-xs font-bold text-walk-ink">
                   {card.label}
                 </p>
+                {card.network && (
+                  <span className="rounded bg-walk-surface-muted px-1 py-[1px] text-[9px] font-bold uppercase text-walk-ink-secondary">
+                    {card.network === "mastercard" ? "MC" : "VISA"}
+                  </span>
+                )}
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-walk-ink-muted">
-                {card.kind === "virtual" ? (
+                {card.kind === "disposable" ? (
+                  <RefreshCw className="h-3 w-3 shrink-0 text-walk-green" aria-hidden="true" />
+                ) : card.kind === "virtual" ? (
                   <Smartphone className="h-3 w-3 shrink-0" aria-hidden="true" />
                 ) : (
                   <WalkIcon name="cards" size={12} className="shrink-0" />

@@ -1,158 +1,173 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, Info } from "lucide-react";
-import { PublicPageHero } from "@/components/public/PublicPageHero";
+import { ArrowRight, Check, Info } from "lucide-react";
+import { CARD_PLAN_LIST } from "@/lib/card-catalog";
+import { formatMinorMoney } from "@/lib/money";
 
-export const metadata = { title: "Preços e Planos" };
+export const metadata: Metadata = {
+  title: "Preços e Planos",
+  description:
+    "Planos transparentes WALK (referência Portugal): Standard (0 €/mês), Plus (3,99 €/mês), Premium (9,99 €/mês), Metal (17,99 €/mês), Ultra (55 €/mês) e Edições Especiais, mais tabela transparente de personalização de cartões.",
+};
 
-const PLANS = [
-  {
-    name: "WALK Standard",
-    price: "0 €",
-    period: "/mês (conceito)",
-    desc: "Para começar a gerir contas em EUR, USD, GBP e MZN com controlo total.",
-    features: [
-      "Contas multimoeda (EUR, USD, GBP, MZN)",
-      "Conversão transparente com spread 0,25% + comissão 0,05%",
-      "Cartões virtuais em ambiente demo",
-      "Orçamentos mensais e exportação CSV/JSON",
-    ],
-    highlighted: false,
-  },
-  {
-    name: "WALK Plus",
-    price: "4,90 €",
-    period: "/mês (conceito)",
-    desc: "Limites mensais superiores e personalização do cartão conceptual WALK Plus.",
-    features: [
-      "Tudo no plano Standard",
-      "Configurador de cartão WALK Plus",
-      "Controlo avançado de orçamentos por moeda",
-      "Suporte prioritário na aplicação",
-    ],
-    highlighted: false,
-  },
-  {
-    name: "WALK Premium",
-    price: "9,90 €",
-    period: "/mês (conceito)",
-    desc: "Concebido para quem viaja e movimenta múltiplas divisas regularmente.",
-    features: [
-      "Tudo no plano Plus",
-      "Conceito WALK Premium em metal escovado",
-      "Modo viagem e monitorização internacional",
-      "Limites diários expandidos configuráveis",
-    ],
-    highlighted: true,
-  },
-  {
-    name: "WALK Black",
-    price: "24,90 €",
-    period: "/mês (conceito)",
-    desc: "Experiência exclusiva de marca com acabamentos WALK Dark e WALK Black.",
-    features: [
-      "Tudo no plano Premium",
-      "Conceitos WALK Dark & WALK Black",
-      "Múltiplos cartões virtuais dedicados",
-      "Relatórios financeiros detalhados",
-    ],
-    highlighted: false,
-  },
-];
-
-export default function PrecosPublicPage() {
+export default function PrecosPage() {
   return (
-    <div>
-      <PublicPageHero
-        eyebrow="Preços & Planos"
-        title="Estrutura de planos"
-        accent="clara e configurável."
-        description="Compara a proposta de planos conceptuais da WALK. No ambiente de demonstração atual, todas as funcionalidades implementadas estão acessíveis gratuitamente para teste."
-      />
-
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
-        <div className="rounded-2xl border border-walk-border bg-walk-info-bg/70 p-4 flex items-start gap-3 text-xs text-walk-info">
-          <Info className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>
-            Os valores e níveis apresentados são propostas comerciais conceptuais
-            sujeitas a aprovação final. Não existe cobrança de subscrição neste
-            ambiente de demonstração.
+    <div className="bg-walk-bg">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-14 pb-20 space-y-14">
+        <div className="max-w-3xl">
+          <span className="inline-flex items-center rounded-full bg-walk-green/10 border border-walk-green/25 px-3 py-1 text-xs font-semibold text-walk-green-text">
+            Preçário transparente · Referência Portugal
+          </span>
+          <h1 className="mt-4 text-4xl sm:text-5xl font-extrabold tracking-tight text-walk-ink">
+            Planos claros para cada cartão e nível de personalização.
+          </h1>
+          <p className="mt-4 text-lg text-walk-ink-secondary leading-relaxed">
+            Desde o plano Standard gratuito até ao cartão Metal em aço inoxidável,
+            Ultra revestido a platina e Edições Especiais temáticas. Sem taxas
+            escondidas: vês o valor exato antes de confirmar na app.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {PLANS.map((plan) => (
+        {/* Plan Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {CARD_PLAN_LIST.map((plan) => (
             <div
-              key={plan.name}
-              className={`rounded-2xl border p-6 flex flex-col justify-between ${
+              key={plan.id}
+              className={`rounded-3xl border p-6 flex flex-col justify-between transition-shadow hover:shadow-walk-md ${
                 plan.highlighted
-                  ? "border-walk-green bg-walk-forest text-white shadow-walk-lg"
-                  : "border-walk-border bg-white text-walk-ink shadow-walk-xs"
+                  ? "border-walk-green bg-walk-surface ring-2 ring-walk-green/25"
+                  : "border-walk-border bg-walk-surface"
               }`}
             >
               <div>
-                <p
-                  className={`text-xs font-semibold uppercase tracking-wider ${
-                    plan.highlighted ? "text-[#7CE0AA]" : "text-walk-green"
-                  }`}
-                >
-                  {plan.name}
-                </p>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold tabular-nums">
-                    {plan.price}
-                  </span>
-                  <span
-                    className={`text-xs ${
-                      plan.highlighted ? "text-white/65" : "text-walk-ink-muted"
-                    }`}
-                  >
-                    {plan.period}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xl font-extrabold text-walk-ink">
+                    {plan.name}
+                  </h2>
+                  {plan.highlighted && (
+                    <span className="rounded-full bg-walk-green px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                      Mais popular
+                    </span>
+                  )}
                 </div>
-                <p
-                  className={`mt-3 text-sm leading-relaxed ${
-                    plan.highlighted
-                      ? "text-white/80"
-                      : "text-walk-ink-secondary"
-                  }`}
-                >
-                  {plan.desc}
+
+                <p className="mt-3 text-3xl font-extrabold font-mono text-walk-ink">
+                  {plan.billingLabel}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-walk-green-text">
+                  {plan.materialSummary}
+                </p>
+                <p className="mt-3 text-xs text-walk-ink-secondary leading-relaxed">
+                  {plan.tagline}
                 </p>
 
-                <ul className="mt-6 space-y-2.5 text-sm">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5">
-                      <Check
-                        className={`h-4 w-4 shrink-0 mt-0.5 ${
-                          plan.highlighted ? "text-[#7CE0AA]" : "text-walk-green"
-                        }`}
-                      />
-                      <span
-                        className={
-                          plan.highlighted
-                            ? "text-white/90"
-                            : "text-walk-ink-secondary"
-                        }
-                      >
-                        {f}
-                      </span>
+                <ul className="mt-5 space-y-2.5 text-xs text-walk-ink">
+                  {plan.highlights.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-walk-green shrink-0 mt-0.5" />
+                      <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <Link
-                href="/registar"
-                className={`mt-8 flex h-11 items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
-                  plan.highlighted
-                    ? "bg-walk-green text-white hover:bg-walk-green-hover"
-                    : "bg-walk-surface-alt text-walk-ink hover:bg-walk-muted border border-walk-border"
-                }`}
-              >
-                Experimentar em Demo
-              </Link>
+              <div className="mt-6 pt-4 border-t border-walk-border space-y-2">
+                <Link
+                  href="/app/cartoes"
+                  className={`w-full inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
+                    plan.highlighted
+                      ? "bg-walk-green text-white hover:bg-walk-green-hover"
+                      : "bg-walk-ink text-white hover:opacity-90"
+                  }`}
+                >
+                  Escolher {plan.name} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
           ))}
+        </div>
+
+        {/* Transparent Card Issuance & Personalization Fee Table */}
+        <div className="rounded-3xl border border-walk-border bg-walk-surface overflow-hidden">
+          <div className="p-6 border-b border-walk-border">
+            <h2 className="text-xl font-extrabold text-walk-ink">
+              Tabela de emissão e personalização de cartões
+            </h2>
+            <p className="mt-1 text-xs text-walk-ink-secondary">
+              Todos os planos suportam redes Visa e Mastercard, cartões virtuais
+              descartáveis gratuitos e alteração livre de cores no Cartão Clássico.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-walk-surface-alt border-b border-walk-border text-walk-ink-muted uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="py-3.5 px-5">Plano</th>
+                  <th className="py-3.5 px-4">Físico</th>
+                  <th className="py-3.5 px-4">Virtual</th>
+                  <th className="py-3.5 px-4">Descartável</th>
+                  <th className="py-3.5 px-4">Nome gravado</th>
+                  <th className="py-3.5 px-4">Ícone</th>
+                  <th className="py-3.5 px-5">Imagem completa</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-walk-border text-walk-ink">
+                {CARD_PLAN_LIST.map((p) => (
+                  <tr key={p.id} className="hover:bg-walk-surface-alt/50">
+                    <td className="py-3.5 px-5 font-bold">
+                      {p.name}{" "}
+                      <span className="font-mono font-normal text-walk-ink-muted">
+                        ({p.billingLabel})
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">
+                      {p.issuancePhysicalEurMinor === 0
+                        ? "Incluído"
+                        : formatMinorMoney(p.issuancePhysicalEurMinor, "EUR")}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">
+                      {p.issuanceVirtualEurMinor === 0
+                        ? "Grátis"
+                        : formatMinorMoney(p.issuanceVirtualEurMinor, "EUR")}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-walk-green-text font-semibold">
+                      Grátis
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">
+                      {p.customTextFeeEurMinor === 0
+                        ? "Incluído"
+                        : formatMinorMoney(p.customTextFeeEurMinor, "EUR")}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">
+                      {p.customIconFeeEurMinor === 0
+                        ? "Incluído"
+                        : formatMinorMoney(p.customIconFeeEurMinor, "EUR")}
+                    </td>
+                    <td className="py-3.5 px-5 font-mono">
+                      {p.customImageFeeEurMinor === 0
+                        ? "Incluído"
+                        : formatMinorMoney(p.customImageFeeEurMinor, "EUR")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Honest Transparency Banner */}
+        <div className="rounded-2xl border border-walk-border bg-walk-info-bg/50 p-5 flex items-start gap-3 text-xs text-walk-ink-secondary leading-relaxed">
+          <Info className="h-4 w-4 text-walk-info shrink-0 mt-0.5" />
+          <p>
+            <strong className="text-walk-ink">
+              Transparência de demonstração WALK:
+            </strong>{" "}
+            os valores acima são referência conceptual inspirada no mercado
+            europeu (Portugal) e são aplicados de forma real dentro do ledger de
+            demonstração WALK para testar emissão, upgrades e personalização de
+            cartões. Não há cobrança bancária real nem concessão de crédito real.
+          </p>
         </div>
       </section>
     </div>

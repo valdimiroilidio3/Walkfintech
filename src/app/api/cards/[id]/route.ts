@@ -4,7 +4,7 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
-import { updateUserCard } from "@/lib/services/card.service";
+import { updateUserCardWithReceipt } from "@/lib/services/card.service";
 import { cardUpdateSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -20,7 +20,6 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const advanceOrderDemo = Boolean(body.advanceOrderDemo);
     const parsed = cardUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return jsonError(
@@ -29,11 +28,8 @@ export async function PATCH(
       );
     }
 
-    const card = updateUserCard(auth.user.id, id, {
-      ...parsed.data,
-      advanceOrderDemo,
-    });
-    return NextResponse.json({ card });
+    const result = updateUserCardWithReceipt(auth.user.id, id, parsed.data);
+    return NextResponse.json({ card: result.card, receipt: result.receipt });
   } catch (err) {
     return jsonError(
       err instanceof Error ? err.message : "Erro ao atualizar cartão.",

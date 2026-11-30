@@ -1,0 +1,384 @@
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import type {
+  CardCustomIcon,
+  CardCustomIconPosition,
+  CardFunction,
+  CardNetwork,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+/* -------------------------------------------------------------------------- */
+/* 1. Network Badge (Visa / Mastercard) + Debit / Credit Function Tag         */
+/* -------------------------------------------------------------------------- */
+
+export function WalkCardNetworkBadge({
+  network,
+  cardFunction = "debit",
+  isLightSurface = false,
+  compact = false,
+}: {
+  network: CardNetwork;
+  cardFunction?: CardFunction;
+  isLightSurface?: boolean;
+  compact?: boolean;
+}) {
+  const fnLabel = cardFunction === "credit" ? "CRÉDITO" : "DÉBITO";
+
+  return (
+    <div
+      data-testid="walk-card-network-badge"
+      data-network={network}
+      data-card-function={cardFunction}
+      className="flex flex-col items-end gap-0.5 shrink-0"
+    >
+      <span
+        className={cn(
+          "rounded px-1.5 py-[1px] font-mono font-semibold uppercase tracking-[0.14em]",
+          compact ? "text-[7px]" : "text-[8px]",
+          isLightSurface
+            ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20"
+            : "bg-white/12 text-white/90 border border-white/20"
+        )}
+      >
+        {fnLabel}
+      </span>
+
+      {network === "visa" ? (
+        <div
+          className="flex items-center"
+          aria-label={`Rede Visa ${cardFunction === "credit" ? "Crédito" : "Débito"}`}
+        >
+          <span
+            className={cn(
+              "font-sans font-black italic tracking-[-0.04em] leading-none select-none",
+              compact ? "text-[15px]" : "text-[18px]",
+              isLightSurface ? "text-[#142688]" : "text-white"
+            )}
+          >
+            VISA
+          </span>
+        </div>
+      ) : (
+        <div
+          className="flex items-center gap-1"
+          aria-label={`Rede Mastercard ${cardFunction === "credit" ? "Crédito" : "Débito"}`}
+        >
+          <svg
+            viewBox="0 0 36 22"
+            className={compact ? "h-4 w-6" : "h-[19px] w-[30px]"}
+            aria-hidden="true"
+          >
+            <circle cx="13" cy="11" r="9.5" fill="#EB001B" />
+            <circle cx="23" cy="11" r="9.5" fill="#F79E1B" fillOpacity="0.92" />
+            <path
+              d="M18 3.65a9.5 9.5 0 0 0 0 14.7 9.5 9.5 0 0 0 0-14.7Z"
+              fill="#FF5F00"
+            />
+          </svg>
+          <span
+            className={cn(
+              "font-sans font-semibold tracking-tight leading-none select-none",
+              compact ? "text-[8.5px]" : "text-[9.5px]",
+              isLightSurface ? "text-[#0F172A]" : "text-white/95"
+            )}
+          >
+            mastercard
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. Engraved Custom Card Icon Overlay                                       */
+/* -------------------------------------------------------------------------- */
+
+function CustomIconGlyph({
+  icon,
+  className,
+}: {
+  icon: CardCustomIcon;
+  className?: string;
+}) {
+  if (icon === "walk") {
+    return <WalkBrandMark variant="card" size={24} decorative className={className} />;
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {icon === "star" && (
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      )}
+      {icon === "plane" && (
+        <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+      )}
+      {icon === "bolt" && <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />}
+      {icon === "crown" && (
+        <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+      )}
+      {icon === "compass" && (
+        <>
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </>
+      )}
+      {icon === "mountain" && (
+        <>
+          <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
+          <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19" />
+        </>
+      )}
+      {icon === "flame" && (
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+      )}
+      {icon === "diamond" && (
+        <>
+          <path d="M6 3h12l4 6-10 13L2 9Z" />
+          <path d="M11 3 8 9l4 13 4-13-3-6" />
+          <path d="M2 9h20" />
+        </>
+      )}
+      {icon === "globe" && (
+        <>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+          <path d="M2 12h20" />
+        </>
+      )}
+      {icon === "shield" && (
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      )}
+      {icon === "music" && (
+        <>
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function WalkCardCustomIconMark({
+  icon,
+  position = "top-right",
+  isLightSurface = false,
+  compact = false,
+}: {
+  icon: CardCustomIcon;
+  position?: CardCustomIconPosition;
+  isLightSurface?: boolean;
+  compact?: boolean;
+}) {
+  const posClasses =
+    position === "center"
+      ? "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+      : position === "bottom-left"
+        ? compact
+          ? "left-4 bottom-12"
+          : "left-6 bottom-16"
+        : compact
+          ? "right-11 top-4"
+          : "right-14 top-5";
+
+  const sizeClasses =
+    position === "center"
+      ? compact
+        ? "h-12 w-12"
+        : "h-16 w-16"
+      : compact
+        ? "h-6 w-6"
+        : "h-8 w-8";
+
+  return (
+    <div
+      data-testid="walk-card-custom-icon"
+      data-icon={icon}
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute z-[6] flex items-center justify-center rounded-full",
+        posClasses,
+        position === "center"
+          ? isLightSurface
+            ? "opacity-20 text-[#003328]"
+            : "opacity-22 text-white"
+          : isLightSurface
+            ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20 p-1.5 backdrop-blur-[2px]"
+            : "bg-white/12 text-white/90 border border-white/22 p-1.5 backdrop-blur-[2px]"
+      )}
+    >
+      <CustomIconGlyph icon={icon} className={sizeClasses} />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. Full-Card Custom Image / Built-In Art Skin Layer                        */
+/* -------------------------------------------------------------------------- */
+
+export function WalkCardFullImageLayer({
+  imageData,
+  opacity = 85,
+  isLightSurface = false,
+}: {
+  imageData: string;
+  opacity?: number;
+  isLightSurface?: boolean;
+}) {
+  const clampedOpacity = Math.max(0.25, Math.min(1, opacity / 100));
+
+  if (imageData.startsWith("art:")) {
+    return (
+      <div
+        data-testid="walk-card-custom-image"
+        data-image-mode="gallery"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] overflow-hidden rounded-[inherit]"
+        style={{ opacity: clampedOpacity }}
+      >
+        {imageData === "art:emerald_silk" && (
+          <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+            <defs>
+              <linearGradient id="art-es-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#022C22" />
+                <stop offset="50%" stopColor="#008542" />
+                <stop offset="100%" stopColor="#052E16" />
+              </linearGradient>
+              <linearGradient id="art-es-wave" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#56F1A3" stopOpacity="0.1" />
+                <stop offset="50%" stopColor="#A7F3D0" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.18" />
+              </linearGradient>
+            </defs>
+            <rect width="420" height="264" fill="url(#art-es-bg)" />
+            <path d="M-30 220 C 90 90, 210 260, 450 50 L 450 280 L -30 280 Z" fill="url(#art-es-wave)" opacity="0.55" />
+            <path d="M-30 160 C 120 40, 250 220, 450 10" stroke="#A7F3D0" strokeWidth="2.5" strokeOpacity="0.5" fill="none" />
+            <path d="M-30 190 C 130 70, 270 245, 450 40" stroke="#FFFFFF" strokeWidth="1.2" strokeOpacity="0.35" fill="none" />
+          </svg>
+        )}
+
+        {imageData === "art:lisbon_lines" && (
+          <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+            <defs>
+              <linearGradient id="art-lb-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#0F172A" />
+                <stop offset="52%" stopColor="#1E3A8A" />
+                <stop offset="100%" stopColor="#0E7490" />
+              </linearGradient>
+              <pattern id="art-lb-tile" width="44" height="44" patternUnits="userSpaceOnUse">
+                <path d="M22 0 L44 22 L22 44 L0 22 Z" fill="none" stroke="#93C5FD" strokeOpacity="0.28" strokeWidth="1" />
+                <circle cx="22" cy="22" r="6" fill="none" stroke="#BAE6FD" strokeOpacity="0.32" strokeWidth="1" />
+                <circle cx="22" cy="22" r="2" fill="#E0F2FE" fillOpacity="0.4" />
+              </pattern>
+            </defs>
+            <rect width="420" height="264" fill="url(#art-lb-bg)" />
+            <rect width="420" height="264" fill="url(#art-lb-tile)" />
+          </svg>
+        )}
+
+        {imageData === "art:obsidian_gold" && (
+          <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+            <defs>
+              <linearGradient id="art-og-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#09090B" />
+                <stop offset="55%" stopColor="#1C1917" />
+                <stop offset="100%" stopColor="#29200C" />
+              </linearGradient>
+              <linearGradient id="art-og-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.7" />
+                <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="#92400E" stopOpacity="0.15" />
+              </linearGradient>
+            </defs>
+            <rect width="420" height="264" fill="url(#art-og-bg)" />
+            <polygon points="210,-10 430,-10 430,275 120,275" fill="url(#art-og-gold)" opacity="0.32" />
+            <path d="M-20 230 L 380 -20" stroke="#FDE047" strokeWidth="1.6" strokeOpacity="0.55" />
+            <path d="M40 270 L 430 20" stroke="#D4AF37" strokeWidth="1" strokeOpacity="0.4" />
+          </svg>
+        )}
+
+        {imageData === "art:aurora_mesh" && (
+          <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+            <defs>
+              <radialGradient id="art-au-1" cx="20%" cy="25%" r="65%">
+                <stop offset="0%" stopColor="#34D399" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="art-au-2" cx="85%" cy="75%" r="65%">
+                <stop offset="0%" stopColor="#818CF8" stopOpacity="0.75" />
+                <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="420" height="264" fill="#090D1F" />
+            <rect width="420" height="264" fill="url(#art-au-1)" />
+            <rect width="420" height="264" fill="url(#art-au-2)" />
+            <path d="M-20 140 Q 120 40, 240 130 T 450 90" stroke="#A7F3D0" strokeWidth="2" strokeOpacity="0.4" fill="none" />
+          </svg>
+        )}
+
+        {imageData === "art:botanical_leaf" && (
+          <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+            <defs>
+              <linearGradient id="art-bt-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#022C22" />
+                <stop offset="55%" stopColor="#065F46" />
+                <stop offset="100%" stopColor="#047857" />
+              </linearGradient>
+            </defs>
+            <rect width="420" height="264" fill="url(#art-bt-bg)" />
+            <g stroke="#A7F3D0" strokeOpacity="0.32" fill="#34D399" fillOpacity="0.14" strokeWidth="1.5">
+              <path d="M320 270 C 310 180, 360 95, 435 55 C 390 140, 380 205, 395 270 Z" />
+              <path d="M240 270 C 260 155, 315 70, 390 15 C 330 110, 310 180, 325 270 Z" />
+              <path d="M-20 40 C 50 55, 115 95, 155 160 C 90 135, 30 110, -20 110 Z" />
+            </g>
+          </svg>
+        )}
+
+        {/* Adaptive contrast scrim so card digits & holder name stay legible */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(4,10,8,0.34) 0%, rgba(4,10,8,0.12) 48%, rgba(4,10,8,0.52) 100%)",
+          }}
+        />
+      </div>
+    );
+  }
+
+  // Uploaded photo (base64 data:image/...)
+  return (
+    <div
+      data-testid="walk-card-custom-image"
+      data-image-mode="upload"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[2] overflow-hidden rounded-[inherit]"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={imageData}
+        alt=""
+        className="h-full w-full object-cover object-center"
+        style={{ opacity: clampedOpacity }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isLightSurface
+            ? "linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(15,23,20,0.14) 45%, rgba(15,23,20,0.52) 100%)"
+            : "linear-gradient(180deg, rgba(4,10,8,0.42) 0%, rgba(4,10,8,0.18) 45%, rgba(4,10,8,0.62) 100%)",
+        }}
+      />
+    </div>
+  );
+}

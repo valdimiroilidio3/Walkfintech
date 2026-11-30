@@ -179,13 +179,112 @@ const CARD_TIER_VALUES = [
   "walk_black",
 ] as const;
 
+const CARD_KIND_VALUES = ["virtual", "physical", "disposable"] as const;
+const CARD_NETWORK_VALUES = ["visa", "mastercard"] as const;
+const CARD_FUNCTION_VALUES = ["debit", "credit"] as const;
+const CARD_PLAN_TIER_VALUES = [
+  "standard",
+  "plus",
+  "premium",
+  "metal",
+  "ultra",
+  "special_edition",
+] as const;
+const CARD_MATERIAL_VALUES = [
+  "polymer",
+  "brushed_metal",
+  "matte_titanium",
+  "carbon",
+  "platinum_plated",
+] as const;
+const CARD_COLOR_PRESET_VALUES = [
+  "classic_forest",
+  "classic_emerald",
+  "classic_obsidian",
+  "classic_pearl",
+  "classic_ocean",
+  "classic_crimson",
+  "sage_green",
+  "slate_grey",
+  "midnight_blue",
+  "rose_quartz",
+  "metal_black",
+  "metal_gold",
+  "metal_bronze",
+  "metal_silver",
+  "ultra_platinum",
+  "ultra_obsidian_plat",
+  "edition_pulse",
+  "edition_aurora",
+] as const;
+const CARD_CUSTOM_ICON_VALUES = [
+  "star",
+  "plane",
+  "bolt",
+  "crown",
+  "compass",
+  "mountain",
+  "flame",
+  "diamond",
+  "globe",
+  "shield",
+  "music",
+  "walk",
+] as const;
+const CARD_ICON_POSITION_VALUES = [
+  "top-right",
+  "center",
+  "bottom-left",
+] as const;
+
+const SAFE_CARD_ART_KEY_REGEX =
+  /^art:(emerald_silk|lisbon_lines|obsidian_gold|aurora_mesh|botanical_leaf)$/;
+
+const customCardImageSchema = z
+  .string()
+  .max(420_000, "A imagem personalizada excede o limite permitido (300 KB).")
+  .refine(
+    (val) =>
+      val === "" ||
+      SAFE_CARD_ART_KEY_REGEX.test(val) ||
+      SAFE_AVATAR_DATA_URL_REGEX.test(val),
+    "Formato de imagem inválido. Carrega PNG, JPEG ou WebP (máx. 300 KB) ou escolhe da galeria."
+  )
+  .nullable()
+  .optional();
+
+const customCardTextSchema = z
+  .string()
+  .refine(
+    (val) => !CONTROL_CHARS_REGEX.test(val),
+    "O texto gravado contém caracteres inválidos."
+  )
+  .transform((val) => val.trim())
+  .refine(
+    (val) => val.length <= 24,
+    "O texto gravado no cartão pode ter no máximo 24 caracteres."
+  )
+  .nullable()
+  .optional();
+
 export const cardCreateSchema = z.object({
   accountId: z.string().min(1),
+  paymentAccountId: z.string().min(1).optional(),
   label: z.string().trim().min(2, "Dá um nome ao cartão.").max(40),
-  tier: z.enum(CARD_TIER_VALUES),
-  kind: z.enum(["virtual", "physical"]),
-  material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]),
-  accent: z.enum(["emerald", "forest", "silver", "obsidian"]),
+  holderName: z.string().trim().min(2).max(42).optional(),
+  tier: z.enum(CARD_TIER_VALUES).default("walk_forest"),
+  kind: z.enum(CARD_KIND_VALUES),
+  network: z.enum(CARD_NETWORK_VALUES).default("visa"),
+  cardFunction: z.enum(CARD_FUNCTION_VALUES).default("debit"),
+  planTier: z.enum(CARD_PLAN_TIER_VALUES).default("standard"),
+  colorPreset: z.enum(CARD_COLOR_PRESET_VALUES).optional(),
+  customText: customCardTextSchema,
+  customIcon: z.enum(CARD_CUSTOM_ICON_VALUES).nullable().optional(),
+  customIconPosition: z.enum(CARD_ICON_POSITION_VALUES).default("top-right"),
+  customImageData: customCardImageSchema,
+  customImageOpacity: z.number().int().min(25).max(100).default(85),
+  material: z.enum(CARD_MATERIAL_VALUES).optional(),
+  accent: z.enum(["emerald", "forest", "silver", "obsidian"]).default("emerald"),
   monthlyLimitMinor: z.number().int().min(5_000).max(5_000_000).default(200_000),
   dailyLimitMinor: z.number().int().min(2_000).max(1_000_000).default(50_000),
   shippingCity: z.string().trim().max(80).optional(),
@@ -194,8 +293,19 @@ export const cardCreateSchema = z.object({
 export const cardUpdateSchema = z.object({
   status: z.enum(["active", "frozen", "cancelled"]).optional(),
   label: z.string().trim().min(2).max(40).optional(),
+  holderName: z.string().trim().min(2).max(42).optional(),
   tier: z.enum(CARD_TIER_VALUES).optional(),
-  material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]).optional(),
+  network: z.enum(CARD_NETWORK_VALUES).optional(),
+  cardFunction: z.enum(CARD_FUNCTION_VALUES).optional(),
+  planTier: z.enum(CARD_PLAN_TIER_VALUES).optional(),
+  colorPreset: z.enum(CARD_COLOR_PRESET_VALUES).optional(),
+  customText: customCardTextSchema,
+  customIcon: z.enum(CARD_CUSTOM_ICON_VALUES).nullable().optional(),
+  customIconPosition: z.enum(CARD_ICON_POSITION_VALUES).optional(),
+  customImageData: customCardImageSchema,
+  customImageOpacity: z.number().int().min(25).max(100).optional(),
+  paymentAccountId: z.string().min(1).optional(),
+  material: z.enum(CARD_MATERIAL_VALUES).optional(),
   accent: z.enum(["emerald", "forest", "silver", "obsidian"]).optional(),
   monthlyLimitMinor: z.number().int().min(5_000).max(5_000_000).optional(),
   dailyLimitMinor: z.number().int().min(2_000).max(1_000_000).optional(),
@@ -203,6 +313,11 @@ export const cardUpdateSchema = z.object({
   internationalEnabled: z.boolean().optional(),
   contactlessEnabled: z.boolean().optional(),
   atmEnabled: z.boolean().optional(),
+  advanceOrderDemo: z.boolean().optional(),
+});
+
+export const cardRegenerateSchema = z.object({
+  reason: z.enum(["manual", "simulated_purchase"]).default("manual"),
 });
 
 export const servicePaymentSchema = z.object({

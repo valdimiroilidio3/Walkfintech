@@ -4,7 +4,10 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
-import { createUserCard, listUserCards } from "@/lib/services/card.service";
+import {
+  createUserCardWithReceipt,
+  listUserCards,
+} from "@/lib/services/card.service";
 import { cardCreateSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -15,7 +18,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const blocked = guardCsrfAndRateLimit(request, "card_create", 12, 60_000);
+  const blocked = guardCsrfAndRateLimit(request, "card_create", 15, 60_000);
   if (blocked) return blocked;
 
   const auth = requireAuth(request);
@@ -31,15 +34,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const card = createUserCard({
+    const result = createUserCardWithReceipt({
       userId: auth.user.id,
       ...parsed.data,
     });
-    return NextResponse.json({ card }, { status: 201 });
+    return NextResponse.json(
+      { card: result.card, receipt: result.receipt },
+      { status: 201 }
+    );
   } catch (err) {
+    const status =
+      typeof (err as { statusCode?: unknown })?.statusCode === "number"
+        ? (err as { statusCode: number }).statusCode
+        : 400;
     return jsonError(
       err instanceof Error ? err.message : "Erro ao criar cartão.",
-      400
+      status
     );
   }
 }

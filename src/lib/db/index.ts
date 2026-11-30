@@ -98,6 +98,131 @@ function ensureUserColumnsMigration(db: SqlDatabase): void {
   }
 }
 
+function ensureCardColumnsMigration(db: SqlDatabase): void {
+  const tableRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cards'")
+    .get() as { sql?: string } | undefined;
+
+  const columns = db.prepare("PRAGMA table_info(cards)").all();
+  const existing = new Set(columns.map((c) => String(c.name)));
+
+  // If the legacy table only allows ('virtual', 'physical') in CHECK(kind ...),
+  // rebuild the cards table non-destructively so 'disposable' is supported.
+  const needsKindCheckUpgrade =
+    Boolean(tableRow?.sql) && !String(tableRow?.sql).includes("'disposable'");
+
+  if (needsKindCheckUpgrade) {
+    db.exec("PRAGMA foreign_keys = OFF");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec(`
+        CREATE TABLE cards_migrated (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          label TEXT NOT NULL,
+          holder_name TEXT NOT NULL,
+          tier TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK(kind IN ('virtual', 'physical', 'disposable')),
+          network TEXT NOT NULL DEFAULT 'visa',
+          card_function TEXT NOT NULL DEFAULT 'debit',
+          plan_tier TEXT NOT NULL DEFAULT 'standard',
+          color_preset TEXT NOT NULL DEFAULT 'classic_forest',
+          custom_text TEXT,
+          custom_icon TEXT,
+          custom_icon_position TEXT NOT NULL DEFAULT 'top-right',
+          custom_image_data TEXT,
+          custom_image_opacity INTEGER NOT NULL DEFAULT 85,
+          disposable_uses_count INTEGER NOT NULL DEFAULT 0,
+          issuance_fee_paid_minor INTEGER NOT NULL DEFAULT 0,
+          issuance_tx_id TEXT,
+          status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'frozen', 'cancelled')),
+          last4 TEXT NOT NULL,
+          expiry_display TEXT NOT NULL,
+          material TEXT NOT NULL,
+          accent TEXT NOT NULL,
+          monthly_limit_minor INTEGER NOT NULL,
+          daily_limit_minor INTEGER NOT NULL,
+          online_payments_enabled INTEGER NOT NULL DEFAULT 1,
+          international_enabled INTEGER NOT NULL DEFAULT 1,
+          contactless_enabled INTEGER NOT NULL DEFAULT 1,
+          atm_enabled INTEGER NOT NULL DEFAULT 1,
+          order_status TEXT,
+          shipping_city TEXT,
+          created_at TEXT NOT NULL
+        );
+      `);
+      db.exec(`
+        INSERT INTO cards_migrated (
+          id, user_id, account_id, label, holder_name, tier, kind,
+          network, card_function, plan_tier, color_preset,
+          custom_text, custom_icon, custom_icon_position,
+          custom_image_data, custom_image_opacity,
+          disposable_uses_count, issuance_fee_paid_minor, issuance_tx_id,
+          status, last4, expiry_display, material, accent,
+          monthly_limit_minor, daily_limit_minor,
+          online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
+          order_status, shipping_city, created_at
+        )
+        SELECT
+          id, user_id, account_id, label, holder_name, tier, kind,
+          ${existing.has("network") ? "network" : "'visa'"},
+          ${existing.has("card_function") ? "card_function" : "'debit'"},
+          ${existing.has("plan_tier") ? "plan_tier" : "'standard'"},
+          ${existing.has("color_preset") ? "color_preset" : "'classic_forest'"},
+          ${existing.has("custom_text") ? "custom_text" : "NULL"},
+          ${existing.has("custom_icon") ? "custom_icon" : "NULL"},
+          ${existing.has("custom_icon_position") ? "custom_icon_position" : "'top-right'"},
+          ${existing.has("custom_image_data") ? "custom_image_data" : "NULL"},
+          ${existing.has("custom_image_opacity") ? "custom_image_opacity" : "85"},
+          ${existing.has("disposable_uses_count") ? "disposable_uses_count" : "0"},
+          ${existing.has("issuance_fee_paid_minor") ? "issuance_fee_paid_minor" : "0"},
+          ${existing.has("issuance_tx_id") ? "issuance_tx_id" : "NULL"},
+          status, last4, expiry_display, material, accent,
+          monthly_limit_minor, daily_limit_minor,
+          online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
+          order_status, shipping_city, created_at
+        FROM cards;
+      `);
+      db.exec("DROP TABLE cards");
+      db.exec("ALTER TABLE cards_migrated RENAME TO cards");
+      db.exec("CREATE INDEX IF NOT EXISTS idx_cards_user ON cards(user_id)");
+      db.exec("COMMIT");
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {
+        // already rolled back
+      }
+      throw err;
+    } finally {
+      db.exec("PRAGMA foreign_keys = ON");
+    }
+    return;
+  }
+
+  const additions: Array<[string, string]> = [
+    ["network", "TEXT NOT NULL DEFAULT 'visa'"],
+    ["card_function", "TEXT NOT NULL DEFAULT 'debit'"],
+    ["plan_tier", "TEXT NOT NULL DEFAULT 'standard'"],
+    ["color_preset", "TEXT NOT NULL DEFAULT 'classic_forest'"],
+    ["custom_text", "TEXT"],
+    ["custom_icon", "TEXT"],
+    ["custom_icon_position", "TEXT NOT NULL DEFAULT 'top-right'"],
+    ["custom_image_data", "TEXT"],
+    ["custom_image_opacity", "INTEGER NOT NULL DEFAULT 85"],
+    ["disposable_uses_count", "INTEGER NOT NULL DEFAULT 0"],
+    ["issuance_fee_paid_minor", "INTEGER NOT NULL DEFAULT 0"],
+    ["issuance_tx_id", "TEXT"],
+  ];
+
+  for (const [col, def] of additions) {
+    if (!existing.has(col)) {
+      db.exec(`ALTER TABLE cards ADD COLUMN ${col} ${def}`);
+    }
+  }
+}
+
 export function getDb(): SqlDatabase {
   const targetPath = resolveDbPath();
   if (globalForDb.__walkDb && globalForDb.__walkDbPath === targetPath) {
@@ -119,6 +244,7 @@ export function getDb(): SqlDatabase {
   const db = openDatabaseSync(targetPath);
   db.exec(SQLITE_SCHEMA);
   ensureUserColumnsMigration(db);
+  ensureCardColumnsMigration(db);
   seedExchangeRatesIfNeeded(db);
 
   globalForDb.__walkDb = db;
