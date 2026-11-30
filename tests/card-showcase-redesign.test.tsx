@@ -128,7 +128,7 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     }
   });
 
-  it("removes WALK ONLINE & VIAGENS from the card face while preserving essential elements", () => {
+  it("renders ultra-minimal front showcase face with multi-layer 3D depth, living motion, and full details on back face", () => {
     const html = renderToStaticMarkup(
       <WalkCard
         tier="walk_black"
@@ -155,20 +155,43 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     expect(html.toUpperCase()).not.toContain("ONLINE & VIAGENS");
     expect(html).not.toContain("WALK Online &amp; Viagens");
 
-    // Essential elements remain intact with crisp typography
-    expect(html).toContain("•••• •••• •••• 9047");
-    expect(html).toContain("INES FERREIRA");
-    expect(html).toContain("11/28");
-    expect(html).toContain("Titular");
-    expect(html).toContain("Val.");
-    expect(html).toContain("tabular-nums");
-    expect(html).toContain("whitespace-nowrap truncate");
-    expect(html).toContain('data-testid="walk-card-contactless"');
-    expect(html).toContain('data-testid="walk-card-brand-watermark"');
-    expect(html).toContain('data-engraved="true"');
-    expect(html).toContain('stroke-width="1.45"');
+    // Extract front face markup to verify strict minimalism
+    const backIdx = html.indexOf('data-card-side="back"');
+    const frontHtml = backIdx > -1 ? html.slice(0, backIdx) : html;
+    const backHtml = backIdx > -1 ? html.slice(backIdx) : "";
+
+    // Ultra-minimal front face: pure WALK mark, chip, holder, quiet •••• 9047, pure VISA mark
+    expect(frontHtml).toContain("INES FERREIRA");
+    expect(frontHtml).toContain("•••• 9047");
+    expect(frontHtml).not.toContain("•••• •••• •••• 9047");
+    expect(frontHtml).not.toContain("Titular");
+    expect(frontHtml).not.toContain("Val.");
+    expect(frontHtml).not.toContain("11/28");
+    expect(frontHtml).not.toContain("PREMIUM · VIRTUAL");
+    expect(frontHtml).not.toContain("DÉBITO");
+    expect(frontHtml).toContain("VISA");
+    expect(frontHtml).toContain("tabular-nums");
+    expect(frontHtml).toContain("whitespace-nowrap truncate");
+    expect(frontHtml).toContain('data-testid="walk-card-contactless"');
+    expect(frontHtml).toContain('data-testid="walk-card-brand-watermark"');
+    expect(frontHtml).toContain('data-engraved="true"');
+    expect(frontHtml).toContain('stroke-width="1.45"');
+
+    // Realistic 3D depth & living presence markers
     expect(html).toContain('data-showcase="true"');
+    expect(html).toContain('data-living="true"');
+    expect(html).toContain('data-3d-thickness="true"');
+    expect(html).toContain('data-testid="walk-card-anisotropic-sheen"');
+    expect(html).toContain('data-testid="walk-card-living-sheen"');
+    expect(html).toContain('data-testid="walk-card-ambient-reflection"');
+    expect(html).toContain("walk-card-living-float");
+    expect(html).toContain("walk-card-living-shadow");
     expect(html).toContain("aspect-[1.586/1]");
+
+    // Back face carries full protected card reference + expiry cleanly (real physical card ergonomics)
+    expect(backHtml).toContain("•••• •••• •••• 9047");
+    expect(backHtml).toContain("VAL. 11/28");
+    expect(backHtml).toContain("CVV •••");
 
     // Security invariant: never fabricate real 16-digit PAN or 3-digit CVV
     expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);

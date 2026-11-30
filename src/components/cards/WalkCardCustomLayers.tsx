@@ -20,11 +20,13 @@ export function WalkCardNetworkBadge({
   cardFunction = "debit",
   isLightSurface = false,
   compact = false,
+  minimal = false,
 }: {
   network: CardNetwork;
   cardFunction?: CardFunction;
   isLightSurface?: boolean;
   compact?: boolean;
+  minimal?: boolean;
 }) {
   const fnLabel = cardFunction === "credit" ? "CRÉDITO" : "DÉBITO";
 
@@ -35,17 +37,19 @@ export function WalkCardNetworkBadge({
       data-card-function={cardFunction}
       className="flex flex-col items-end gap-0.5 shrink-0"
     >
-      <span
-        className={cn(
-          "rounded px-1.5 py-[1px] font-mono font-semibold uppercase tracking-[0.14em]",
-          compact ? "text-[7px]" : "text-[8px]",
-          isLightSurface
-            ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20"
-            : "bg-white/12 text-white/90 border border-white/20"
-        )}
-      >
-        {fnLabel}
-      </span>
+      {!minimal && (
+        <span
+          className={cn(
+            "rounded px-1.5 py-[1px] font-mono font-semibold uppercase tracking-[0.14em]",
+            compact ? "text-[7px]" : "text-[8px]",
+            isLightSurface
+              ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20"
+              : "bg-white/12 text-white/90 border border-white/20"
+          )}
+        >
+          {fnLabel}
+        </span>
+      )}
 
       {network === "visa" ? (
         <div
@@ -55,9 +59,18 @@ export function WalkCardNetworkBadge({
           <span
             className={cn(
               "font-sans font-black italic tracking-[-0.04em] leading-none select-none",
-              compact ? "text-[15px]" : "text-[18px]",
-              isLightSurface ? "text-[#142688]" : "text-white"
+              minimal
+                ? "text-[20px] sm:text-[22px]"
+                : compact
+                  ? "text-[15px]"
+                  : "text-[18px]",
+              isLightSurface ? "text-[#142688]" : "text-white/95"
             )}
+            style={
+              isLightSurface
+                ? undefined
+                : { textShadow: "0 1px 3px rgba(0,0,0,0.38)" }
+            }
           >
             VISA
           </span>
@@ -69,7 +82,13 @@ export function WalkCardNetworkBadge({
         >
           <svg
             viewBox="0 0 36 22"
-            className={compact ? "h-4 w-6" : "h-[19px] w-[30px]"}
+            className={
+              minimal
+                ? "h-[22px] w-[35px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]"
+                : compact
+                  ? "h-4 w-6"
+                  : "h-[19px] w-[30px]"
+            }
             aria-hidden="true"
           >
             <circle cx="13" cy="11" r="9.5" fill="#EB001B" />
@@ -79,15 +98,17 @@ export function WalkCardNetworkBadge({
               fill="#FF5F00"
             />
           </svg>
-          <span
-            className={cn(
-              "font-sans font-semibold tracking-tight leading-none select-none",
-              compact ? "text-[8.5px]" : "text-[9.5px]",
-              isLightSurface ? "text-[#0F172A]" : "text-white/95"
-            )}
-          >
-            mastercard
-          </span>
+          {!minimal && (
+            <span
+              className={cn(
+                "font-sans font-semibold tracking-tight leading-none select-none",
+                compact ? "text-[8.5px]" : "text-[9.5px]",
+                isLightSurface ? "text-[#0F172A]" : "text-white/95"
+              )}
+            >
+              mastercard
+            </span>
+          )}
         </div>
       )}
     </div>

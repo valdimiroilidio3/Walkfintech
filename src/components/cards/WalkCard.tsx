@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState, type PointerEvent } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
   getCardVariantSpec,
@@ -115,186 +115,253 @@ export function WalkCard({
   });
 
   const canTilt = interactive && !prefersReducedMotion;
+  const isLivingIdle = Boolean(showcase && canTilt && !hovered && !flipped);
   const isMutedCard =
     status === "frozen" || status === "cancelled" || isExpired;
 
-  function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+  function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
     if (!canTilt) return;
     const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
     const centeredX = nx - 0.5;
     const centeredY = ny - 0.5;
 
-    const tiltScale = showcase ? 0.55 : 1;
+    const maxRx = showcase ? 10 : WALK_BRAND_TOKENS.depth3d.maxTiltXDeg;
+    const maxRy = showcase ? 14 : WALK_BRAND_TOKENS.depth3d.maxTiltYDeg;
+    const parallaxScale = showcase ? 1.45 : 1;
+
+    setHovered(true);
     setTilt({
-      rx: Number(
-        (-centeredY * WALK_BRAND_TOKENS.depth3d.maxTiltXDeg * 2 * tiltScale).toFixed(2)
-      ),
-      ry: Number(
-        (centeredX * WALK_BRAND_TOKENS.depth3d.maxTiltYDeg * 2 * tiltScale).toFixed(2)
-      ),
+      rx: Number((-centeredY * maxRx * 2).toFixed(2)),
+      ry: Number((centeredX * maxRy * 2).toFixed(2)),
       gx: Math.round(nx * 100),
       gy: Math.round(ny * 100),
       px: Number(
-        (-centeredX * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2 * tiltScale).toFixed(2)
+        (
+          -centeredX *
+          WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx *
+          2 *
+          parallaxScale
+        ).toFixed(2)
       ),
       py: Number(
-        (-centeredY * WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx * 2 * tiltScale).toFixed(2)
+        (
+          -centeredY *
+          WALK_BRAND_TOKENS.depth3d.parallaxArtworkPx *
+          2 *
+          parallaxScale
+        ).toFixed(2)
       ),
     });
   }
 
-  function handleMouseEnter() {
+  function handlePointerEnter() {
     if (!canTilt) return;
     setHovered(true);
   }
 
-  function handleMouseLeave() {
+  function handlePointerLeave() {
     setHovered(false);
     setTilt({ rx: 0, ry: 0, gx: 50, gy: 22, px: 0, py: 0 });
   }
 
-  const liftY = canTilt && hovered ? -WALK_BRAND_TOKENS.depth3d.hoverLiftPx : 0;
+  const liftY =
+    canTilt && hovered
+      ? -(showcase ? WALK_BRAND_TOKENS.depth3d.hoverLiftPx + 3 : WALK_BRAND_TOKENS.depth3d.hoverLiftPx)
+      : 0;
   const rotateY = (canTilt ? tilt.ry : 0) + (flipped ? 180 : 0);
   const rotateX = canTilt ? tilt.rx : 0;
 
   const cardShadow = isLightSurface
     ? hovered && canTilt
-      ? WALK_BRAND_TOKENS.shadows.cardElevatedLight
+      ? "0 38px 72px -18px rgba(0, 35, 24, 0.34), 0 14px 28px -8px rgba(0, 35, 24, 0.2)"
       : WALK_BRAND_TOKENS.shadows.cardLight
     : hovered && canTilt
-      ? WALK_BRAND_TOKENS.shadows.cardElevatedDark
-      : WALK_BRAND_TOKENS.shadows.cardDark;
+      ? "0 44px 86px -18px rgba(0, 0, 0, 0.78), 0 18px 34px -10px rgba(0, 0, 0, 0.56)"
+      : showcase
+        ? "0 34px 68px -18px rgba(0, 0, 0, 0.72), 0 12px 24px -8px rgba(0, 0, 0, 0.48)"
+        : WALK_BRAND_TOKENS.shadows.cardDark;
+
+  const thicknessSlices = showcase
+    ? [
+        { z: -1.1, opacity: 0.96, color: edgeCoreColor },
+        { z: -2.2, opacity: 0.92, color: isLightSurface ? "#C8D3CD" : "#27352F" },
+        { z: -3.3, opacity: 0.88, color: edgeCoreColor },
+        { z: -4.4, opacity: 0.82, color: isLightSurface ? "#9DAFA6" : "#070B09" },
+      ]
+    : [{ z: -WALK_BRAND_TOKENS.depth3d.edgeThicknessPx, opacity: 0.92, color: edgeCoreColor }];
 
   return (
     <div
       data-walk-card="true"
       data-variant={spec.id}
       data-showcase={showcase ? "true" : "false"}
+      data-living={isLivingIdle ? "true" : "false"}
       data-flipped={flipped ? "true" : "false"}
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className={cn(
-        "relative select-none mx-auto max-w-full",
+        "relative select-none mx-auto max-w-full touch-pan-y",
         studioMode
           ? "w-full"
           : showcase
-            ? "w-[min(100%,460px)] sm:w-[min(100%,490px)] lg:w-[min(100%,510px)]"
+            ? "w-[min(100%,460px)] sm:w-[min(100%,490px)] lg:w-[min(100%,515px)]"
             : compact
               ? "w-[min(100%,380px)]"
               : "w-[min(100%,410px)]",
         className
       )}
-      style={{ perspective: `${WALK_BRAND_TOKENS.depth3d.perspectivePx}px` }}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      style={{
+        perspective: `${showcase ? 1100 : WALK_BRAND_TOKENS.depth3d.perspectivePx}px`,
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
     >
-      {/* Projected contact shadow beneath the physical card */}
+      {/* Dynamic projected floor contact shadow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 -bottom-2.5 h-6 rounded-full transition-transform duration-300 ease-out"
+        className={cn(
+          "pointer-events-none absolute inset-x-5 rounded-full",
+          showcase ? "-bottom-4 h-8" : "-bottom-2.5 h-6",
+          isLivingIdle
+            ? "walk-card-living-shadow"
+            : "transition-transform duration-200 ease-out"
+        )}
         style={{
           background: isLightSurface
-            ? "rgba(0, 42, 30, 0.16)"
-            : "rgba(0, 0, 0, 0.45)",
-          filter: "blur(10px)",
-          transform: `translate3d(${-tilt.ry * 0.45}px, ${hovered && canTilt ? 4 : 0}px, 0) scaleX(${
-            hovered && canTilt ? 0.94 : 0.97
-          })`,
+            ? "radial-gradient(ellipse at center, rgba(0, 32, 22, 0.28) 0%, rgba(0, 32, 22, 0.08) 58%, transparent 80%)"
+            : "radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 52%, transparent 78%)",
+          filter: showcase ? "blur(14px)" : "blur(10px)",
+          transform: isLivingIdle
+            ? undefined
+            : `translate3d(${-tilt.ry * 0.95}px, ${
+                (hovered && canTilt ? 7 : 0) + tilt.rx * 0.45
+              }px, 0) scaleX(${hovered && canTilt ? 0.91 : 0.96})`,
         }}
       />
 
-      {/* 3D Rotating Physical Card Assembly */}
-      <div
-        className={cn(
-          "relative aspect-[1.586/1] w-full [transform-style:preserve-3d]",
-          prefersReducedMotion
-            ? "transition-none"
-            : "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          isMutedCard && "saturate-50 opacity-85"
-        )}
-        style={{
-          borderRadius: WALK_BRAND_TOKENS.radii.card,
-          transform: `translateY(${liftY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
-          boxShadow: cardShadow,
-        }}
-      >
-        {/* Subtle physical lateral core thickness slab (creates tactile edge depth) */}
+      {/* Ambient surface-tinted floor bounce reflection */}
+      {showcase && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit]"
+          data-testid="walk-card-ambient-reflection"
+          className="pointer-events-none absolute -inset-x-4 -bottom-6 h-10 rounded-full opacity-55"
           style={{
-            backgroundColor: edgeCoreColor,
-            transform: `translateZ(-${WALK_BRAND_TOKENS.depth3d.edgeThicknessPx}px)`,
-            opacity: 0.92,
+            background: `radial-gradient(ellipse at ${tilt.gx}% 50%, ${edgeCoreColor} 0%, transparent 72%)`,
+            filter: "blur(22px)",
           }}
         />
+      )}
 
-        {/* FRONT FACE */}
-        <WalkCardFace
-          side="front"
-          spec={spec}
-          material={material}
-          accent={accent}
-          holderName={holderName}
-          last4={last4}
-          expiryDisplay={expiryDisplay}
-          label={label}
-          status={status}
-          isExpired={isExpired}
-          currency={currency}
-          kind={kind}
-          network={network}
-          cardFunction={cardFunction}
-          planTier={planTier}
-          colorPreset={colorPreset}
-          customText={customText}
-          customIcon={customIcon}
-          customIconPosition={customIconPosition}
-          customImageData={customImageData}
-          customImageOpacity={customImageOpacity}
-          studioDesign={studioDesign}
-          contactlessEnabled={contactlessEnabled}
-          disposableUsesCount={disposableUsesCount}
-          maskSensitive={maskSensitive}
-          compact={compact}
-          showcase={showcase}
-          hideLabel={showcase || studioMode}
-          interactive={canTilt}
-          specularX={tilt.gx}
-          specularY={tilt.gy}
-          parallaxX={canTilt ? tilt.px : 0}
-          parallaxY={canTilt ? tilt.py : 0}
-        />
+      {/* Living 3D idle motion wrapper (smoothly yields to pointer tilt when hovered/flipped) */}
+      <div
+        className={cn(
+          "w-full [transform-style:preserve-3d]",
+          isLivingIdle && "walk-card-living-float"
+        )}
+      >
+        {/* 3D Rotating Physical Card Assembly */}
+        <div
+          className={cn(
+            "relative aspect-[1.586/1] w-full [transform-style:preserve-3d]",
+            prefersReducedMotion
+              ? "transition-none"
+              : hovered
+                ? "transition-transform duration-150 ease-out"
+                : "transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            isMutedCard && "saturate-50 opacity-85"
+          )}
+          style={{
+            borderRadius: WALK_BRAND_TOKENS.radii.card,
+            transform: `translateY(${liftY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+            boxShadow: cardShadow,
+          }}
+        >
+          {/* Multi-layer machined metallic lateral slab thickness (tactile 3D physical edge) */}
+          {thicknessSlices.map((slice, idx) => (
+            <div
+              key={slice.z}
+              aria-hidden="true"
+              data-3d-thickness={idx === 0 ? "true" : undefined}
+              className="pointer-events-none absolute inset-0 rounded-[inherit]"
+              style={{
+                backgroundColor: slice.color,
+                transform: `translateZ(${slice.z}px)`,
+                opacity: slice.opacity,
+              }}
+            />
+          ))}
 
-        {/* BACK FACE */}
-        <WalkCardFace
-          side="back"
-          spec={spec}
-          material={material}
-          accent={accent}
-          holderName={holderName}
-          last4={last4}
-          expiryDisplay={expiryDisplay}
-          label={label}
-          status={status}
-          isExpired={isExpired}
-          currency={currency}
-          kind={kind}
-          network={network}
-          cardFunction={cardFunction}
-          planTier={planTier}
-          colorPreset={colorPreset}
-          studioDesign={studioDesign}
-          contactlessEnabled={contactlessEnabled}
-          disposableUsesCount={disposableUsesCount}
-          maskSensitive={maskSensitive}
-          compact={compact}
-          showcase={showcase}
-          hideLabel={showcase || studioMode}
-          interactive={false}
-        />
+          {/* FRONT FACE */}
+          <WalkCardFace
+            side="front"
+            spec={spec}
+            material={material}
+            accent={accent}
+            holderName={holderName}
+            last4={last4}
+            expiryDisplay={expiryDisplay}
+            label={label}
+            status={status}
+            isExpired={isExpired}
+            currency={currency}
+            kind={kind}
+            network={network}
+            cardFunction={cardFunction}
+            planTier={planTier}
+            colorPreset={colorPreset}
+            customText={customText}
+            customIcon={customIcon}
+            customIconPosition={customIconPosition}
+            customImageData={customImageData}
+            customImageOpacity={customImageOpacity}
+            studioDesign={studioDesign}
+            contactlessEnabled={contactlessEnabled}
+            disposableUsesCount={disposableUsesCount}
+            maskSensitive={maskSensitive}
+            compact={compact}
+            showcase={showcase}
+            hideLabel={showcase || studioMode}
+            living={isLivingIdle}
+            interactive={canTilt}
+            specularX={tilt.gx}
+            specularY={tilt.gy}
+            parallaxX={canTilt ? tilt.px : 0}
+            parallaxY={canTilt ? tilt.py : 0}
+          />
+
+          {/* BACK FACE */}
+          <WalkCardFace
+            side="back"
+            spec={spec}
+            material={material}
+            accent={accent}
+            holderName={holderName}
+            last4={last4}
+            expiryDisplay={expiryDisplay}
+            label={label}
+            status={status}
+            isExpired={isExpired}
+            currency={currency}
+            kind={kind}
+            network={network}
+            cardFunction={cardFunction}
+            planTier={planTier}
+            colorPreset={colorPreset}
+            studioDesign={studioDesign}
+            contactlessEnabled={contactlessEnabled}
+            disposableUsesCount={disposableUsesCount}
+            maskSensitive={maskSensitive}
+            compact={compact}
+            showcase={showcase}
+            hideLabel={showcase || studioMode}
+            living={false}
+            interactive={false}
+          />
+        </div>
       </div>
     </div>
   );
