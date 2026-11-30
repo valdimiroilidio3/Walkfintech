@@ -4,6 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
+import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
+import {
+  DEMO_EXPENSE_SERIES,
+  DEMO_TRANSACTIONS_PREVIEW,
+  DEMO_WALLET_CURRENCIES,
+  HERO_BENEFITS,
+  WALK_LANDING_BREAKPOINTS,
+  WALK_LANDING_COLORS,
+} from "@/components/public/landing/landing-tokens";
+import { AnalyticsPhoneContent } from "@/components/public/landing/AnalyticsPhoneContent";
+import { WalletPhoneContent } from "@/components/public/landing/WalletPhoneContent";
 import { WalkHeroCard3D } from "@/components/public/WalkHeroCard3D";
 import { WalkStackedCards3D } from "@/components/public/WalkStackedCards3D";
 import {
@@ -21,7 +32,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 
-describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Accessibility", () => {
+describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessibility", () => {
   it("exports specific Portuguese SEO and Open Graph metadata", () => {
     expect(String(homeMetadata.title)).toContain("WALK Fintech");
     expect(String(homeMetadata.description)).toContain("EUR");
@@ -30,21 +41,84 @@ describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Acces
     expect((homeMetadata.openGraph as { locale?: string })?.locale).toBe("pt_PT");
   });
 
-  it("renders the dark-emerald reference layout with honest product capabilities, zero invented metrics or partners, and real routes", () => {
+  it("defines reusable WALK landing design tokens matching the obsidian-emerald palette and validated breakpoints", () => {
+    expect(WALK_LANDING_COLORS).toMatchObject({
+      bgPrimary: "#020806",
+      bgSecondary: "#06130F",
+      surfaceElevated: "#0B1A15",
+      greenPrimary: "#00F58A",
+      greenSecondary: "#00C978",
+      greenSoft: "#A2FFC9",
+      textPrimary: "#F5F8F6",
+      textSecondary: "#A1ADA7",
+      borderSubtle: "rgba(160, 255, 205, 0.14)",
+    });
+    expect(WALK_LANDING_BREAKPOINTS).toMatchObject({
+      xs: 320,
+      sm: 375,
+      mobileMax: 430,
+      tablet: 768,
+      desktop: 1024,
+      wide: 1440,
+    });
+    expect(DEMO_WALLET_CURRENCIES.map((c) => c.code)).toEqual([
+      "EUR",
+      "USD",
+      "GBP",
+      "MZN",
+    ]);
+    expect(HERO_BENEFITS.map((b) => b.title)).toEqual([
+      "Rápido",
+      "Seguro",
+      "Multimoeda",
+      "Inteligente",
+    ]);
+    expect(DEMO_EXPENSE_SERIES).toHaveLength(7);
+    expect(DEMO_TRANSACTIONS_PREVIEW.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("renders the cinematic obsidian-emerald landing page with headline, 4 benefits, 3 CTAs, dual smartphones, honest capabilities, and real routes", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
-    // Deep forest-obsidian canvas & luminous emerald system
-    expect(html).toContain("#07140D");
-    expect(html).toContain("#10241A");
-    expect(html).toContain("#19D83F");
+    // Exact obsidian-emerald design tokens
+    expect(html).toContain("#020806");
+    expect(html).toContain("#06130F");
+    expect(html).toContain("#0B1A15");
+    expect(html).toContain("#00F58A");
+    expect(html).toContain("#F5F8F6");
+    expect(html).toContain("#A1ADA7");
 
-    // Hero headline, subtitle & primary CTA
-    expect(html).toContain("O teu dinheiro.");
-    expect(html).toContain("mundo.");
+    // Hero headline, subtitle & 3 conversion paths
+    expect(html).toContain("Bem-vindo à");
     expect(html).toContain("WALK.");
-    expect(html).toContain("Começar agora");
+    expect(html).toContain(
+      "O teu dinheiro. Mais controlo. Mais possibilidades."
+    );
+    expect(html).toContain("Criar conta");
+    expect(html).toContain("Já tenho conta");
+    expect(html).toContain("Queres explorar de imediato?");
+    expect(html).toContain("Aceder à conta demo");
     expect(html).toContain('href="/registar"');
+    expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
+
+    // 4 hero benefits
+    expect(html).toContain("Rápido");
+    expect(html).toContain("Seguro");
+    expect(html).toContain("Multimoeda");
+    expect(html).toContain("Inteligente");
+
+    // Dual overlapping smartphones explicitly marked as demonstration
+    expect(html).toContain("Pré-visualização demonstrativa do dashboard principal WALK");
+    expect(html).toContain("Pré-visualização demonstrativa do ecrã de análise financeira WALK");
+    expect(html).toContain("Saldo demonstrativo");
+    expect(html).toContain("Análise financeira");
+    expect(html).toContain("Enviar");
+    expect(html).toContain("Receber");
+    expect(html).toContain("Pagar");
+
+    // Horizontal overflow guard
+    expect(html).toContain("overflow-x-clip");
 
     // 4-column verifiable capabilities panel (no fabricated user or transaction counts)
     expect(html).toContain("4 moedas");
@@ -79,7 +153,6 @@ describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Acces
     // Compact security & closing CTA section
     expect(html).toContain('id="seguranca"');
     expect(html).toContain('href="/seguranca"');
-    expect(html).toContain('href="/entrar"');
 
     // Strict honesty: zero real 16-digit PANs, zero CVV, zero invented cashback or third-party brands
     expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
@@ -88,6 +161,32 @@ describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Acces
     expect(html).not.toMatch(
       /\b(Upwork|Petal|Rakuten|Vice|Dell|Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard|GreenBank)\b/i
     );
+  });
+
+  it("renders front and rear hero smartphone mockups with tabular balances, currency selector, SVG chart, and real app deep-links", () => {
+    const frontHtml = renderToStaticMarkup(
+      <WalletPhoneContent selectedCurrency="MZN" onSelectCurrency={() => {}} />
+    );
+    expect(frontHtml).toContain("Demo");
+    expect(frontHtml).toContain("862 400,00 MT");
+    expect(frontHtml).toContain("tabular-nums");
+    expect(frontHtml).toContain('aria-label="Selecionar moeda de demonstração"');
+    expect(frontHtml).toContain('href="/entrar?next=/app/transferencias"');
+    expect(frontHtml).toContain('href="/entrar?next=/app/contas"');
+    expect(frontHtml).toContain('href="/entrar?next=/app/pagamentos"');
+    expect(frontHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+
+    const rearHtml = renderToStaticMarkup(<AnalyticsPhoneContent />);
+    expect(rearHtml).toContain("Análise financeira");
+    expect(rearHtml).toContain("Despesas da semana · Demo");
+    expect(rearHtml).toContain("-14,2%");
+    expect(rearHtml).toContain("Gráfico demonstrativo de evolução de despesas semanais");
+    expect(rearHtml).toContain("Movimentos recentes (demo)");
+    expect(rearHtml).toContain("Câmbio EUR → USD");
+
+    const heroHtml = renderToStaticMarkup(<CinematicHeroSection />);
+    expect(heroHtml).toContain('aria-labelledby="walk-hero-heading"');
+    expect(heroHtml).toContain('id="walk-hero-heading"');
   });
 
   it("renders WalkHeroCard3D and WalkStackedCards3D with masked non-sensitive card visuals and accessible labels", () => {
@@ -151,15 +250,20 @@ describe("Public Landing Page — High-Fidelity Visual Redesign, Honesty & Acces
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders PublicHeader and PublicFooter with accessible landmarks and real routes", () => {
+  it("renders PublicHeader and PublicFooter with accessible landmarks, Boas-vindas, Voltar ao site, mobile menu button, and real routes", () => {
     const headerHtml = renderToStaticMarkup(<PublicHeader />);
     expect(headerHtml).toContain("Saltar para o conteúdo principal");
+    expect(headerHtml).toContain("Boas-vindas");
+    expect(headerHtml).toContain('href="/boas-vindas?replay=1"');
+    expect(headerHtml).toContain("Voltar ao site");
     expect(headerHtml).toContain('href="#funcionalidades"');
     expect(headerHtml).toContain('href="#cartoes"');
     expect(headerHtml).toContain('href="#seguranca"');
     expect(headerHtml).toContain('href="/sobre"');
     expect(headerHtml).toContain('href="/entrar"');
     expect(headerHtml).toContain("Aceder à conta");
+    expect(headerHtml).toContain('aria-controls="walk-public-mobile-menu"');
+    expect(headerHtml).toContain('aria-label="Abrir menu de navegação"');
 
     const footerHtml = renderToStaticMarkup(<PublicFooter />);
     expect(footerHtml).toContain('href="/legal/privacidade"');
