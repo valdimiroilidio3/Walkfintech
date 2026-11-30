@@ -790,7 +790,7 @@ describe("End-to-End API Security — Idempotency Lookup, Double-Click Protectio
       }),
       { params: Promise.resolve({ id: cardA.id }) }
     );
-    expect(patchHijack.status).toBe(400);
+    expect(patchHijack.status).toBe(403);
 
     // 5. Revoked / expired session returns 401 across cards, transfers, and payments
     revokeSessionByRawToken(userA.sessionToken);

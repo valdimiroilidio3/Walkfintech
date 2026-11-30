@@ -151,6 +151,40 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
+  const isDedicatedCardStudio = pathname?.startsWith("/app/cartoes/personalizar/");
+
+  if (isDedicatedCardStudio) {
+    return (
+      <div
+        data-studio-shell="true"
+        className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex flex-col"
+      >
+        {isOffline && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+          >
+            <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Sem ligação à internet. As alterações locais permanecem no ecrã até voltar a ligação.
+          </div>
+        )}
+        {sessionExpired && (
+          <div
+            role="alert"
+            className="flex items-center justify-center gap-2 bg-red-500/15 border-b border-red-500/30 px-4 py-2 text-xs font-medium text-red-700 dark:text-red-200"
+          >
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            A tua sessão expirou.{" "}
+            <Link href="/entrar" className="underline font-semibold">
+              Iniciar sessão novamente
+            </Link>
+          </div>
+        )}
+        <main className="flex-1 flex flex-col min-w-0 w-full">{children}</main>
+      </div>
+    );
+  }
+
   return (
     <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex">
       {/* Desktop Sidebar */}

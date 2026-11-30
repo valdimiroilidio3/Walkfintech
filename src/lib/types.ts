@@ -459,9 +459,77 @@ export type CardCustomIcon =
   | "globe"
   | "shield"
   | "music"
-  | "walk";
+  | "walk"
+  | "coffee"
+  | "heart"
+  | "leaf"
+  | "sparkles"
+  | "briefcase"
+  | "camera"
+  | "gamepad"
+  | "home";
 
 export type CardCustomIconPosition = "top-right" | "center" | "bottom-left";
+
+export type CardDesignStatus = "default" | "draft" | "saved";
+
+export type CardStudioPattern =
+  | "none"
+  | "walk_lines"
+  | "radial_glow"
+  | "geometric_grid"
+  | "diagonal_sheen"
+  | "topographic";
+
+export type CardStudioTextColor =
+  | "auto"
+  | "#FFFFFF"
+  | "#19D83F"
+  | "#003328"
+  | "#E2E8F0"
+  | "#FDE047"
+  | "#0F172A";
+
+export type CardStudioTextAlign = "left" | "center" | "right";
+export type CardStudioTextSize = "sm" | "md" | "lg";
+
+export interface CardStudioTextLayer {
+  content: string;
+  x: number; // normalized 0..100
+  y: number; // normalized 0..100
+  size: CardStudioTextSize;
+  align: CardStudioTextAlign;
+  color: CardStudioTextColor;
+}
+
+export interface CardStudioIconLayer {
+  icon: CardCustomIcon;
+  x: number; // normalized 0..100
+  y: number; // normalized 0..100
+  scale: number; // 0.65..1.8
+  color: CardStudioTextColor;
+}
+
+export interface CardStudioImageLayer {
+  imageData: string; // art:* gallery key or validated data:image/* base64
+  opacity: number; // 25..100
+  scale: number; // 1.0..2.0
+  offsetX: number; // -35..35 (%)
+  offsetY: number; // -35..35 (%)
+}
+
+export interface CardStudioDesign {
+  version: 1;
+  colorPreset: CardColorPreset;
+  pattern: CardStudioPattern;
+  material: CardMaterial;
+  planTier: CardPlanTier;
+  network: CardNetwork;
+  cardFunction: CardFunction;
+  textLayer: CardStudioTextLayer | null;
+  iconLayer: CardStudioIconLayer | null;
+  imageLayer: CardStudioImageLayer | null;
+}
 
 export interface CardRecord {
   id: string;
@@ -480,6 +548,10 @@ export interface CardRecord {
   customIconPosition?: CardCustomIconPosition;
   customImageData?: string | null;
   customImageOpacity?: number;
+  studioDesign?: CardStudioDesign | null;
+  studioDraft?: CardStudioDesign | null;
+  designStatus?: CardDesignStatus;
+  designUpdatedAt?: string | null;
   disposableUsesCount?: number;
   issuanceFeePaidMinor?: number;
   issuanceTxId?: string | null;

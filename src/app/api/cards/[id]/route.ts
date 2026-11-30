@@ -4,8 +4,36 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
-import { updateUserCardWithReceipt } from "@/lib/services/card.service";
+import {
+  getUserCardForStudio,
+  updateUserCardWithReceipt,
+} from "@/lib/services/card.service";
 import { cardUpdateSchema } from "@/lib/validation";
+
+function resolveServiceStatus(err: unknown, fallback = 400): number {
+  return typeof (err as { statusCode?: unknown })?.statusCode === "number"
+    ? (err as { statusCode: number }).statusCode
+    : fallback;
+}
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = requireAuth(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const { id } = await context.params;
+    const card = getUserCardForStudio(auth.user.id, id);
+    return NextResponse.json({ card });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : "Erro ao carregar cartão.",
+      resolveServiceStatus(err, 404)
+    );
+  }
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -33,7 +61,7 @@ export async function PATCH(
   } catch (err) {
     return jsonError(
       err instanceof Error ? err.message : "Erro ao atualizar cartão.",
-      400
+      resolveServiceStatus(err, 400)
     );
   }
 }

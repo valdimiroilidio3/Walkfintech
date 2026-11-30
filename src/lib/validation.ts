@@ -304,15 +304,47 @@ const CARD_CUSTOM_ICON_VALUES = [
   "shield",
   "music",
   "walk",
+  "coffee",
+  "heart",
+  "leaf",
+  "sparkles",
+  "briefcase",
+  "camera",
+  "gamepad",
+  "home",
 ] as const;
 const CARD_ICON_POSITION_VALUES = [
   "top-right",
   "center",
   "bottom-left",
 ] as const;
+const CARD_STUDIO_PATTERN_VALUES = [
+  "none",
+  "walk_lines",
+  "radial_glow",
+  "geometric_grid",
+  "diagonal_sheen",
+  "topographic",
+] as const;
+const CARD_STUDIO_TEXT_COLOR_VALUES = [
+  "auto",
+  "#FFFFFF",
+  "#19D83F",
+  "#003328",
+  "#E2E8F0",
+  "#FDE047",
+  "#0F172A",
+] as const;
 
 const SAFE_CARD_ART_KEY_REGEX =
   /^art:(emerald_silk|lisbon_lines|obsidian_gold|aurora_mesh|botanical_leaf)$/;
+
+function hasSensitiveCardDigits(val: string): boolean {
+  const digits = val.replace(/[\s\-•*]/g, "");
+  if (/\d{13,19}/.test(digits)) return true;
+  if (/\b(?:cvv|cvc|pin)\s*[:=#-]?\s*\d{3,4}\b/i.test(val)) return true;
+  return false;
+}
 
 const customCardImageSchema = z
   .string()
@@ -338,8 +370,86 @@ const customCardTextSchema = z
     (val) => val.length <= 24,
     "O texto gravado no cartão pode ter no máximo 24 caracteres."
   )
+  .refine(
+    (val) => !hasSensitiveCardDigits(val),
+    "Não insiras números de cartão (PAN), CVV ou códigos PIN no texto personalizado."
+  )
   .nullable()
   .optional();
+
+export const cardStudioTextLayerSchema = z
+  .object({
+    content: z
+      .string()
+      .refine(
+        (val) => !CONTROL_CHARS_REGEX.test(val),
+        "O texto personalizado contém caracteres inválidos."
+      )
+      .transform((val) => val.trim())
+      .refine((val) => val.length >= 1 && val.length <= 24, {
+        message: "O texto personalizado deve ter entre 1 e 24 caracteres.",
+      })
+      .refine((val) => !hasSensitiveCardDigits(val), {
+        message:
+          "Por segurança, não incluas números completos de cartão (PAN), CVV ou PIN no design.",
+      }),
+    x: z.number().min(0).max(100),
+    y: z.number().min(0).max(100),
+    size: z.enum(["sm", "md", "lg"]).default("md"),
+    align: z.enum(["left", "center", "right"]).default("center"),
+    color: z.enum(CARD_STUDIO_TEXT_COLOR_VALUES).default("auto"),
+  })
+  .strict();
+
+export const cardStudioIconLayerSchema = z
+  .object({
+    icon: z.enum(CARD_CUSTOM_ICON_VALUES),
+    x: z.number().min(0).max(100),
+    y: z.number().min(0).max(100),
+    scale: z.number().min(0.65).max(1.8).default(1),
+    color: z.enum(CARD_STUDIO_TEXT_COLOR_VALUES).default("auto"),
+  })
+  .strict();
+
+export const cardStudioImageLayerSchema = z
+  .object({
+    imageData: z
+      .string()
+      .min(1)
+      .max(420_000, "A imagem personalizada excede o limite permitido (300 KB).")
+      .refine(
+        (val) =>
+          SAFE_CARD_ART_KEY_REGEX.test(val) ||
+          SAFE_AVATAR_DATA_URL_REGEX.test(val),
+        "Formato de imagem inválido. Usa PNG, JPEG ou WebP (máx. 300 KB) ou arte da galeria."
+      ),
+    opacity: z.number().int().min(25).max(100).default(85),
+    scale: z.number().min(1).max(2).default(1),
+    offsetX: z.number().min(-35).max(35).default(0),
+    offsetY: z.number().min(-35).max(35).default(0),
+  })
+  .strict();
+
+export const cardStudioDesignSchema = z
+  .object({
+    version: z.literal(1),
+    colorPreset: z.enum(CARD_COLOR_PRESET_VALUES),
+    pattern: z.enum(CARD_STUDIO_PATTERN_VALUES).default("none"),
+    material: z.enum(CARD_MATERIAL_VALUES),
+    planTier: z.enum(CARD_PLAN_TIER_VALUES),
+    network: z.enum(CARD_NETWORK_VALUES),
+    cardFunction: z.enum(CARD_FUNCTION_VALUES),
+    textLayer: cardStudioTextLayerSchema.nullable().default(null),
+    iconLayer: cardStudioIconLayerSchema.nullable().default(null),
+    imageLayer: cardStudioImageLayerSchema.nullable().default(null),
+  })
+  .strict();
+
+export const cardStudioDraftSchema = z
+  .object({
+    draft: cardStudioDesignSchema,
+  })
+  .strict();
 
 export const cardCreateSchema = z.object({
   accountId: z.string().min(1),
@@ -378,6 +488,7 @@ export const cardUpdateSchema = z.object({
   customIconPosition: z.enum(CARD_ICON_POSITION_VALUES).optional(),
   customImageData: customCardImageSchema,
   customImageOpacity: z.number().int().min(25).max(100).optional(),
+  studioDesign: cardStudioDesignSchema.nullable().optional(),
   paymentAccountId: z.string().min(1).optional(),
   material: z.enum(CARD_MATERIAL_VALUES).optional(),
   accent: z.enum(["emerald", "forest", "silver", "obsidian"]).optional(),
