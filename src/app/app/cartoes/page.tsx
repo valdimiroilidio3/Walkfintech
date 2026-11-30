@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  CreditCard,
   Globe2,
   Info,
   Lock,
@@ -16,7 +15,9 @@ import { useAppContext } from "@/components/app/AppContext";
 import { CardWalletDeck } from "@/components/app/CardWalletDeck";
 import { TransactionDetailModal } from "@/components/app/TransactionDetailModal";
 import { TransactionListItem } from "@/components/app/TransactionListItem";
-import { WalkCardVisual } from "@/components/cards/WalkCardVisual";
+import { WalkIcon } from "@/components/brand/WalkIcon";
+import { WalkCard } from "@/components/cards/WalkCard";
+import { WalkVariantSelector } from "@/components/cards/WalkCardSelector";
 import {
   AlertBanner,
   Button,
@@ -25,6 +26,12 @@ import {
   Modal,
   Skeleton,
 } from "@/components/ui/primitives";
+import {
+  CARD_MATERIAL_META,
+  getCardVariantSpec,
+  resolveCardVariant,
+  WALK_CARD_VARIANT_LIST,
+} from "@/lib/design-tokens";
 import { formatMinorMoney } from "@/lib/money";
 import {
   fetchJsonWithTimeout,
@@ -34,26 +41,19 @@ import {
 import type {
   AccountSummary,
   CardAccent,
+  CardDesignVariant,
   CardKind,
   CardMaterial,
   CardOrderStatus,
   CardRecord,
-  CardTier,
   TransactionRecord,
 } from "@/lib/types";
 
-const TIERS: Array<{ value: CardTier; label: string }> = [
-  { value: "walk_plus", label: "WALK Plus" },
-  { value: "walk_premium", label: "WALK Premium" },
-  { value: "walk_dark", label: "WALK Dark" },
-  { value: "walk_black", label: "WALK Black" },
-];
-
 const MATERIALS: Array<{ value: CardMaterial; label: string }> = [
-  { value: "polymer", label: "Polímero" },
-  { value: "brushed_metal", label: "Metal escovado" },
-  { value: "matte_titanium", label: "Titânio mate" },
-  { value: "carbon", label: "Carbono" },
+  { value: "matte_titanium", label: CARD_MATERIAL_META.matte_titanium.label },
+  { value: "brushed_metal", label: CARD_MATERIAL_META.brushed_metal.label },
+  { value: "polymer", label: CARD_MATERIAL_META.polymer.label },
+  { value: "carbon", label: CARD_MATERIAL_META.carbon.label },
 ];
 
 const ACCENTS: Array<{ value: CardAccent; label: string }> = [
@@ -99,8 +99,8 @@ function CartoesAppInner() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newLabel, setNewLabel] = useState("WALK Viagens");
   const [newKind, setNewKind] = useState<CardKind>("virtual");
-  const [newTier, setNewTier] = useState<CardTier>("walk_dark");
-  const [newMaterial, setNewMaterial] = useState<CardMaterial>("matte_titanium");
+  const [newVariant, setNewVariant] = useState<CardDesignVariant>("walk_emerald");
+  const [newMaterial, setNewMaterial] = useState<CardMaterial>("polymer");
   const [newAccent, setNewAccent] = useState<CardAccent>("emerald");
   const [newAccountId, setNewAccountId] = useState("");
   const [newCity, setNewCity] = useState("Lisboa");
@@ -228,6 +228,13 @@ function CartoesAppInner() {
     await patchCard(card.id, { status: nextStatus }, message);
   }
 
+  function handleSelectNewVariant(variant: CardDesignVariant) {
+    const spec = getCardVariantSpec(variant);
+    setNewVariant(variant);
+    setNewMaterial(spec.defaultMaterial);
+    setNewAccent(spec.defaultAccent);
+  }
+
   async function handleCreateCard(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -240,7 +247,7 @@ function CartoesAppInner() {
       body: JSON.stringify({
         accountId: newAccountId,
         label: newLabel.trim(),
-        tier: newTier,
+        tier: newVariant,
         kind: newKind,
         material: newMaterial,
         accent: newAccent,
@@ -276,6 +283,9 @@ function CartoesAppInner() {
   const activeEffectiveStatus = activeCard
     ? resolveCardEffectiveStatus(activeCard)
     : null;
+  const activeResolvedVariant = activeCard
+    ? resolveCardVariant(activeCard.tier)
+    : "walk_forest";
   const controlsLocked =
     activeEffectiveStatus === "cancelled" || activeEffectiveStatus === "expired";
 
@@ -291,8 +301,8 @@ function CartoesAppInner() {
             Cartões WALK
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Consulta detalhes autorizados, controla bloqueios com confirmação e
-            ajusta limites por canal.
+            Explora os cartões 3D, alterna entre frente e verso, protege os dados
+            visíveis e gere bloqueios e limites reais.
           </p>
         </div>
 
@@ -332,51 +342,45 @@ function CartoesAppInner() {
       {/* Detailed Controls & Card Activity when a card is active/selected */}
       {!loading && !loadError && activeCard && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Appearance Configurator & Physical Order Status */}
+          {/* Left: 5-Edition Visual Configurator & Physical Order Status */}
           <div className="lg:col-span-5 space-y-5">
             <Card padding="md" className="space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-walk-ink">
-                  Personalização visual (Conceptual)
+                  Edição visual e acabamento
                 </h2>
                 <p className="text-xs text-walk-ink-muted">
-                  Explora categorias, materiais e acabamentos WALK em tempo real.
+                  Personaliza o conceito visual do cartão em tempo real. As edições
+                  são puramente visuais e não alteram condições comerciais.
                 </p>
               </div>
 
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-1.5">
-                    Categoria conceptual
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-2">
+                    Edição visual WALK
                   </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {TIERS.map((t) => (
-                      <button
-                        key={t.value}
-                        type="button"
-                        disabled={controlsLocked || saving}
-                        onClick={() =>
-                          void patchCard(
-                            activeCard.id,
-                            { tier: t.value },
-                            `Categoria alterada para ${t.label}.`
-                          )
-                        }
-                        className={`rounded-xl border py-2 px-2.5 text-xs font-semibold transition-colors disabled:opacity-45 ${
-                          activeCard.tier === t.value
-                            ? "border-walk-green bg-walk-green-soft text-walk-green-text"
-                            : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink"
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
+                  <WalkVariantSelector
+                    selectedVariant={activeResolvedVariant}
+                    disabled={controlsLocked || saving}
+                    onSelect={(variant) => {
+                      const spec = getCardVariantSpec(variant);
+                      void patchCard(
+                        activeCard.id,
+                        {
+                          tier: variant,
+                          material: spec.defaultMaterial,
+                          accent: spec.defaultAccent,
+                        },
+                        `Edição visual alterada para ${spec.name} (${spec.edition}).`
+                      );
+                    }}
+                  />
                 </div>
 
                 <div>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-walk-ink-muted mb-1.5">
-                    Material
+                    Material de superfície
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {MATERIALS.map((m) => (
@@ -604,7 +608,7 @@ function CartoesAppInner() {
                     key: "contactlessEnabled" as const,
                     label: "Contactless (NFC)",
                     desc: "Aproximação em terminais físicos",
-                    icon: CreditCard,
+                    walkIcon: "cards" as const,
                   },
                   {
                     key: "atmEnabled" as const,
@@ -622,7 +626,17 @@ function CartoesAppInner() {
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <toggle.icon className="h-4 w-4 text-walk-green-text mt-0.5 shrink-0" />
+                        {"walkIcon" in toggle && toggle.walkIcon ? (
+                          <WalkIcon
+                            name={toggle.walkIcon}
+                            size={16}
+                            className="text-walk-green-text mt-0.5 shrink-0"
+                          />
+                        ) : (
+                          toggle.icon && (
+                            <toggle.icon className="h-4 w-4 text-walk-green-text mt-0.5 shrink-0" />
+                          )
+                        )}
                         <div>
                           <p className="text-xs font-bold text-walk-ink">
                             {toggle.label}
@@ -661,7 +675,7 @@ function CartoesAppInner() {
                   </p>
                 </div>
                 <span className="font-mono text-xs text-walk-ink-muted">
-                  •••• {activeCard.last4}
+                  •••• {hideBalances ? "••••" : activeCard.last4}
                 </span>
               </div>
               {cardTxs.length === 0 ? (
@@ -706,8 +720,8 @@ function CartoesAppInner() {
       >
         <form onSubmit={handleCreateCard} className="space-y-4">
           <div className="flex justify-center pb-2">
-            <WalkCardVisual
-              tier={newTier}
+            <WalkCard
+              tier={newVariant}
               material={newMaterial}
               accent={newAccent}
               holderName={user.fullName.toUpperCase()}
@@ -782,17 +796,19 @@ function CartoesAppInner() {
                 htmlFor="new-card-tier"
                 className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
               >
-                Categoria
+                Edição visual
               </label>
               <select
                 id="new-card-tier"
-                value={newTier}
-                onChange={(e) => setNewTier(e.target.value as CardTier)}
+                value={newVariant}
+                onChange={(e) =>
+                  handleSelectNewVariant(e.target.value as CardDesignVariant)
+                }
                 className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink"
               >
-                {TIERS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
+                {WALK_CARD_VARIANT_LIST.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} — {v.edition}
                   </option>
                 ))}
               </select>

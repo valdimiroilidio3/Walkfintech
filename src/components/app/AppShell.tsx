@@ -6,14 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
-  ArrowLeftRight,
-  Bell,
-  CreditCard,
   Eye,
   EyeOff,
-  HelpCircle,
-  LayoutDashboard,
-  ListOrdered,
   LogOut,
   Menu,
   Moon,
@@ -21,16 +15,14 @@ import {
   Plane,
   Receipt,
   RefreshCw,
-  Send,
-  Shield,
   Sun,
   Target,
-  User,
   Users,
-  Wallet,
   WifiOff,
   X,
 } from "lucide-react";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import { WalkIcon, type WalkIconName } from "@/components/brand/WalkIcon";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { useAppContext } from "@/components/app/AppContext";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -41,26 +33,35 @@ import { cn } from "@/lib/utils";
 interface NavItem {
   href: string;
   label: string;
-  icon: typeof LayoutDashboard;
+  walkIcon?: WalkIconName;
+  icon?: typeof PieChart;
   exact?: boolean;
   accent?: boolean;
+}
+
+function renderNavIcon(item: NavItem, className: string, size = 18) {
+  if (item.walkIcon) {
+    return <WalkIcon name={item.walkIcon} size={size} className={className} />;
+  }
+  const Icon = item.icon!;
+  return <Icon className={className} aria-hidden="true" />;
 }
 
 const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Principal",
     items: [
-      { href: "/app", label: "Início", icon: LayoutDashboard, exact: true },
-      { href: "/app/contas", label: "Contas", icon: Wallet },
-      { href: "/app/cartoes", label: "Cartões", icon: CreditCard },
-      { href: "/app/movimentos", label: "Movimentos", icon: ListOrdered },
+      { href: "/app", label: "Início", walkIcon: "home", exact: true },
+      { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
+      { href: "/app/cartoes", label: "Cartões", walkIcon: "cards" },
+      { href: "/app/movimentos", label: "Movimentos", walkIcon: "activity" },
     ],
   },
   {
     title: "Operações",
     items: [
-      { href: "/app/transferencias", label: "Transferências", icon: Send },
-      { href: "/app/cambio", label: "Câmbio", icon: ArrowLeftRight },
+      { href: "/app/transferencias", label: "Transferências", walkIcon: "transfers" },
+      { href: "/app/cambio", label: "Câmbio", walkIcon: "fx" },
       { href: "/app/pagamentos", label: "Pagamentos", icon: Receipt },
       { href: "/app/beneficiarios", label: "Beneficiários", icon: Users },
     ],
@@ -71,20 +72,20 @@ const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/app/estatisticas", label: "Estatísticas", icon: PieChart },
       { href: "/app/orcamentos", label: "Orçamentos", icon: Target },
       { href: "/app/viagens", label: "Viagens", icon: Plane },
-      { href: "/app/notificacoes", label: "Notificações", icon: Bell },
-      { href: "/app/seguranca", label: "Segurança", icon: Shield },
-      { href: "/app/perfil", label: "Perfil", icon: User },
-      { href: "/app/ajuda", label: "Ajuda", icon: HelpCircle },
+      { href: "/app/notificacoes", label: "Notificações", walkIcon: "notifications" },
+      { href: "/app/seguranca", label: "Segurança", walkIcon: "security" },
+      { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
+      { href: "/app/ajuda", label: "Ajuda", walkIcon: "help" },
     ],
   },
 ];
 
 export const MOBILE_BOTTOM_NAV: NavItem[] = [
-  { href: "/app", label: "Início", icon: LayoutDashboard, exact: true },
-  { href: "/app/contas", label: "Contas", icon: Wallet },
-  { href: "/app/transferencias", label: "Enviar", icon: Send, accent: true },
+  { href: "/app", label: "Início", walkIcon: "home", exact: true },
+  { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
+  { href: "/app/transferencias", label: "Enviar", walkIcon: "transfers", accent: true },
   { href: "/app/estatisticas", label: "Atividade", icon: PieChart },
-  { href: "/app/perfil", label: "Perfil", icon: User },
+  { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -158,8 +159,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             href="/app"
             aria-label="WALK Dashboard"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-md"
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-md"
           >
+            <WalkBrandMark variant="avatar" size={26} decorative />
             <WalkLogo variant="auto" size="md" />
           </Link>
           <span className="rounded-md bg-walk-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-secondary">
@@ -179,7 +181,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const active = isActive(item.href, item.exact);
-                  const Icon = item.icon;
                   return (
                     <li key={item.href}>
                       <Link
@@ -193,15 +194,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )}
                       >
                         <span className="flex items-center gap-3 min-w-0">
-                          <Icon
-                            className={cn(
+                          {renderNavIcon(
+                            item,
+                            cn(
                               "h-[18px] w-[18px] shrink-0 transition-colors",
                               active
                                 ? "text-walk-ink"
                                 : "text-walk-ink-muted group-hover:text-walk-ink"
-                            )}
-                            aria-hidden="true"
-                          />
+                            ),
+                            18
+                          )}
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.href === "/app/notificacoes" &&
@@ -264,7 +266,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <Link href="/app" className="lg:hidden" aria-label="WALK Início">
+            <Link
+              href="/app"
+              className="lg:hidden flex items-center gap-2"
+              aria-label="WALK Início"
+            >
+              <WalkBrandMark variant="avatar" size={22} decorative />
               <WalkLogo variant="auto" size="sm" />
             </Link>
             <span
@@ -348,7 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label="Segurança da conta"
               className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
-              <Shield className="h-4 w-4" aria-hidden="true" />
+              <WalkIcon name="security" size={16} />
             </Link>
 
             <Link
@@ -360,7 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }
               className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
             >
-              <Bell className="h-4 w-4" aria-hidden="true" />
+              <WalkIcon name="notifications" size={16} />
               {unreadNotifications > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-green px-1 text-[10px] font-bold text-white tabular-nums shadow-walk-xs">
                   {unreadNotifications > 9 ? "9+" : unreadNotifications}
@@ -488,7 +495,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-md grid grid-cols-5 items-center gap-1">
           {MOBILE_BOTTOM_NAV.map((item) => {
             const active = isActive(item.href, item.exact);
-            const Icon = item.icon;
 
             if (item.accent) {
               return (
@@ -506,7 +512,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         : "bg-walk-green text-white hover:bg-walk-green-hover"
                     )}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {renderNavIcon(item, "h-4 w-4", 16)}
                   </span>
                   <span
                     className={cn(
@@ -538,7 +544,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     active && "bg-walk-green-soft"
                   )}
                 >
-                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {renderNavIcon(item, "h-[18px] w-[18px]", 18)}
                 </span>
                 <span
                   className={cn(
@@ -623,7 +629,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <div className="grid grid-cols-2 gap-2">
                     {group.items.map((item) => {
                       const active = isActive(item.href, item.exact);
-                      const Icon = item.icon;
                       return (
                         <Link
                           key={item.href}
@@ -637,14 +642,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                           )}
                         >
                           <span className="flex items-center gap-2 min-w-0">
-                            <Icon
-                              className={cn(
+                            {renderNavIcon(
+                              item,
+                              cn(
                                 "h-4 w-4 shrink-0",
                                 active
                                   ? "text-walk-green-text"
                                   : "text-walk-ink-muted"
-                              )}
-                            />
+                              ),
+                              16
+                            )}
                             <span className="truncate">{item.label}</span>
                           </span>
                           {item.href === "/app/notificacoes" &&

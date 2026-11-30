@@ -1,68 +1,109 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { WalkCardVisual } from "@/components/cards/WalkCardVisual";
-import { WALK_CARD_TIERS } from "@/components/public/LandingVisuals";
+import { ChevronDown, Eye, EyeOff, RotateCw } from "lucide-react";
+import { WalkCard } from "@/components/cards/WalkCard";
+import { WalkVariantSelector } from "@/components/cards/WalkCardSelector";
+import {
+  CARD_MATERIAL_META,
+  getCardVariantSpec,
+} from "@/lib/design-tokens";
+import type { CardDesignVariant } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function HomeCardShowcase() {
-  const [selected, setSelected] = useState(1);
-  const current = WALK_CARD_TIERS[selected];
+  const [selectedVariant, setSelectedVariant] =
+    useState<CardDesignVariant>("walk_forest");
+  const [flipped, setFlipped] = useState(false);
+  const [maskSensitive, setMaskSensitive] = useState(false);
+
+  const current = getCardVariantSpec(selectedVariant);
+  const materialMeta = CARD_MATERIAL_META[current.defaultMaterial];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-      <div className="lg:col-span-6 flex flex-col items-center justify-center rounded-3xl bg-[#0B1210] p-8 sm:p-12 border border-white/10">
-        <WalkCardVisual
-          tier={current.tier}
-          material={current.material}
-          accent={current.accent}
-          holderName="TITULAR WALK"
-          last4="4821"
-          expiryDisplay="09/29"
+      <div className="lg:col-span-6 flex flex-col items-center justify-center rounded-3xl bg-[#07140D] p-7 sm:p-11 border border-white/10 space-y-6">
+        <div className="flex w-full items-center justify-between gap-2 text-xs text-white/70">
+          <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-semibold text-white/90">
+            {current.name} · {current.edition}
+          </span>
+          <span className="font-mono text-[11px] text-white/55">
+            {materialMeta.label}
+          </span>
+        </div>
+
+        <WalkCard
+          tier={current.id}
+          material={current.defaultMaterial}
+          accent={current.defaultAccent}
+          holderName="TITULAR DEMO"
+          last4="0000"
+          expiryDisplay="09/30"
           label={`${current.name} · DEMO`}
-          kind="physical"
+          currency="EUR"
+          kind={current.recommendedKind === "virtual" ? "virtual" : "physical"}
+          flipped={flipped}
+          maskSensitive={maskSensitive}
         />
-        <p className="mt-6 text-xs text-white/60 text-center">
-          Move o cursor sobre o cartão para explorar a perspetiva e o acabamento.
+
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setFlipped((v) => !v)}
+            aria-pressed={flipped}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/18 bg-white/[0.08] px-4 text-xs font-semibold text-white hover:bg-white/[0.15] transition-colors"
+          >
+            <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+            {flipped ? "Ver frente" : "Ver verso"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMaskSensitive((v) => !v)}
+            aria-pressed={maskSensitive}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/18 bg-white/[0.08] px-4 text-xs font-semibold text-white hover:bg-white/[0.15] transition-colors"
+          >
+            {maskSensitive ? (
+              <>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                Mostrar dígitos demo
+              </>
+            ) : (
+              <>
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                Ocultar dígitos
+              </>
+            )}
+          </button>
+        </div>
+
+        <p className="text-xs text-white/60 text-center max-w-sm">
+          Move o ponteiro sobre o cartão para explorar a profundidade 3D e os
+          reflexos de material, ou usa os controlos para alternar frente e verso.
         </p>
       </div>
 
-      <div className="lg:col-span-6 space-y-4">
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#141716]">
-          Design de precisão. Controlo total no teu bolso.
+      <div className="lg:col-span-6 space-y-5">
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F0F0F]">
+          Cinco edições originais. Controlo total no teu bolso.
         </h2>
         <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-          Explora os quatro acabamentos configuráveis de cartões virtuais e
-          físicos na aplicação autenticada — com bloqueio instantâneo, limites
-          mensais e controlo de pagamentos online e internacionais.
+          {current.description}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {WALK_CARD_TIERS.map((item, idx) => (
-            <button
-              key={item.tier}
-              type="button"
-              onClick={() => setSelected(idx)}
-              aria-pressed={selected === idx}
-              className={cn(
-                "text-left rounded-2xl border p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328]",
-                selected === idx
-                  ? "border-[#141716] bg-[#EEF1EF] shadow-walk-xs"
-                  : "border-[#DCE2DF] bg-[#F9FAF9] hover:border-[#C4CEC9]"
-              )}
-            >
-              <p className="text-sm font-bold text-[#141716]">{item.name}</p>
-              <p className="mt-1 text-xs text-[#48524D] leading-relaxed">
-                {item.materialLabel} · {item.tagline}
-              </p>
-            </button>
-          ))}
-        </div>
+        <WalkVariantSelector
+          selectedVariant={selectedVariant}
+          tone="light"
+          onSelect={(variant) => {
+            setSelectedVariant(variant);
+            setFlipped(false);
+          }}
+        />
 
         <p className="text-xs text-[#6C7872] pt-1">
-          * Variantes configuráveis em ambiente de demonstração. A emissão
-          física real depende de parceiros emissores licenciados.
+          * Conceitos visuais configuráveis na aplicação de demonstração WALK,
+          sem implicar níveis bancários comerciais ou emissão física real.
+          Números exibidos são fictícios e não funcionais.
         </p>
       </div>
     </div>
@@ -83,7 +124,7 @@ export const LANDING_FAQ_ITEMS = [
   {
     id: "como-funcionam-cartoes",
     q: "Como funcionam os cartões WALK?",
-    a: "Na secção Cartões da aplicação podes criar e configurar cartões virtuais ou físicos de demonstração nos acabamentos WALK Plus, WALK Premium, WALK Dark e WALK Black. Podes congelar/descongelar instantaneamente, definir limites diários e mensais e controlar canais (online, contactless, internacional e ATM). Por segurança, apenas os últimos 4 dígitos são apresentados e nunca é guardado CVV em texto simples.",
+    a: "Na secção Cartões da aplicação podes criar e configurar cartões virtuais ou físicos de demonstração nas edições WALK Forest, WALK Obsidian, WALK Emerald, WALK Pearl e WALK Pulse. Podes congelar/descongelar instantaneamente, definir limites diários e mensais e controlar canais (online, contactless, internacional e ATM). Por segurança, apenas os últimos 4 dígitos são apresentados e nunca é guardado CVV em texto simples.",
   },
   {
     id: "que-operacoes-disponiveis",

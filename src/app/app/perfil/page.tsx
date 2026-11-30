@@ -46,6 +46,7 @@ import {
 import { useAppContext } from "@/components/app/AppContext";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { ProfileSecuritySection } from "@/components/app/profile/ProfileSecuritySection";
+import { ProfileCardsSummary } from "@/components/app/profile/ProfileCardsSummary";
 import {
   useTheme,
   type ThemePreference,
@@ -1284,6 +1285,9 @@ export default function PerfilAppPage() {
                   )}
                 </div>
               </section>
+
+              {/* Cartões associados ao titular */}
+              <ProfileCardsSummary />
 
               {/* Resumo da Conta */}
               <section

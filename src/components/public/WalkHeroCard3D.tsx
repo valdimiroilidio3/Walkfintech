@@ -2,6 +2,8 @@
 
 import { useState, type MouseEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import { WalkCardChip } from "@/components/cards/WalkCardChip";
 
 /**
  * Dominant Hero 3D tilted translucent frosted-glass WALK bank card floating over
@@ -127,14 +129,16 @@ export function WalkHeroCard3D() {
         </div>
 
         <div className="relative z-10 flex h-full flex-col justify-between">
-          {/* Card Top Row: Minimalist WALK twin-circle mark + NFC Contactless Icon */}
+          {/* Card Top Row: Official WALK Kinetic Mark + NFC Contactless Icon */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="flex items-center" aria-hidden="true">
-                <span className="h-5 w-5 rounded-full bg-white/95" />
-                <span className="-ml-2 h-5 w-5 rounded-full bg-white/55 border border-white/60" />
-              </span>
-              <span className="text-[11px] font-bold tracking-[0.22em] text-white/90 uppercase">
+              <WalkBrandMark
+                variant="card"
+                size={22}
+                decorative
+                className="text-[#19D83F]"
+              />
+              <span className="text-[11px] font-bold tracking-[0.22em] text-white/95 uppercase">
                 WALK
               </span>
             </div>
@@ -169,19 +173,11 @@ export function WalkHeroCard3D() {
             </svg>
           </div>
 
-          {/* Card Center: Chip + Masked Non-Sensitive Placeholder Number */}
+          {/* Card Center: Sculpted EMV Chip + Masked Non-Sensitive Placeholder Number */}
           <div className="space-y-2.5">
             <div className="flex items-center gap-2.5">
-              {/* Refined metallic EMV chip */}
-              <div
-                aria-hidden="true"
-                className="h-6 w-8 rounded-md border border-white/35 bg-gradient-to-br from-white/30 to-white/10 grid grid-cols-3 gap-px p-0.5"
-              >
-                <span className="rounded-[1px] border border-white/25" />
-                <span className="rounded-[1px] border border-white/25" />
-                <span className="rounded-[1px] border border-white/25" />
-              </div>
-              <span className="text-[10px] font-medium tracking-[0.14em] uppercase text-white/65">
+              <WalkCardChip finish="dual-pulse" compact />
+              <span className="text-[10px] font-medium tracking-[0.14em] uppercase text-white/70">
                 Cartão Multimoeda
               </span>
             </div>

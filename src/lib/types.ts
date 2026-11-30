@@ -330,7 +330,20 @@ export interface BeneficiaryRecord {
   createdAt: string;
 }
 
-export type CardTier = "walk_plus" | "walk_premium" | "walk_dark" | "walk_black";
+export type CardDesignVariant =
+  | "walk_forest"
+  | "walk_obsidian"
+  | "walk_emerald"
+  | "walk_pearl"
+  | "walk_pulse";
+
+export type LegacyCardTier =
+  | "walk_plus"
+  | "walk_premium"
+  | "walk_dark"
+  | "walk_black";
+
+export type CardTier = CardDesignVariant | LegacyCardTier;
 export type CardKind = "virtual" | "physical";
 export type CardStatus = "active" | "frozen" | "cancelled";
 export type CardMaterial = "polymer" | "brushed_metal" | "matte_titanium" | "carbon";

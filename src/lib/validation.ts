@@ -167,10 +167,22 @@ export const beneficiarySchema = z.object({
   isFavorite: z.boolean().optional().default(false),
 });
 
+const CARD_TIER_VALUES = [
+  "walk_forest",
+  "walk_obsidian",
+  "walk_emerald",
+  "walk_pearl",
+  "walk_pulse",
+  "walk_plus",
+  "walk_premium",
+  "walk_dark",
+  "walk_black",
+] as const;
+
 export const cardCreateSchema = z.object({
   accountId: z.string().min(1),
   label: z.string().trim().min(2, "Dá um nome ao cartão.").max(40),
-  tier: z.enum(["walk_plus", "walk_premium", "walk_dark", "walk_black"]),
+  tier: z.enum(CARD_TIER_VALUES),
   kind: z.enum(["virtual", "physical"]),
   material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]),
   accent: z.enum(["emerald", "forest", "silver", "obsidian"]),
@@ -182,7 +194,7 @@ export const cardCreateSchema = z.object({
 export const cardUpdateSchema = z.object({
   status: z.enum(["active", "frozen", "cancelled"]).optional(),
   label: z.string().trim().min(2).max(40).optional(),
-  tier: z.enum(["walk_plus", "walk_premium", "walk_dark", "walk_black"]).optional(),
+  tier: z.enum(CARD_TIER_VALUES).optional(),
   material: z.enum(["polymer", "brushed_metal", "matte_titanium", "carbon"]).optional(),
   accent: z.enum(["emerald", "forest", "silver", "obsidian"]).optional(),
   monthlyLimitMinor: z.number().int().min(5_000).max(5_000_000).optional(),
