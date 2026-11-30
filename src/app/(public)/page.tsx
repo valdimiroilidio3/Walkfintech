@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
+import { WalkScrollProgressRail } from "@/components/public/landing/motion/WalkMotionPrimitives";
 import { WalkTransitionStrip } from "@/components/public/landing/sections/WalkTransitionStrip";
 import { WalkEditorialBenefitsSection } from "@/components/public/landing/sections/WalkEditorialBenefitsSection";
 import { WalkProductExperienceSection } from "@/components/public/landing/sections/WalkProductExperienceSection";
@@ -31,7 +32,10 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="relative overflow-x-clip bg-[#050505] text-[#F5F7F6]">
-      {/* HERO PRINCIPAL — Preserved intact without modification */}
+      {/* Global GPU scroll-progress hairline (respects prefers-reduced-motion) */}
+      <WalkScrollProgressRail />
+
+      {/* HERO PRINCIPAL — Cinematic Motion Entrance + Interactive 3D Card */}
       <WalkHeroSection />
 
       {/* SECÇÃO A — Architectural dark-to-light luminous transition + verified platform bar */}

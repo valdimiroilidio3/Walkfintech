@@ -1,27 +1,52 @@
 "use client";
 
+import { useRef } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { ArrowLeftRight, CreditCard, Globe, Layers } from "lucide-react";
 import { EditorialReveal } from "./WalkBelowHeroMotion";
+import { MotionCountUp } from "../motion/WalkMotionPrimitives";
+import { WALK_MOTION } from "../motion/walk-motion-system";
 
-const VERIFIED_PLATFORM_PILLARS = [
+type PlatformPillar = {
+  icon: typeof Globe;
+  key: string;
+  countTarget?: number;
+  countSuffix?: string;
+  staticValue?: string;
+  label: string;
+};
+
+const VERIFIED_PLATFORM_PILLARS: readonly PlatformPillar[] = [
   {
     icon: Globe,
-    value: "4 moedas",
+    key: "4 moedas",
+    countTarget: 4,
+    countSuffix: " moedas",
     label: "EUR, USD, GBP e MZN",
   },
   {
     icon: CreditCard,
-    value: "3 formatos",
+    key: "3 formatos",
+    countTarget: 3,
+    countSuffix: " formatos",
     label: "Físico, virtual e descartável",
   },
   {
     icon: Layers,
-    value: "Dupla entrada",
+    key: "Dupla entrada",
+    staticValue: "Dupla entrada",
     label: "Ledger contabilístico real",
   },
   {
     icon: ArrowLeftRight,
-    value: "60s",
+    key: "60s",
+    countTarget: 60,
+    countSuffix: "s",
     label: "Cotações de câmbio validadas",
   },
 ] as const;
@@ -29,12 +54,23 @@ const VERIFIED_PLATFORM_PILLARS = [
 /**
  * Section A — Architectural Transition Bridge after the Hero.
  * Seamlessly shifts from the deep obsidian #050505 Hero surface into the
- * luminous light #F4F6F5 editorial canvas via a subtle WALK green horizon curve
- * and a floating sculptural strip of verified platform capabilities.
+ * luminous light #F4F6F5 editorial canvas via a scroll-linked WALK green
+ * horizon curve, layered reveals, and viewport-triggered verified counters.
  */
 export function WalkTransitionStrip() {
+  const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "center center"],
+  });
+
+  const arcDraw = useTransform(scrollYProgress, [0, 1], [0.25, 1]);
+
   return (
     <section
+      ref={sectionRef}
       aria-label="Arquitetura e indicadores da plataforma WALK"
       data-testid="walk-section-transition"
       className="relative w-full max-w-full overflow-x-clip"
@@ -51,7 +87,7 @@ export function WalkTransitionStrip() {
               "linear-gradient(180deg, #050505 0%, #050505 42%, #0B150E 52%, #E8EEE9 64%, #F4F6F5 74%, #F4F6F5 100%)",
           }}
         />
-        {/* Crisp subtle luminous green architectural horizon arc (pure SVG, zero CSS blur halos) */}
+        {/* Crisp scroll-linked luminous green architectural horizon arc (pure SVG, zero CSS blur halos) */}
         <svg
           viewBox="0 0 1440 220"
           fill="none"
@@ -68,16 +104,32 @@ export function WalkTransitionStrip() {
             >
               <stop offset="0%" stopColor="#050505" stopOpacity="0" />
               <stop offset="28%" stopColor="#00F58A" stopOpacity="0.45" />
-              <stop offset="50%" stopColor="#B7FF32" stopOpacity="0.72" />
+              <stop offset="50%" stopColor="#B9FF00" stopOpacity="0.80" />
               <stop offset="72%" stopColor="#00F58A" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#050505" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path
+          <motion.path
             d="M0 140 Q 720 12 1440 140"
             stroke="url(#walk-horizon-stroke)"
-            strokeWidth="1.75"
+            strokeWidth="1.9"
+            style={prefersReducedMotion ? undefined : { pathLength: arcDraw }}
           />
+          {!prefersReducedMotion && (
+            <motion.path
+              d="M0 140 Q 720 12 1440 140"
+              stroke="#B9FF00"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="96 1500"
+              animate={{ strokeDashoffset: [1596, 0] }}
+              transition={{
+                duration: 6.5,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
+          )}
         </svg>
       </div>
 
@@ -95,28 +147,38 @@ export function WalkTransitionStrip() {
               </div>
 
               <dl className="grid flex-1 grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4 sm:gap-x-6">
-                {VERIFIED_PLATFORM_PILLARS.map((item) => {
+                {VERIFIED_PLATFORM_PILLARS.map((item, idx) => {
                   const Icon = item.icon;
                   return (
-                    <div
-                      key={item.value}
-                      className="flex items-start gap-3"
+                    <EditorialReveal
+                      key={item.key}
+                      delay={0.05 + idx * WALK_MOTION.stagger.tight}
+                      y={10}
                     >
-                      <span
-                        className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#050505] text-[#B7FF32]"
-                        aria-hidden="true"
-                      >
-                        <Icon className="h-4 w-4" strokeWidth={2} />
-                      </span>
-                      <div className="min-w-0">
-                        <dd className="text-base sm:text-[1.08rem] font-bold tracking-[-0.02em] text-[#141716] tabular-nums">
-                          {item.value}
-                        </dd>
-                        <dt className="mt-0.5 text-[12px] leading-snug text-[#56615B]">
-                          {item.label}
-                        </dt>
+                      <div className="group flex items-start gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                        <span
+                          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#080A08] text-[#B9FF00] transition-transform duration-200 group-hover:scale-105"
+                          aria-hidden="true"
+                        >
+                          <Icon className="h-4 w-4" strokeWidth={2} />
+                        </span>
+                        <div className="min-w-0">
+                          <dd className="text-base sm:text-[1.08rem] font-bold tracking-[-0.02em] text-[#141716] tabular-nums">
+                            {item.countTarget !== undefined ? (
+                              <MotionCountUp
+                                target={item.countTarget}
+                                suffix={item.countSuffix}
+                              />
+                            ) : (
+                              item.staticValue
+                            )}
+                          </dd>
+                          <dt className="mt-0.5 text-[12px] leading-snug text-[#56615B]">
+                            {item.label}
+                          </dt>
+                        </div>
                       </div>
-                    </div>
+                    </EditorialReveal>
                   );
                 })}
               </dl>

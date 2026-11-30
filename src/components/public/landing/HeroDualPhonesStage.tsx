@@ -109,12 +109,12 @@ export function HeroDualPhonesStage() {
           initial={
             prefersReducedMotion
               ? false
-              : { opacity: 0, y: 24, scale: 0.94 }
+              : { y: 20, scale: 0.96 }
           }
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          animate={{ y: 0, scale: 1 }}
           transition={{
             duration: 0.65,
-            delay: 0.16,
+            delay: 0.14,
             ease: WALK_LANDING_TRANSITIONS.cinematicEase,
           }}
           style={activeParallax ? { x: rearX, y: rearY } : undefined}
@@ -133,12 +133,12 @@ export function HeroDualPhonesStage() {
           initial={
             prefersReducedMotion
               ? false
-              : { opacity: 0, y: 28, scale: 0.95 }
+              : { y: 24, scale: 0.96 }
           }
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          animate={{ y: 0, scale: 1 }}
           transition={{
             duration: 0.65,
-            delay: 0.08,
+            delay: 0.06,
             ease: WALK_LANDING_TRANSITIONS.cinematicEase,
           }}
           style={activeParallax ? { x: frontX, y: frontY } : undefined}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -13,7 +14,10 @@ import {
   WALK_BRAND_EMBLEM_PATH,
   WalkBrandMark,
 } from "@/components/brand/WalkBrandMark";
-import { EditorialReveal } from "./WalkBelowHeroMotion";
+import { EditorialReveal, FloatingAmbient } from "./WalkBelowHeroMotion";
+import { WalkSpotlightCard } from "./WalkSpotlightCard";
+import { MotionMaskText, MotionSvgStroke } from "../motion/WalkMotionPrimitives";
+import { WALK_MOTION } from "../motion/walk-motion-system";
 
 const REAL_SECURITY_LAYERS = [
   {
@@ -47,6 +51,8 @@ const REAL_SECURITY_LAYERS = [
  * by an iconic, Hero-coherent Closing CTA transitioning seamlessly into Footer.
  */
 export function WalkSecurityClosingSections() {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div className="relative w-full max-w-full overflow-x-clip bg-[#050505] text-[#F5F7F6]">
       {/* Compact Light (#FAFBF9) -> Deep Obsidian (#050505) architectural seam */}
@@ -97,7 +103,22 @@ export function WalkSecurityClosingSections() {
                 </defs>
 
                 {/* Controlled ambient emerald studio glow */}
-                <circle cx="180" cy="180" r="168" fill="url(#walk-shield-aura)" />
+                <motion.circle
+                  cx="180"
+                  cy="180"
+                  r="168"
+                  fill="url(#walk-shield-aura)"
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : { opacity: [0.76, 1, 0.76] }
+                  }
+                  transition={{
+                    duration: 4.8,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                />
                 {/* Precision concentric rings */}
                 <circle
                   cx="180"
@@ -107,29 +128,53 @@ export function WalkSecurityClosingSections() {
                   strokeOpacity="0.06"
                   strokeWidth="1"
                 />
-                <circle
-                  cx="180"
-                  cy="180"
-                  r="116"
-                  stroke="#00F58A"
-                  strokeOpacity="0.16"
-                  strokeWidth="1"
-                  strokeDasharray="4 6"
+                <motion.g
+                  style={{ transformOrigin: "180px 180px" }}
+                  animate={prefersReducedMotion ? undefined : { rotate: 360 }}
+                  transition={{
+                    duration: 34,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                >
+                  <circle
+                    cx="180"
+                    cy="180"
+                    r="116"
+                    stroke="#00F58A"
+                    strokeOpacity="0.22"
+                    strokeWidth="1"
+                    strokeDasharray="4 6"
+                  />
+                  <circle cx="296" cy="180" r="3" fill="#B9FF00" />
+                </motion.g>
+
+                {/* Precision radial connection spokes drawn on viewport entry */}
+                <MotionSvgStroke
+                  d="M180 38 V66 M180 296 V322 M38 180 H90 M270 180 H322"
+                  stroke="rgba(0, 245, 138, 0.28)"
+                  strokeWidth={1.2}
+                  duration={0.9}
                 />
 
-                {/* Outer Anodized Metallic Shield */}
+                {/* Outer Anodized Metallic Shield (fill + animated SVG stroke rim) */}
                 <path
                   d="M180 68 L266 102 V176 C266 232 228 272 180 294 C132 272 94 232 94 176 V102 L180 68 Z"
                   fill="url(#walk-shield-body)"
+                />
+                <MotionSvgStroke
+                  d="M180 68 L266 102 V176 C266 232 228 272 180 294 C132 272 94 232 94 176 V102 L180 68 Z"
                   stroke="url(#walk-shield-rim)"
-                  strokeWidth="2.2"
+                  strokeWidth={2.2}
+                  duration={1.1}
                 />
                 {/* Inner beveled metallic contour */}
-                <path
+                <MotionSvgStroke
                   d="M180 84 L252 112 V175 C252 223 220 258 180 278 C140 258 108 223 108 175 V112 L180 84 Z"
-                  stroke="#FFFFFF"
-                  strokeOpacity="0.10"
-                  strokeWidth="1"
+                  stroke="rgba(255, 255, 255, 0.14)"
+                  strokeWidth={1.1}
+                  delay={0.2}
+                  duration={0.95}
                 />
 
                 {/* Official WALK Emblem centered cleanly inside the shield */}
@@ -155,7 +200,9 @@ export function WalkSecurityClosingSections() {
               id="walk-security-heading"
               className="mt-4 text-[clamp(1.9rem,4.6vw,2.95rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F5F7F6]"
             >
-              Proteção construída em cada camada da conta.
+              <MotionMaskText>
+                Proteção construída em cada camada da conta.
+              </MotionMaskText>
             </h2>
 
             <p className="mt-4 max-w-xl text-[15px] sm:text-[16px] leading-[1.65] text-[#9EA7A2]">
@@ -164,26 +211,33 @@ export function WalkSecurityClosingSections() {
             </p>
 
             <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {REAL_SECURITY_LAYERS.map((layer) => {
+              {REAL_SECURITY_LAYERS.map((layer, idx) => {
                 const Icon = layer.icon;
                 return (
-                  <article
+                  <EditorialReveal
                     key={layer.title}
-                    className="rounded-2xl border border-white/[0.08] bg-[#0B0E0C] p-5 transition-colors duration-200 hover:border-[#00F58A]/35"
+                    delay={0.06 + idx * WALK_MOTION.stagger.editorial}
+                    y={14}
                   >
-                    <span
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#00F58A]/25 bg-[#101A14] text-[#00F58A]"
-                      aria-hidden="true"
+                    <WalkSpotlightCard
+                      as="article"
+                      spotlightTone="emerald"
+                      className="h-full rounded-2xl border border-white/[0.08] bg-[#0B0E0C] p-5 hover:border-[#00F58A]/35"
                     >
-                      <Icon className="h-4 w-4" strokeWidth={2} />
-                    </span>
-                    <h3 className="mt-3.5 text-[15px] font-semibold text-[#F5F7F6]">
-                      {layer.title}
-                    </h3>
-                    <p className="mt-1.5 text-[13px] leading-[1.6] text-[#959E99]">
-                      {layer.description}
-                    </p>
-                  </article>
+                      <span
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#00F58A]/25 bg-[#101A14] text-[#00F58A] transition-transform duration-200 group-hover:scale-105"
+                        aria-hidden="true"
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                      <h3 className="mt-3.5 text-[15px] font-semibold text-[#F5F7F6]">
+                        {layer.title}
+                      </h3>
+                      <p className="mt-1.5 text-[13px] leading-[1.6] text-[#959E99]">
+                        {layer.description}
+                      </p>
+                    </WalkSpotlightCard>
+                  </EditorialReveal>
                 );
               })}
             </div>
@@ -214,8 +268,12 @@ export function WalkSecurityClosingSections() {
         className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16"
       >
         <EditorialReveal y={14}>
-          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#0A0D0B] px-6 py-11 text-center sm:px-12 sm:py-14 shadow-[0_28px_72px_rgba(0,0,0,0.62)]">
-            {/* Discreet SVG top emerald/lime radial studio lighting (zero CSS blur halos) */}
+          <WalkSpotlightCard
+            as="div"
+            spotlightTone="lime"
+            className="rounded-[28px] border border-white/[0.10] bg-[#0A0D0B] px-6 py-11 text-center sm:px-12 sm:py-14 shadow-[0_28px_72px_rgba(0,0,0,0.62)] hover:border-[#B9FF00]/28"
+          >
+            {/* Discreet SVG top emerald/lime radial studio lighting + Orbital-inspired luminous horizon */}
             <svg
               aria-hidden="true"
               viewBox="0 0 1120 420"
@@ -225,28 +283,43 @@ export function WalkSecurityClosingSections() {
             >
               <defs>
                 <radialGradient id="walk-closing-aura" cx="50%" cy="6%" r="58%">
-                  <stop offset="0%" stopColor="#B7FF32" stopOpacity="0.22" />
+                  <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.22" />
                   <stop offset="44%" stopColor="#00F58A" stopOpacity="0.08" />
                   <stop offset="100%" stopColor="#0A0D0B" stopOpacity="0" />
                 </radialGradient>
+                <linearGradient id="walk-closing-horizon" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#0A0D0B" stopOpacity="0" />
+                  <stop offset="30%" stopColor="#00F58A" stopOpacity="0.45" />
+                  <stop offset="50%" stopColor="#B9FF00" stopOpacity="0.85" />
+                  <stop offset="70%" stopColor="#00F58A" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#0A0D0B" stopOpacity="0" />
+                </linearGradient>
               </defs>
               <rect width="1120" height="420" fill="url(#walk-closing-aura)" />
+              <MotionSvgStroke
+                d="M60 355 Q 560 275 1060 355"
+                stroke="url(#walk-closing-horizon)"
+                strokeWidth={1.6}
+                duration={1.15}
+              />
             </svg>
 
             <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
               {/* Premium Framed Official WALK Mark Medallion */}
-              <div
-                aria-hidden="true"
-                className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#B7FF32]/35 bg-[#050505] shadow-[0_14px_34px_rgba(183,255,50,0.16)]"
-              >
-                <WalkBrandMark variant="negative" size={38} decorative />
-              </div>
+              <FloatingAmbient amplitude={4} duration={5.4}>
+                <div
+                  aria-hidden="true"
+                  className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#B9FF00]/35 bg-[#050505] shadow-[0_14px_34px_rgba(185,255,0,0.16)]"
+                >
+                  <WalkBrandMark variant="negative" size={38} decorative />
+                </div>
+              </FloatingAmbient>
 
               <h2
                 id="walk-closing-cta-heading"
                 className="mt-7 text-[clamp(2rem,5.4vw,3.3rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#F5F7F6]"
               >
-                Pronto para experimentar a WALK?
+                <MotionMaskText>Pronto para experimentar a WALK?</MotionMaskText>
               </h2>
 
               <p className="mt-4 max-w-lg text-[15px] sm:text-[16.5px] leading-[1.6] text-[#A2ABA6]">
@@ -257,21 +330,25 @@ export function WalkSecurityClosingSections() {
               <div className="mt-8 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
                 <Link
                   href="/registar"
-                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#B7FF32] px-8 text-[15px] font-bold text-[#050505] shadow-[0_14px_36px_rgba(183,255,50,0.22)] transition-all duration-200 hover:bg-[#CAFF5C] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF80] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
+                  className="group/cta inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#B9FF00] px-8 text-[15px] font-bold text-[#080A08] shadow-[0_14px_36px_rgba(185,255,0,0.22)] transition-all duration-200 hover:bg-[#CAFF5C] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF80] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
                 >
                   <span>Criar conta</span>
-                  <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover/cta:translate-x-0.5"
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
                 </Link>
 
                 <Link
                   href="/entrar"
-                  className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#131714] px-7 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-white/[0.28] hover:bg-[#1C211D] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#131714] px-7 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-white/[0.28] hover:bg-[#1C211D] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
                 >
                   Já tenho conta
                 </Link>
               </div>
             </div>
-          </div>
+          </WalkSpotlightCard>
         </EditorialReveal>
       </section>
     </div>
