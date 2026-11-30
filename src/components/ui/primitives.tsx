@@ -135,28 +135,109 @@ export function Card({
   className,
   padding = "md",
   hover = false,
+  variant = "default",
 }: {
   children: ReactNode;
   className?: string;
   padding?: "none" | "sm" | "md" | "lg";
   hover?: boolean;
+  variant?: "default" | "elevated" | "subtle";
 }) {
   const pad = {
     none: "",
-    sm: "p-3.5 sm:p-4",
-    md: "p-4 sm:p-6",
-    lg: "p-5 sm:p-8",
+    sm: "p-4 sm:p-5",
+    md: "p-5 sm:p-6",
+    lg: "p-6 sm:p-8",
+  };
+  const variantStyles = {
+    default: "border-walk-border/90 bg-walk-surface shadow-walk-xs",
+    elevated: "border-walk-border bg-walk-surface-elevated shadow-walk-sm",
+    subtle: "border-walk-border/70 bg-walk-surface-alt/75 shadow-none",
   };
   return (
     <div
       className={cn(
-        "w-full max-w-full min-w-0 rounded-2xl border border-walk-border bg-walk-surface shadow-walk-xs",
-        hover && "transition-all duration-200 ease-walk hover:border-walk-border-strong hover:shadow-walk-sm",
+        "w-full max-w-full min-w-0 rounded-2xl border",
+        variantStyles[variant],
+        hover &&
+          "transition-all duration-200 ease-walk hover:border-walk-border-strong hover:shadow-walk-sm",
         pad[padding],
         className
       )}
     >
       {children}
+    </div>
+  );
+}
+
+/* ===================== PAGE HEADER (Editorial Unified Scale) ===================== */
+export function PageHeader({
+  title,
+  description,
+  actions,
+  className,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-testid="walk-page-header"
+      className={cn(
+        "flex flex-col md:flex-row md:items-end justify-between gap-4 min-w-0",
+        className
+      )}
+    >
+      <div className="space-y-1.5 min-w-0">
+        <h1 className="walk-page-title text-walk-ink truncate">{title}</h1>
+        {description && (
+          <div className="text-xs sm:text-[13px] text-walk-ink-secondary leading-relaxed">
+            {description}
+          </div>
+        )}
+      </div>
+      {actions && (
+        <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5 w-full md:w-auto min-w-0 shrink-0">
+          {actions}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ===================== SECTION HEADER ===================== */
+export function SectionHeader({
+  title,
+  description,
+  action,
+  bordered = false,
+  className,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  bordered?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-start sm:items-center justify-between gap-3 min-w-0",
+        bordered && "px-5 sm:px-6 py-4 border-b border-walk-border/80",
+        className
+      )}
+    >
+      <div className="min-w-0 space-y-0.5">
+        <h2 className="walk-section-title text-walk-ink truncate">{title}</h2>
+        {description && (
+          <p className="text-xs text-walk-ink-muted leading-snug">
+            {description}
+          </p>
+        )}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -358,6 +439,7 @@ export function ProgressMetric({
   percent,
   tone = "default",
   inverted = false,
+  size = "md",
   className,
 }: {
   value: string;
@@ -365,6 +447,7 @@ export function ProgressMetric({
   percent?: number;
   tone?: "default" | "warning" | "danger";
   inverted?: boolean;
+  size?: "sm" | "md";
   className?: string;
 }) {
   const clamped =
@@ -377,28 +460,51 @@ export function ProgressMetric({
         ? "bg-walk-warning"
         : inverted
           ? "bg-[#EEF1EF]"
-          : "bg-walk-ink";
+          : size === "sm"
+            ? "bg-walk-green"
+            : "bg-walk-ink";
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div>
-        <p
-          className={cn(
-            "font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none",
-            inverted ? "text-[#EEF1EF]" : "text-walk-ink"
-          )}
-        >
-          {value}
-        </p>
-        <p
-          className={cn(
-            "mt-1.5 text-xs leading-snug",
-            inverted ? "text-[#EEF1EF]/70" : "text-walk-ink-muted"
-          )}
-        >
-          {label}
-        </p>
-      </div>
+      {size === "sm" ? (
+        <div className="flex items-baseline justify-between gap-2 min-w-0">
+          <p
+            className={cn(
+              "text-xs leading-snug truncate",
+              inverted ? "text-[#EEF1EF]/75" : "text-walk-ink-secondary"
+            )}
+          >
+            {label}
+          </p>
+          <p
+            className={cn(
+              "font-mono text-sm font-bold tracking-tight tabular-nums shrink-0",
+              inverted ? "text-[#EEF1EF]" : "text-walk-ink"
+            )}
+          >
+            {value}
+          </p>
+        </div>
+      ) : (
+        <div>
+          <p
+            className={cn(
+              "font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none",
+              inverted ? "text-[#EEF1EF]" : "text-walk-ink"
+            )}
+          >
+            {value}
+          </p>
+          <p
+            className={cn(
+              "mt-1.5 text-xs leading-snug",
+              inverted ? "text-[#EEF1EF]/70" : "text-walk-ink-muted"
+            )}
+          >
+            {label}
+          </p>
+        </div>
+      )}
       {clamped !== null && (
         <div
           className={cn(

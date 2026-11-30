@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Check, Copy, ArrowDownLeft, Plus } from "lucide-react";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
-import { AlertBanner, Button, Modal } from "@/components/ui/primitives";
-import { formatMinorMoney } from "@/lib/money";
+import { AlertBanner, Button, Input, Modal } from "@/components/ui/primitives";
+import { formatMinorMoney, parseMoneyInputToMinor } from "@/lib/money";
 import { CURRENCY_META, type AccountSummary } from "@/lib/types";
 
 interface ReceiveFundsModalProps {
@@ -15,6 +15,22 @@ interface ReceiveFundsModalProps {
   accounts: AccountSummary[];
   hideBalances?: boolean;
   isDemo?: boolean;
+  defaultMode?: "receive" | "topup";
+  onFundsAdded?: () => void;
+}
+
+const QUICK_TOPUP_PRESETS: Record<string, string[]> = {
+  EUR: ["100,00", "250,00", "500,00"],
+  USD: ["100,00", "250,00", "500,00"],
+  GBP: ["100,00", "250,00", "500,00"],
+  MZN: ["5000,00", "15000,00", "30000,00"],
+};
+
+function createClientIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `topup-${crypto.randomUUID()}`;
+  }
+  return `topup-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 export function ReceiveFundsModal({
@@ -24,9 +40,26 @@ export function ReceiveFundsModal({
   accounts,
   hideBalances = false,
   isDemo = true,
+  defaultMode = "receive",
+  onFundsAdded,
 }: ReceiveFundsModalProps) {
+  const [mode, setMode] = useState<"receive" | "topup">(defaultMode);
   const [selectedId, setSelectedId] = useState<string>(accounts[0]?.id ?? "");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [topupAmount, setTopupAmount] = useState("250,00");
+  const [topupNote, setTopupNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [topupError, setTopupError] = useState<string | null>(null);
+  const [topupSuccess, setTopupSuccess] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string>(createClientIdempotencyKey());
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(defaultMode);
+    setTopupError(null);
+    setTopupSuccess(null);
+    idempotencyKeyRef.current = createClientIdempotencyKey();
+  }, [open, defaultMode]);
 
   const activeAccount =
     accounts.find((a) => a.id === selectedId) ?? accounts[0] ?? null;
@@ -41,12 +74,82 @@ export function ReceiveFundsModal({
     }
   }
 
+  async function handleDemoTopup(e: FormEvent) {
+    e.preventDefault();
+    if (!activeAccount || submitting) return;
+
+    setTopupError(null);
+    setTopupSuccess(null);
+
+    let amountMinor: number;
+    try {
+      amountMinor = parseMoneyInputToMinor(topupAmount, activeAccount.currency);
+    } catch (err) {
+      setTopupError(
+        err instanceof Error ? err.message : "Introduz um montante válido."
+      );
+      return;
+    }
+
+    if (amountMinor <= 0 || amountMinor > 10_000_000) {
+      setTopupError(
+        `O montante deve situar-se entre 0,01 e ${formatMinorMoney(10_000_000, activeAccount.currency)}.`
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/accounts/demo-topup", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
+        body: JSON.stringify({
+          currency: activeAccount.currency,
+          amountMinor,
+          note: topupNote.trim() || undefined,
+          idempotencyKey: idempotencyKeyRef.current,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTopupError(
+          typeof data?.error === "string"
+            ? data.error
+            : "Não foi possível creditar fundos de demonstração."
+        );
+        return;
+      }
+
+      // Rotate idempotency key for any subsequent intentional top-up
+      idempotencyKeyRef.current = createClientIdempotencyKey();
+      setTopupSuccess(
+        `Dotação sintética de ${formatMinorMoney(amountMinor, activeAccount.currency)} registada no ledger.`
+      );
+      setTopupNote("");
+      onFundsAdded?.();
+    } catch {
+      setTopupError(
+        "Falha de ligação ao servidor WALK. Podes tentar novamente com segurança sem duplicar o carregamento."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Receber dinheiro"
-      description="Partilha os dados da tua conta WALK para receber transferências na moeda escolhida."
+      title={mode === "topup" ? "Adicionar fundos (Demo)" : "Receber dinheiro"}
+      description={
+        mode === "topup"
+          ? "Credita fundos sintéticos isolados diretamente no ledger da conta escolhida para testar fluxos."
+          : "Partilha as coordenadas da tua conta WALK ou adiciona fundos sintéticos no ambiente de demonstração."
+      }
     >
       {accounts.length === 0 ? (
         <AlertBanner
@@ -61,6 +164,50 @@ export function ReceiveFundsModal({
         />
       ) : (
         <div className="space-y-4">
+          {/* Mode Switcher when Demo top-up is available */}
+          {isDemo && (
+            <div
+              role="tablist"
+              aria-label="Modo de entrada de fundos"
+              className="grid grid-cols-2 rounded-xl border border-walk-border bg-walk-surface-alt p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "receive"}
+                onClick={() => {
+                  setMode("receive");
+                  setTopupError(null);
+                  setTopupSuccess(null);
+                }}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  mode === "receive"
+                    ? "bg-walk-surface text-walk-ink shadow-walk-xs"
+                    : "text-walk-ink-secondary hover:text-walk-ink"
+                }`}
+              >
+                Dados da conta
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "topup"}
+                onClick={() => {
+                  setMode("topup");
+                  setTopupError(null);
+                  setTopupSuccess(null);
+                }}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  mode === "topup"
+                    ? "bg-walk-surface text-walk-ink shadow-walk-xs"
+                    : "text-walk-ink-secondary hover:text-walk-ink"
+                }`}
+              >
+                Adicionar fundos (Demo)
+              </button>
+            </div>
+          )}
+
           {/* Currency selector pills */}
           <div className="flex flex-wrap gap-2">
             {accounts.map((acc) => {
@@ -69,8 +216,15 @@ export function ReceiveFundsModal({
                 <button
                   key={acc.id}
                   type="button"
-                  onClick={() => setSelectedId(acc.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  onClick={() => {
+                    setSelectedId(acc.id);
+                    setTopupError(null);
+                    setTopupSuccess(null);
+                    const firstPreset = QUICK_TOPUP_PRESETS[acc.currency]?.[1];
+                    if (firstPreset) setTopupAmount(firstPreset);
+                    idempotencyKeyRef.current = createClientIdempotencyKey();
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                     selected
                       ? "border-walk-green bg-walk-green-soft text-walk-green-text"
                       : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink"
@@ -87,7 +241,7 @@ export function ReceiveFundsModal({
             })}
           </div>
 
-          {activeAccount && (
+          {activeAccount && mode === "receive" && (
             <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-walk-border">
                 <div className="flex items-center gap-2.5">
@@ -175,17 +329,101 @@ export function ReceiveFundsModal({
             </div>
           )}
 
-          {isDemo && (
+          {activeAccount && mode === "topup" && isDemo && (
+            <form onSubmit={handleDemoTopup} className="space-y-3.5">
+              <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-walk-ink">
+                    Conta de destino: {activeAccount.currency}
+                  </span>
+                  <span className="font-mono text-walk-ink-secondary tabular-nums">
+                    Atual:{" "}
+                    {formatMinorMoney(
+                      activeAccount.balanceMinor,
+                      activeAccount.currency,
+                      { masked: hideBalances }
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(QUICK_TOPUP_PRESETS[activeAccount.currency] ?? ["100,00", "250,00", "500,00"]).map(
+                    (preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setTopupAmount(preset);
+                          setTopupError(null);
+                          idempotencyKeyRef.current = createClientIdempotencyKey();
+                        }}
+                        className="rounded-lg border border-walk-border bg-walk-surface px-2.5 py-1.5 text-xs font-mono font-semibold text-walk-ink hover:border-walk-green transition-colors"
+                      >
+                        +{preset} {activeAccount.currency}
+                      </button>
+                    )
+                  )}
+                </div>
+
+                <Input
+                  label={`Montante (${activeAccount.currency})`}
+                  name="demo-topup-amount"
+                  inputMode="decimal"
+                  value={topupAmount}
+                  onChange={(e) => {
+                    setTopupAmount(e.target.value);
+                    idempotencyKeyRef.current = createClientIdempotencyKey();
+                  }}
+                  placeholder="250,00"
+                  required
+                />
+
+                <Input
+                  label="Nota (opcional)"
+                  name="demo-topup-note"
+                  value={topupNote}
+                  onChange={(e) => setTopupNote(e.target.value)}
+                  maxLength={120}
+                  placeholder="Ex.: Reforço de testes"
+                />
+              </div>
+
+              {topupError && (
+                <AlertBanner
+                  tone="danger"
+                  title="Não foi possível adicionar fundos"
+                  description={topupError}
+                />
+              )}
+
+              {topupSuccess && (
+                <AlertBanner
+                  tone="success"
+                  title="Carregamento concluído"
+                  description={topupSuccess}
+                />
+              )}
+
+              <Button type="submit" fullWidth loading={submitting}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Creditar fundos demo em {activeAccount.currency}
+              </Button>
+            </form>
+          )}
+
+          {isDemo && mode === "receive" && (
             <AlertBanner
               tone="info"
               title="Coordenadas de demonstração"
-              description="Em modo demo, podes simular imediatamente um depósito / carregamento de fundos na página Contas."
+              description="Em modo demo, podes adicionar fundos sintéticos imediatamente aqui ou na página Contas."
               action={
-                <Link href="/app/contas" onClick={onClose}>
-                  <Button size="sm" variant="primary">
-                    <Plus className="h-3.5 w-3.5" /> Carregar fundos
-                  </Button>
-                </Link>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setMode("topup")}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Adicionar fundos
+                </Button>
               }
             />
           )}

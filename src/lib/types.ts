@@ -716,11 +716,17 @@ export interface SupportTicketRecord {
 export interface DashboardAnalytics {
   displayCurrency: CurrencyCode;
   totalBalanceDisplayMinor: number;
+  totalAvailableDisplayMinor?: number;
+  totalPendingDebitDisplayMinor?: number;
   previousPeriodBalanceDisplayMinor: number | null;
   periodDeltaPercent: number | null;
   inflowsThisMonthDisplayMinor: number;
   outflowsThisMonthDisplayMinor: number;
   netCashflowDisplayMinor: number;
+  rangeDays?: number;
+  periodStartDate?: string;
+  periodEndDate?: string;
+  hasMultiCurrencyAccounts?: boolean;
   accounts: Array<
     AccountSummary & {
       equivalentDisplayMinor: number;

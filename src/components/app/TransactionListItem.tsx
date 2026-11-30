@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Briefcase,
   Car,
+  ChevronRight,
   CreditCard,
   Home,
   Laptop,
@@ -161,8 +162,9 @@ export function resolveTransactionVisual(tx: TransactionRecord): CategoryVisual 
 
 const STATUS_META: Record<
   string,
-  { label: string; tone: "warning" | "danger" | "neutral" } | undefined
+  { label: string; tone: "success" | "warning" | "danger" | "neutral" } | undefined
 > = {
+  completed: { label: "Concluído", tone: "success" },
   pending: { label: "Pendente", tone: "warning" },
   failed: { label: "Falhado", tone: "danger" },
   cancelled: { label: "Cancelado", tone: "neutral" },
@@ -190,20 +192,34 @@ export function TransactionListItem({
 
   const signedAmount =
     tx.direction === "debit" ? -tx.amountMinor : tx.amountMinor;
+  const isCredit = tx.direction === "credit";
+
+  const trimmedCounterparty = tx.counterpartyName?.trim() || "";
+  const showCounterparty =
+    trimmedCounterparty.length > 0 &&
+    trimmedCounterparty.toLowerCase() !== tx.title.trim().toLowerCase();
+
+  const formattedAmount = formatMinorMoney(signedAmount, tx.currency, {
+    signed: true,
+    masked: hideBalances,
+  });
 
   return (
     <button
       type="button"
+      data-testid={`transaction-item-${tx.id}`}
+      data-tx-id={tx.id}
       onClick={() => onSelect?.(tx.id)}
+      aria-label={`Ver detalhe de ${tx.title}, ${isCredit ? "entrada" : "saída"} de ${formattedAmount}`}
       className={cn(
-        "group w-full flex items-center justify-between gap-3.5 px-4 sm:px-5 py-3.5 text-left transition-colors duration-150 hover:bg-walk-surface-alt/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
+        "group w-full min-h-[68px] flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 text-left transition-colors duration-150 hover:bg-walk-muted/35 active:bg-walk-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
         className
       )}
     >
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-center gap-3.5 min-w-0 flex-1">
         <span
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-walk-border/60 transition-transform duration-150 group-hover:scale-[1.03]",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-[1.03]",
             visual.lightBg,
             visual.darkBg,
             visual.iconColor
@@ -213,43 +229,74 @@ export function TransactionListItem({
           <Icon className="h-4 w-4" />
         </span>
 
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-walk-ink">
-            {tx.title}
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-walk-ink-muted">
-            <span className="truncate max-w-[160px] sm:max-w-[220px]">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="truncate text-[13.5px] sm:text-sm font-semibold text-walk-ink leading-snug">
+              {tx.title}
+            </p>
+            {tx.status !== "completed" && statusMeta && (
+              <StatusBadge tone={statusMeta.tone} className="text-[10px] shrink-0">
+                {statusMeta.label}
+              </StatusBadge>
+            )}
+          </div>
+          {showCounterparty && (
+            <p
+              data-testid="transaction-counterparty"
+              className="truncate text-xs text-walk-ink-secondary mt-0.5"
+            >
+              {trimmedCounterparty}
+            </p>
+          )}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-walk-ink-muted">
+            <span className="truncate max-w-[150px] sm:max-w-[200px]">
               {tx.category}
             </span>
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">
               {formatDatePt(tx.createdAt, showTime)}
             </span>
+            {tx.status === "completed" && statusMeta && (
+              <>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline text-[11px] text-walk-ink-muted">
+                  {statusMeta.label}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="shrink-0 text-right space-y-1">
-        <p
-          className={cn(
-            "font-mono text-sm font-bold tabular-nums inline-flex items-center justify-end",
-            tx.direction === "credit"
-              ? "rounded-lg bg-walk-green-soft px-2 py-0.5 text-walk-green-text"
-              : "text-walk-ink"
-          )}
-        >
-          {formatMinorMoney(signedAmount, tx.currency, {
-            signed: true,
-            masked: hideBalances,
-          })}
-        </p>
-        {statusMeta && (
-          <div className="flex justify-end">
-            <StatusBadge tone={statusMeta.tone} className="text-[10px]">
-              {statusMeta.label}
-            </StatusBadge>
-          </div>
-        )}
+      <div className="shrink-0 flex items-center gap-2.5">
+        <div className="text-right space-y-0.5">
+          <p
+            className={cn(
+              "font-mono text-[13.5px] sm:text-sm font-semibold tabular-nums inline-flex items-center justify-end gap-1",
+              isCredit
+                ? "text-walk-green-text"
+                : "text-walk-ink"
+            )}
+          >
+            <span className="sr-only">
+              {isCredit ? "Entrada:" : "Saída:"}
+            </span>
+            {isCredit ? (
+              <ArrowDownLeft className="h-3 w-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <ArrowUpRight className="h-3 w-3 shrink-0 text-walk-ink-muted" aria-hidden="true" />
+            )}
+            <span>{formattedAmount}</span>
+          </p>
+          <p className="text-[10px] font-medium text-walk-ink-muted uppercase tracking-wider">
+            {tx.currency}
+          </p>
+        </div>
+
+        <ChevronRight
+          className="h-4 w-4 text-walk-ink-muted/50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-walk-ink-secondary hidden min-[420px]:block"
+          aria-hidden="true"
+        />
       </div>
     </button>
   );

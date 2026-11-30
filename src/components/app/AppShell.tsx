@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   Eye,
@@ -67,11 +67,16 @@ const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "Gestão & Conta",
+    title: "Análise",
     items: [
       { href: "/app/estatisticas", label: "Estatísticas", icon: PieChart },
       { href: "/app/orcamentos", label: "Orçamentos", icon: Target },
       { href: "/app/viagens", label: "Viagens", icon: Plane },
+    ],
+  },
+  {
+    title: "Conta",
+    items: [
       { href: "/app/notificacoes", label: "Notificações", walkIcon: "notifications" },
       { href: "/app/seguranca", label: "Segurança", walkIcon: "security" },
       { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
@@ -84,19 +89,22 @@ export const MOBILE_BOTTOM_NAV: NavItem[] = [
   { href: "/app", label: "Início", walkIcon: "home", exact: true },
   { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
   { href: "/app/transferencias", label: "Enviar", walkIcon: "transfers", accent: true },
-  { href: "/app/estatisticas", label: "Atividade", icon: PieChart },
+  { href: "/app/estatisticas", label: "Análise", icon: PieChart },
   { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const {
     user,
     hideBalances,
     toggleHideBalances,
     unreadNotifications,
+    lastSyncedAt,
     isSyncing,
+    syncError,
     isOffline,
     sessionExpired,
   } = useAppContext();
@@ -104,6 +112,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const syncedTimeLabel = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    try {
+      return new Intl.DateTimeFormat("pt-PT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(lastSyncedAt));
+    } catch {
+      return null;
+    }
+  }, [lastSyncedAt]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -118,6 +138,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   }
+
+  const currentSectionLabel = useMemo(() => {
+    for (const group of SIDEBAR_GROUPS) {
+      for (const item of group.items) {
+        if (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+          return item.label;
+        }
+      }
+    }
+    return "WALK";
+  }, [pathname]);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -186,30 +217,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex">
+    <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-canvas text-walk-ink flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-walk-border bg-walk-surface z-30">
-        <div className="flex h-16 items-center justify-between px-6 border-b border-walk-border">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-walk-border/80 bg-walk-surface z-30">
+        <div className="flex h-16 items-center justify-between px-5 border-b border-walk-border/60">
           <Link
             href="/app"
             aria-label="WALK Dashboard"
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-md"
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-lg py-1"
           >
             <WalkBrandMark variant="avatar" size={28} decorative />
             <WalkLogo variant="auto" size="md" showMark={false} />
           </Link>
-          <span className="rounded-md bg-walk-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-secondary">
+          <span className="rounded-md bg-walk-muted/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-muted">
             Demo
           </span>
         </div>
 
         <nav
-          className="flex-1 overflow-y-auto px-3.5 py-5 space-y-6"
+          className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
           aria-label="Navegação principal"
         >
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.title}>
-              <p className="px-3 mb-1.5 text-[11px] font-medium text-walk-ink-muted">
+              <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-walk-ink-muted/85">
                 {group.title}
               </p>
               <ul className="space-y-0.5">
@@ -221,29 +252,35 @@ export function AppShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
+                          "group relative flex items-center justify-between rounded-xl px-3 py-2 text-[13.5px] font-medium transition-all duration-150 ease-walk",
                           active
-                            ? "bg-walk-muted text-walk-ink font-semibold"
-                            : "text-walk-ink-secondary hover:bg-walk-muted/60 hover:text-walk-ink"
+                            ? "bg-walk-muted/90 text-walk-ink font-semibold"
+                            : "text-walk-ink-secondary hover:bg-walk-muted/45 hover:text-walk-ink"
                         )}
                       >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-1 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-full bg-walk-green"
+                          />
+                        )}
                         <span className="flex items-center gap-3 min-w-0">
                           {renderNavIcon(
                             item,
                             cn(
-                              "h-[18px] w-[18px] shrink-0 transition-colors",
+                              "h-[17px] w-[17px] shrink-0 transition-colors",
                               active
-                                ? "text-walk-ink"
+                                ? "text-walk-green-text"
                                 : "text-walk-ink-muted group-hover:text-walk-ink"
                             ),
-                            18
+                            17
                           )}
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.href === "/app/notificacoes" &&
                           unreadNotifications > 0 && (
-                            <span className="rounded-full bg-walk-ink px-2 py-0.5 text-[10px] font-bold text-walk-canvas tabular-nums">
-                              {unreadNotifications}
+                            <span className="rounded-full bg-walk-green px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums leading-none">
+                              {unreadNotifications > 9 ? "9+" : unreadNotifications}
                             </span>
                           )}
                       </Link>
@@ -255,10 +292,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-walk-border p-4 space-y-2.5">
+        <div className="border-t border-walk-border/70 p-3 space-y-1.5">
           <Link
             href="/app/perfil"
-            className="flex items-center gap-3 rounded-xl bg-walk-surface-alt border border-walk-border/70 px-3 py-2.5 hover:border-walk-border-strong transition-colors"
+            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-walk-muted/55 transition-colors"
           >
             <UserAvatar
               fullName={user.fullName}
@@ -266,10 +303,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               size="md"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-walk-ink">
+              <p className="truncate text-xs font-semibold text-walk-ink leading-tight">
                 {user.fullName}
               </p>
-              <p className="truncate text-[11px] text-walk-ink-muted">
+              <p className="truncate text-[11px] text-walk-ink-muted leading-tight mt-0.5">
                 {user.email}
               </p>
             </div>
@@ -279,67 +316,110 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-walk-border px-3 py-2 text-xs font-semibold text-walk-ink-secondary hover:border-walk-danger/40 hover:bg-walk-danger-bg hover:text-walk-danger transition-colors"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-walk-ink-muted hover:bg-walk-danger-bg hover:text-walk-danger transition-colors"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            {loggingOut ? "A terminar..." : "Terminar sessão"}
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{loggingOut ? "A terminar..." : "Terminar sessão"}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0">
-        {/* Top Utility Header */}
-        <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border bg-walk-surface/90 backdrop-blur-md pt-safe">
-          <div className="h-16 w-full max-w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+        {/* Top Utility Header — calm, architectural, low-chrome */}
+        <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border/75 bg-walk-canvas/85 backdrop-blur-md pt-safe">
+          <div className="h-16 w-full max-w-full mx-auto lg:max-w-7xl px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-label="Abrir menu de navegação"
-              className="lg:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink transition-colors"
+              className="lg:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/60 hover:text-walk-ink transition-colors"
             >
               <Menu className="h-5 w-5" />
             </button>
             <Link
               href="/app"
-              className="lg:hidden flex items-center gap-2 shrink-0 py-1"
+              className="lg:hidden flex items-center gap-2 shrink-0 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
               aria-label="WALK Início"
             >
               <WalkBrandMark variant="avatar" size={24} decorative />
               <WalkLogo variant="auto" size="sm" showMark={false} />
             </Link>
-            <span
-              className={cn(
-                "hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors",
-                isOffline
-                  ? "border-amber-500/30 bg-walk-warning-bg text-walk-warning"
-                  : isSyncing
-                    ? "border-walk-green/30 bg-walk-green-soft text-walk-green-text"
-                    : "border-walk-border bg-walk-surface-alt text-walk-ink-secondary"
-              )}
-              aria-live="polite"
-            >
-              {isOffline ? (
-                <>
-                  <WifiOff className="h-3 w-3" aria-hidden="true" />
-                  Sem ligação à rede
-                </>
-              ) : isSyncing ? (
-                <>
-                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  A atualizar dados…
-                </>
-              ) : (
-                <>
-                  <span className="h-1.5 w-1.5 rounded-full bg-walk-green" />
-                  Modo Demo · Ledger sincronizado
-                </>
-              )}
+
+            {/* Desktop Contextual Section Indicator */}
+            <span className="hidden lg:inline-flex items-center text-[13px] font-semibold text-walk-ink tracking-tight shrink-0">
+              {currentSectionLabel}
             </span>
+            <span
+              aria-hidden="true"
+              className="hidden lg:inline-block h-3.5 w-px bg-walk-border-strong/70 shrink-0"
+            />
+
+            {/* Real Connectivity & Server Sync Status (never fabricates synced state on error) */}
+            <div className="hidden sm:flex items-center gap-2 min-w-0">
+              <span
+                data-testid="app-sync-status"
+                data-sync-state={
+                  isOffline
+                    ? "offline"
+                    : isSyncing
+                      ? "syncing"
+                      : syncError
+                        ? "error"
+                        : lastSyncedAt
+                          ? "synced"
+                          : "idle"
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors max-w-[230px] md:max-w-none truncate",
+                  isOffline
+                    ? "border border-amber-500/30 bg-walk-warning-bg text-walk-warning font-semibold"
+                    : isSyncing
+                      ? "bg-walk-green-soft text-walk-green-text font-semibold"
+                      : syncError
+                        ? "border border-walk-danger/30 bg-walk-danger-bg text-walk-danger font-semibold"
+                        : "text-walk-ink-muted"
+                )}
+                aria-live="polite"
+                title={syncError || undefined}
+              >
+                {isOffline ? (
+                  <>
+                    <WifiOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Sem ligação</span>
+                  </>
+                ) : isSyncing ? (
+                  <>
+                    <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+                    <span className="truncate">A atualizar dados…</span>
+                  </>
+                ) : syncError ? (
+                  <>
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Falha na sincronização</span>
+                  </>
+                ) : syncedTimeLabel ? (
+                  <>
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-walk-green" />
+                    <span className="truncate tabular-nums">
+                      Atualizado às {syncedTimeLabel}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-walk-ink-muted" />
+                    <span className="truncate">Sessão ativa</span>
+                  </>
+                )}
+              </span>
+              <span className="hidden xl:inline-flex items-center rounded-full bg-walk-muted/70 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-muted shrink-0">
+                Ambiente Demo
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Theme Toggle */}
             <button
               type="button"
@@ -354,7 +434,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ? "Modo claro"
                   : "Modo escuro"
               }
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -363,24 +443,29 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </button>
 
-            {/* Balance Privacy Toggle */}
+            {/* Balance Privacy Toggle — accessible on all breakpoints */}
             <button
               type="button"
               onClick={toggleHideBalances}
               aria-pressed={hideBalances}
               aria-label={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
               title={hideBalances ? "Revelar saldos" : "Ocultar saldos"}
-              className="hidden min-[360px]:inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface-alt px-2.5 sm:px-3 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className={cn(
+                "inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-2.5 xl:px-3 text-xs font-medium transition-colors",
+                hideBalances
+                  ? "bg-walk-muted/85 text-walk-ink font-semibold"
+                  : "text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink"
+              )}
             >
               {hideBalances ? (
                 <>
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden md:inline">Revelar</span>
+                  <span className="hidden xl:inline">Revelar</span>
                 </>
               ) : (
                 <>
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden md:inline">Ocultar</span>
+                  <span className="hidden xl:inline">Ocultar</span>
                 </>
               )}
             </button>
@@ -388,9 +473,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/app/seguranca"
               aria-label="Segurança da conta"
-              className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              title="Segurança"
+              className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
             >
-              <WalkIcon name="security" size={16} />
+              <WalkIcon name="security" size={17} />
             </Link>
 
             <Link
@@ -400,20 +486,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ? `Notificações (${unreadNotifications} por ler)`
                   : "Notificações"
               }
-              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
             >
-              <WalkIcon name="notifications" size={16} />
+              <WalkIcon name="notifications" size={17} />
               {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-green px-1 text-[10px] font-bold text-white tabular-nums shadow-walk-xs">
+                <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-walk-green px-1 text-[10px] font-bold text-white tabular-nums shadow-walk-xs">
                   {unreadNotifications > 9 ? "9+" : unreadNotifications}
                 </span>
               )}
             </Link>
 
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-block mx-1 h-5 w-px bg-walk-border/80 shrink-0"
+            />
+
             <Link
               href="/app/perfil"
               aria-label="Perfil e preferências"
-              className="ml-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-walk-green"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-walk-muted/60 transition-colors focus-visible:ring-2 focus-visible:ring-walk-green"
             >
               <UserAvatar
                 fullName={user.fullName}
@@ -506,17 +597,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           data-compact={user.compactMode ? "true" : "false"}
           data-analytics-consent={user.analyticsConsent ? "granted" : "denied"}
           className={cn(
-            "flex-1 mx-auto w-full max-w-full lg:max-w-7xl min-w-0 pb-mobile-nav-safe lg:pb-12",
+            "flex-1 mx-auto w-full max-w-full lg:max-w-7xl min-w-0 pb-mobile-nav-safe lg:pb-14",
             user.compactMode
-              ? "px-3 sm:px-5 lg:px-6 py-4 sm:py-5"
-              : "px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7"
+              ? "px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5"
+              : "px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
           )}
         >
           <motion.div
             key={pathname}
-            initial={{ opacity: 0.72, y: 5 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.72, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: "easeOut" }}
             className="w-full max-w-full min-w-0"
           >
             {children}
@@ -629,31 +720,51 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Fechar menu"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-walk-ink-muted hover:bg-walk-muted hover:text-walk-ink"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-walk-ink-muted hover:bg-walk-muted hover:text-walk-ink transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Quick appearance switch inside drawer */}
-            <div className="flex items-center justify-between rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5">
-              <span className="text-xs font-semibold text-walk-ink">
-                Aparência da interface
-              </span>
+            {/* Quick appearance & privacy switches inside drawer */}
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-walk-border bg-walk-surface px-3 py-1.5 text-xs font-semibold text-walk-ink"
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 text-xs font-semibold text-walk-ink"
               >
-                {resolvedTheme === "dark" ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-amber-400" /> Modo Claro
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" /> Modo Escuro
-                  </>
-                )}
+                <span className="truncate">Tema</span>
+                <span className="inline-flex items-center gap-1.5 text-walk-ink-secondary shrink-0">
+                  {resolvedTheme === "dark" ? (
+                    <>
+                      <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Claro
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Escuro
+                    </>
+                  )}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleHideBalances}
+                aria-pressed={hideBalances}
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 text-xs font-semibold text-walk-ink"
+              >
+                <span className="truncate">Saldos</span>
+                <span className="inline-flex items-center gap-1.5 text-walk-ink-secondary shrink-0">
+                  {hideBalances ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Revelar
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Ocultar
+                    </>
+                  )}
+                </span>
               </button>
             </div>
 
