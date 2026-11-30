@@ -113,6 +113,7 @@ export function RegisterScreen({
         error?: string;
         user?: { id?: string };
         devVerificationToken?: string;
+        devOtpCode?: string;
         fallbackSessionToken?: string;
       } | null = null;
       try {
@@ -128,12 +129,9 @@ export function RegisterScreen({
         return;
       }
 
-      if (data.devVerificationToken) {
+      if (data.devOtpCode) {
         try {
-          sessionStorage.setItem(
-            "walk_dev_verify_token",
-            String(data.devVerificationToken)
-          );
+          sessionStorage.setItem("walk_dev_otp_code", String(data.devOtpCode));
         } catch {
           // ignore storage restrictions
         }
@@ -174,8 +172,8 @@ export function RegisterScreen({
         setIframeFallbackToken(null);
       }
 
-      setSuccessMessage("Conta criada com sucesso. A preparar o teu onboarding...");
-      window.location.assign("/onboarding");
+      setSuccessMessage("Conta criada com sucesso. A preparar confirmação de e-mail...");
+      window.location.assign("/verificar-email?from=register");
     } catch {
       setFormError(
         "Erro de comunicação ao criar conta. Verifica a ligação e tenta novamente."
@@ -217,12 +215,15 @@ export function RegisterScreen({
       <div className="lg:col-span-7 w-full max-w-[500px] mx-auto">
         <AuthCardTransition className="space-y-6">
           <div className="space-y-1.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#21F58A]">
               Criar conta WALK
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              Começa com a WALK.
             </h1>
-            <p className="text-sm text-white/65 leading-relaxed">
-              Preenche apenas o essencial para abrir a tua conta em ambiente de
-              demonstração isolado.
+            <p className="text-sm text-[#A7B0AA] leading-relaxed">
+              Cria o teu acesso com proteção de sessão no servidor e confirma o
+              teu e-mail no passo seguinte.
             </p>
           </div>
 

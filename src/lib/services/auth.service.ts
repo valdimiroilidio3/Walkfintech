@@ -680,6 +680,24 @@ export function verifyEmailByToken(rawToken: string): { verified: boolean; userI
       now,
       String(row.id)
     );
+    tx.prepare(
+      "UPDATE email_otp_codes SET invalidated_at = ? WHERE user_id = ? AND consumed_at IS NULL AND invalidated_at IS NULL"
+    ).run(now, userId);
+
+    const existingKyc = tx
+      .prepare("SELECT onboarding_stage FROM kyc_profiles WHERE user_id = ?")
+      .get(userId) as { onboarding_stage: string } | undefined;
+
+    if (!existingKyc) {
+      tx.prepare(
+        `INSERT INTO kyc_profiles (user_id, onboarding_stage, kyc_status, created_at, updated_at)
+         VALUES (?, 'email_verified', 'not_started', ?, ?)`
+      ).run(userId, now, now);
+    } else if (existingKyc.onboarding_stage === "account_created") {
+      tx.prepare(
+        "UPDATE kyc_profiles SET onboarding_stage = 'email_verified', updated_at = ? WHERE user_id = ?"
+      ).run(now, userId);
+    }
   });
 
   return { verified: true, userId };

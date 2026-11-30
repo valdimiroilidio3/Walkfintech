@@ -343,4 +343,99 @@ CREATE TABLE IF NOT EXISTS oauth_pending_links (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_oauth_pending_links_user ON oauth_pending_links(existing_user_id);
+
+CREATE TABLE IF NOT EXISTS email_otp_codes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  code_salt TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  max_attempts INTEGER NOT NULL DEFAULT 5,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  invalidated_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_otp_user ON email_otp_codes(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS kyc_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  onboarding_stage TEXT NOT NULL DEFAULT 'account_created' CHECK(
+    onboarding_stage IN (
+      'account_created',
+      'email_verified',
+      'personal_info_submitted',
+      'documents_received',
+      'under_review',
+      'verified',
+      'needs_correction',
+      'rejected'
+    )
+  ),
+  kyc_status TEXT NOT NULL DEFAULT 'not_started' CHECK(
+    kyc_status IN (
+      'not_started',
+      'in_progress',
+      'pending_review',
+      'verified',
+      'requires_correction',
+      'rejected'
+    )
+  ),
+  legal_full_name TEXT,
+  date_of_birth TEXT,
+  residence_country TEXT,
+  nationality TEXT,
+  address_line1 TEXT,
+  address_line2 TEXT,
+  postal_code TEXT,
+  city TEXT,
+  address_country TEXT,
+  selected_document_type TEXT CHECK(
+    selected_document_type IS NULL OR
+    selected_document_type IN ('passport', 'national_id', 'residence_permit', 'drivers_license')
+  ),
+  requires_selfie INTEGER NOT NULL DEFAULT 0,
+  requires_proof_of_address INTEGER NOT NULL DEFAULT 0,
+  selfie_captured_at TEXT,
+  provider_name TEXT,
+  provider_case_id TEXT,
+  correction_reason TEXT,
+  correction_fields_json TEXT,
+  submitted_at TEXT,
+  reviewed_at TEXT,
+  retention_until TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kyc_documents (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('identity_document', 'proof_of_address', 'selfie')),
+  document_type TEXT,
+  original_filename TEXT NOT NULL,
+  stored_filename TEXT NOT NULL UNIQUE,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  sha256_hex TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'received' CHECK(
+    status IN ('received', 'pending_provider', 'under_review', 'verified', 'rejected', 'deleted')
+  ),
+  rejection_reason TEXT,
+  retention_until TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_kyc_docs_user ON kyc_documents(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS kyc_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  event_type TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  processed_at TEXT NOT NULL
+);
 `;

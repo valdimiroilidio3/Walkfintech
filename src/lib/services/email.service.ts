@@ -120,6 +120,39 @@ export async function sendEmailVerificationMessage(params: {
   });
 }
 
+export async function sendEmailOtpMessage(params: {
+  to: string;
+  fullName: string;
+  otpCode: string;
+  fetchImpl?: typeof fetch;
+}): Promise<EmailSendResult> {
+  const safeName = params.fullName.replace(/[<>]/g, "");
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject: "O teu código de confirmação WALK",
+    text: `Olá ${safeName},\n\nO teu código de verificação WALK de 6 dígitos é: ${params.otpCode}\n\nEste código é de utilização única e expira em 10 minutos. Nunca partilhes este código com ninguém.`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:#080B0A; color:#FFFFFF; padding:32px;">
+        <div style="max-width:520px; margin:0 auto; background:#111713; border:1px solid rgba(255,255,255,0.12); border-radius:20px; padding:28px;">
+          <p style="font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:#21F58A; margin:0 0 12px;">WALK FINTECH</p>
+          <h1 style="font-size:22px; margin:0 0 12px; color:#FFFFFF;">Confirma o teu email</h1>
+          <p style="font-size:15px; line-height:1.6; color:#A7B0AA; margin:0 0 22px;">
+            Olá ${safeName}, introduz o código abaixo na WALK para confirmar o teu endereço de e-mail. O código é válido durante 10 minutos.
+          </p>
+          <div style="background:#003328; border:1px solid rgba(33,245,138,0.35); border-radius:14px; padding:18px; text-align:center; letter-spacing:0.35em; font-size:28px; font-weight:700; color:#FFFFFF;">
+            ${params.otpCode}
+          </div>
+          <p style="font-size:12px; line-height:1.6; color:#A7B0AA; margin:24px 0 0;">
+            Por segurança, nunca partilhes este código. Se não pediste esta verificação, ignora esta mensagem.
+          </p>
+        </div>
+      </div>
+    `,
+    fetchImpl: params.fetchImpl,
+  });
+}
+
 export async function sendPasswordResetMessage(params: {
   to: string;
   fullName: string;
