@@ -1,0 +1,279 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Fingerprint,
+  KeyRound,
+  Layers,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  WALK_BRAND_EMBLEM_PATH,
+  WalkBrandMark,
+} from "@/components/brand/WalkBrandMark";
+import { EditorialReveal } from "./WalkBelowHeroMotion";
+
+const REAL_SECURITY_LAYERS = [
+  {
+    icon: ShieldCheck,
+    title: "Sessões HttpOnly revogáveis",
+    description:
+      "Sessões assinadas no servidor com consulta e encerramento remoto de dispositivos ativos a partir da conta.",
+  },
+  {
+    icon: KeyRound,
+    title: "PIN de 4 dígitos no servidor",
+    description:
+      "Acesso rápido vinculado ao dispositivo com validação do lado do servidor e bloqueio progressivo.",
+  },
+  {
+    icon: Fingerprint,
+    title: "Biometria WebAuthn",
+    description:
+      "Autenticação criptográfica opcional com chave de acesso em dispositivos e navegadores compatíveis.",
+  },
+  {
+    icon: Layers,
+    title: "Ledger de dupla entrada",
+    description:
+      "Verificação de e-mail por código e movimentos contabilísticos auditáveis sem alterações silenciosas de saldo.",
+  },
+] as const;
+
+/**
+ * Sections E & F — Sober Security & Trust Architecture (#seguranca) followed
+ * by an iconic, Hero-coherent Closing CTA transitioning seamlessly into Footer.
+ */
+export function WalkSecurityClosingSections() {
+  return (
+    <div className="relative w-full max-w-full overflow-x-clip bg-[#050505] text-[#F5F7F6]">
+      {/* Intentional Light (#FAFBF9) -> Deep Obsidian (#050505) architectural seam */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-16 sm:h-24 w-full select-none"
+        style={{
+          background:
+            "linear-gradient(180deg, #FAFBF9 0%, #D9E2DC 22%, #131B16 68%, #050505 100%)",
+        }}
+      />
+
+      {/* SECTION E — SEGURANÇA E CONFIANÇA */}
+      <section
+        id="seguranca"
+        aria-labelledby="walk-security-heading"
+        data-testid="walk-section-security"
+        className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-14 sm:pb-28"
+      >
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* Left Sculpted Security Shield Artwork */}
+          <EditorialReveal className="lg:col-span-5 flex justify-center">
+            <div
+              aria-hidden="true"
+              className="relative flex h-[280px] w-[280px] sm:h-[340px] sm:w-[340px] items-center justify-center select-none"
+            >
+              <svg
+                viewBox="0 0 360 360"
+                fill="none"
+                className="h-full w-full"
+              >
+                <defs>
+                  <radialGradient id="walk-shield-aura" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#00F58A" stopOpacity="0.24" />
+                    <stop offset="52%" stopColor="#B7FF32" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor="#050505" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="walk-shield-body" x1="180" y1="68" x2="180" y2="296" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#1D2720" />
+                    <stop offset="48%" stopColor="#0E1410" />
+                    <stop offset="100%" stopColor="#070A08" />
+                  </linearGradient>
+                  <linearGradient id="walk-shield-rim" x1="88" y1="74" x2="272" y2="288" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#B7FF32" stopOpacity="0.88" />
+                    <stop offset="48%" stopColor="#00F58A" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.16" />
+                  </linearGradient>
+                </defs>
+
+                {/* Controlled ambient emerald studio glow */}
+                <circle cx="180" cy="180" r="168" fill="url(#walk-shield-aura)" />
+                {/* Precision concentric rings */}
+                <circle
+                  cx="180"
+                  cy="180"
+                  r="142"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.06"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="180"
+                  cy="180"
+                  r="116"
+                  stroke="#00F58A"
+                  strokeOpacity="0.16"
+                  strokeWidth="1"
+                  strokeDasharray="4 6"
+                />
+
+                {/* Outer Anodized Metallic Shield */}
+                <path
+                  d="M180 68 L266 102 V176 C266 232 228 272 180 294 C132 272 94 232 94 176 V102 L180 68 Z"
+                  fill="url(#walk-shield-body)"
+                  stroke="url(#walk-shield-rim)"
+                  strokeWidth="2.2"
+                />
+                {/* Inner beveled metallic contour */}
+                <path
+                  d="M180 84 L252 112 V175 C252 223 220 258 180 278 C140 258 108 223 108 175 V112 L180 84 Z"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.10"
+                  strokeWidth="1"
+                />
+
+                {/* Official WALK Emblem centered cleanly inside the shield */}
+                <g transform="translate(120, 120) scale(0.3)">
+                  <path
+                    d={WALK_BRAND_EMBLEM_PATH}
+                    fill="#B7FF32"
+                    fillRule="evenodd"
+                    clipRule="evenodd"
+                  />
+                </g>
+              </svg>
+            </div>
+          </EditorialReveal>
+
+          {/* Right High-Contrast Sober Security Architecture */}
+          <EditorialReveal delay={0.08} className="lg:col-span-7">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/[0.10] bg-[#101311] px-3.5 py-1 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#00F58A]">
+              <span>Segurança e transparência</span>
+            </p>
+
+            <h2
+              id="walk-security-heading"
+              className="mt-4 text-[clamp(1.9rem,4.6vw,2.95rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F5F7F6]"
+            >
+              Proteção construída em cada camada da conta.
+            </h2>
+
+            <p className="mt-4 max-w-xl text-[15px] sm:text-[16px] leading-[1.65] text-[#9EA7A2]">
+              Sem promessas vagas nem selos fictícios: cada mecanismo de acesso
+              e registo da WALK é verificável na própria aplicação.
+            </p>
+
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {REAL_SECURITY_LAYERS.map((layer) => {
+                const Icon = layer.icon;
+                return (
+                  <article
+                    key={layer.title}
+                    className="rounded-2xl border border-white/[0.08] bg-[#0B0E0C] p-5 transition-colors duration-200 hover:border-[#00F58A]/35"
+                  >
+                    <span
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#00F58A]/25 bg-[#101A14] text-[#00F58A]"
+                      aria-hidden="true"
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={2} />
+                    </span>
+                    <h3 className="mt-3.5 text-[15px] font-semibold text-[#F5F7F6]">
+                      {layer.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-[1.6] text-[#959E99]">
+                      {layer.description}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-5 text-sm">
+              <Link
+                href="/seguranca"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-[#B7FF32] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] rounded"
+              >
+                <span>Ver detalhes de segurança</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/legal/regulamentar"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-[#9EA7A2] underline-offset-4 transition-colors hover:text-[#F5F7F6] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] rounded"
+              >
+                <span>Informação regulamentar</span>
+              </Link>
+            </div>
+          </EditorialReveal>
+        </div>
+      </section>
+
+      {/* SECTION F — CHAMADA PARA AÇÃO FINAL (Hero-Coherent Closing Statement) */}
+      <section
+        aria-labelledby="walk-closing-cta-heading"
+        data-testid="walk-section-closing-cta"
+        className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28"
+      >
+        <EditorialReveal y={22}>
+          <div className="relative overflow-hidden rounded-[32px] border border-white/[0.10] bg-[#0A0D0B] px-6 py-14 text-center sm:px-12 sm:py-20 shadow-[0_32px_80px_rgba(0,0,0,0.68)]">
+            {/* Discreet SVG top emerald/lime radial studio lighting (zero CSS blur halos) */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1120 420"
+              fill="none"
+              preserveAspectRatio="xMidYMin slice"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none"
+            >
+              <defs>
+                <radialGradient id="walk-closing-aura" cx="50%" cy="6%" r="58%">
+                  <stop offset="0%" stopColor="#B7FF32" stopOpacity="0.22" />
+                  <stop offset="44%" stopColor="#00F58A" stopOpacity="0.08" />
+                  <stop offset="100%" stopColor="#0A0D0B" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <rect width="1120" height="420" fill="url(#walk-closing-aura)" />
+            </svg>
+
+            <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
+              {/* Premium Framed Official WALK Mark Medallion */}
+              <div
+                aria-hidden="true"
+                className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#B7FF32]/35 bg-[#050505] shadow-[0_14px_34px_rgba(183,255,50,0.16)]"
+              >
+                <WalkBrandMark variant="negative" size={38} decorative />
+              </div>
+
+              <h2
+                id="walk-closing-cta-heading"
+                className="mt-7 text-[clamp(2rem,5.4vw,3.3rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#F5F7F6]"
+              >
+                Pronto para experimentar a WALK?
+              </h2>
+
+              <p className="mt-4 max-w-lg text-[15px] sm:text-[16.5px] leading-[1.6] text-[#A2ABA6]">
+                Cria a tua conta em poucos passos ou inicia sessão para gerir
+                contas multimoeda, cartões e movimentos num só lugar.
+              </p>
+
+              <div className="mt-8 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
+                <Link
+                  href="/registar"
+                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#B7FF32] px-8 text-[15px] font-bold text-[#050505] shadow-[0_14px_36px_rgba(183,255,50,0.22)] transition-all duration-200 hover:bg-[#CAFF5C] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF80] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
+                >
+                  <span>Criar conta</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                </Link>
+
+                <Link
+                  href="/entrar"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#131714] px-7 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-white/[0.28] hover:bg-[#1C211D] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0D0B]"
+                >
+                  Já tenho conta
+                </Link>
+              </div>
+            </div>
+          </div>
+        </EditorialReveal>
+      </section>
+    </div>
+  );
+}
