@@ -19,6 +19,7 @@ import type {
   CardStudioPattern,
   CardStudioTextColor,
   CardStudioTextLayer,
+  CardStudioWatermarkLayer,
 } from "./types";
 
 /* -------------------------------------------------------------------------- */
@@ -95,16 +96,24 @@ export const TEXT_SAFE_PRESETS: Array<{
   { id: "upper_mid", label: "Topo centro", x: 60, y: 26, align: "center" },
 ];
 
+export const DEFAULT_CARD_WATERMARK_LAYER: CardStudioWatermarkLayer = {
+  visible: true,
+  x: 50,
+  y: 50,
+  scale: 1,
+  opacity: 100,
+};
+
 export const ICON_SAFE_PRESETS: Array<{
   id: string;
   label: string;
   x: number;
   y: number;
 }> = [
+  { id: "center_exact", label: "Centro exato", x: 50, y: 50 },
   { id: "top_right", label: "Superior direito", x: 80, y: 26 },
-  { id: "center_creative", label: "Centro", x: 50, y: 28 },
-  { id: "mid_right", label: "Lateral direita", x: 82, y: 60 },
-  { id: "lower_center", label: "Centro inferior", x: 54, y: 64 },
+  { id: "mid_right", label: "Lateral direita", x: 82, y: 54 },
+  { id: "lower_center", label: "Centro inferior", x: 54, y: 66 },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -268,7 +277,7 @@ export function legacyIconPositionToCoords(
 ): { x: number; y: number } {
   switch (pos) {
     case "center":
-      return { x: 50, y: 28 };
+      return { x: 50, y: 50 };
     case "bottom-left":
       return { x: 24, y: 65 };
     case "top-right":
@@ -367,12 +376,56 @@ export function sanitizeStudioImageLayer(
   };
 }
 
+export function clampWatermarkPosition(
+  rawX: number,
+  rawY: number
+): { x: number; y: number } {
+  return {
+    x: roundCoord(clampNumber(rawX, 16, 84)),
+    y: roundCoord(clampNumber(rawY, 18, 82)),
+  };
+}
+
+export function resolveWatermarkLayer(
+  layer: CardStudioWatermarkLayer | null | undefined
+): CardStudioWatermarkLayer {
+  if (!layer) {
+    return { ...DEFAULT_CARD_WATERMARK_LAYER };
+  }
+  const pos = clampWatermarkPosition(layer.x, layer.y);
+  return {
+    visible: layer.visible !== false,
+    x: pos.x,
+    y: pos.y,
+    scale: roundCoord(clampNumber(layer.scale ?? 1, 0.55, 1.55)),
+    opacity: Math.round(clampNumber(layer.opacity ?? 100, 20, 100)),
+  };
+}
+
+export function sanitizeStudioWatermarkLayer(
+  layer: CardStudioWatermarkLayer | null | undefined
+): CardStudioWatermarkLayer | undefined {
+  if (!layer) return undefined;
+  const resolved = resolveWatermarkLayer(layer);
+  if (
+    resolved.visible === DEFAULT_CARD_WATERMARK_LAYER.visible &&
+    resolved.x === DEFAULT_CARD_WATERMARK_LAYER.x &&
+    resolved.y === DEFAULT_CARD_WATERMARK_LAYER.y &&
+    resolved.scale === DEFAULT_CARD_WATERMARK_LAYER.scale &&
+    resolved.opacity === DEFAULT_CARD_WATERMARK_LAYER.opacity
+  ) {
+    return undefined;
+  }
+  return resolved;
+}
+
 export function sanitizeStudioDesign(design: CardStudioDesign): CardStudioDesign {
   const preset =
     getCardColorPreset(design.colorPreset) ?? CARD_COLOR_PRESETS.classic_forest;
   const pattern = VALID_PATTERNS.has(design.pattern) ? design.pattern : "none";
+  const watermarkLayer = sanitizeStudioWatermarkLayer(design.watermarkLayer);
 
-  return {
+  const sanitized: CardStudioDesign = {
     version: 1,
     colorPreset: preset.id,
     pattern,
@@ -384,6 +437,12 @@ export function sanitizeStudioDesign(design: CardStudioDesign): CardStudioDesign
     iconLayer: sanitizeStudioIconLayer(design.iconLayer),
     imageLayer: sanitizeStudioImageLayer(design.imageLayer),
   };
+
+  if (watermarkLayer) {
+    sanitized.watermarkLayer = watermarkLayer;
+  }
+
+  return sanitized;
 }
 
 /**

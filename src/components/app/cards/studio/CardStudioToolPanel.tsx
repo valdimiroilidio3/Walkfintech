@@ -6,6 +6,9 @@ import {
   AlignLeft,
   AlignRight,
   Check,
+  Crosshair,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   Info,
   Palette,
@@ -32,8 +35,10 @@ import {
 import {
   CARD_TEXT_MAX_LENGTH,
   clampToSafeStudioPosition,
+  clampWatermarkPosition,
   containsSensitiveCardPattern,
   ICON_SAFE_PRESETS,
+  resolveWatermarkLayer,
   TEXT_SAFE_PRESETS,
 } from "@/lib/card-studio";
 import { processCardImageUpload } from "@/lib/card-image-upload";
@@ -50,6 +55,7 @@ import type {
   CurrencyCode,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { StudioSelectedLayer } from "./CardStudioStage";
 
 export type StudioToolTab = "aparencia" | "texto" | "icones" | "imagem" | "ia";
 
@@ -58,7 +64,7 @@ export interface CardStudioToolPanelProps {
   onTabChange: (tab: StudioToolTab) => void;
   design: CardStudioDesign;
   onCommitDesign: (next: CardStudioDesign) => void;
-  onSelectLayer: (layer: "text" | "icon" | null) => void;
+  onSelectLayer: (layer: StudioSelectedLayer) => void;
   pricing: CardPricingBreakdown;
   accounts: AccountSummary[];
   paymentAccountId: string;
@@ -198,13 +204,43 @@ export function CardStudioToolPanel({
         ? { ...existing, icon }
         : {
             icon,
-            x: 80,
-            y: 26,
+            x: 50,
+            y: 50,
             scale: 1,
             color: "auto",
           },
     });
     onSelectLayer("icon");
+  }
+
+  function updateWatermarkProps(
+    patch: Partial<{
+      visible: boolean;
+      x: number;
+      y: number;
+      scale: number;
+      opacity: number;
+    }>
+  ) {
+    const current = resolveWatermarkLayer(design.watermarkLayer);
+    const pos = clampWatermarkPosition(
+      patch.x ?? current.x,
+      patch.y ?? current.y
+    );
+    onCommitDesign({
+      ...design,
+      watermarkLayer: {
+        ...current,
+        ...patch,
+        x: pos.x,
+        y: pos.y,
+      },
+    });
+    if (patch.visible === false) {
+      onSelectLayer(null);
+    } else {
+      onSelectLayer("watermark");
+    }
   }
 
   function updateIconProps(
@@ -773,13 +809,167 @@ export function CardStudioToolPanel({
         )}
 
         {/* C. ÍCONES E ELEMENTOS GRÁFICOS */}
-        {activeTab === "icones" && (
+        {activeTab === "icones" && (() => {
+          const wm = resolveWatermarkLayer(design.watermarkLayer);
+          return (
           <div
             role="tabpanel"
             id="studio-panel-icones"
             aria-labelledby="studio-tab-icones"
             className="space-y-5"
           >
+            {/* Emblema WALK de fundo — centrado por defeito (50%, 50%) e editável/móvel */}
+            <div className="rounded-2xl border border-walk-border bg-walk-surface-alt/70 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-walk-ink-secondary">
+                    Emblema de fundo WALK
+                  </h2>
+                  <p className="text-[11px] text-walk-ink-muted">
+                    Centrado por defeito ou arrastável diretamente no cartão
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="studio-watermark-toggle"
+                  onClick={() => updateWatermarkProps({ visible: !wm.visible })}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+                    wm.visible
+                      ? "border-walk-green/40 bg-walk-green-soft text-walk-green-text"
+                      : "border-walk-border bg-walk-surface text-walk-ink-muted"
+                  )}
+                >
+                  {wm.visible ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      Visível
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      Oculto
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {wm.visible && (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] tabular-nums text-walk-ink-muted">
+                      Posição: {Math.round(wm.x)}% × {Math.round(wm.y)}%
+                    </span>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      data-testid="studio-watermark-center"
+                      onClick={() =>
+                        updateWatermarkProps({ x: 50, y: 50, visible: true })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-walk-border bg-walk-surface px-2.5 py-1 text-[11px] font-semibold text-walk-ink hover:border-walk-green hover:text-walk-green-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+                    >
+                      <Crosshair className="h-3 w-3" aria-hidden="true" />
+                      Centro exato
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="flex justify-between text-[11px] font-medium text-walk-ink-secondary">
+                        <span>Horizontal (X)</span>
+                        <span className="font-mono tabular-nums text-walk-ink">
+                          {Math.round(wm.x)}%
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min={16}
+                        max={84}
+                        step={1}
+                        disabled={disabled}
+                        value={Math.round(wm.x)}
+                        onChange={(e) =>
+                          updateWatermarkProps({ x: Number(e.target.value) })
+                        }
+                        className="w-full accent-walk-green"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="flex justify-between text-[11px] font-medium text-walk-ink-secondary">
+                        <span>Vertical (Y)</span>
+                        <span className="font-mono tabular-nums text-walk-ink">
+                          {Math.round(wm.y)}%
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min={18}
+                        max={82}
+                        step={1}
+                        disabled={disabled}
+                        value={Math.round(wm.y)}
+                        onChange={(e) =>
+                          updateWatermarkProps({ y: Number(e.target.value) })
+                        }
+                        className="w-full accent-walk-green"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="flex justify-between text-[11px] font-medium text-walk-ink-secondary">
+                        <span>Tamanho</span>
+                        <span className="font-mono tabular-nums text-walk-ink">
+                          {Math.round(wm.scale * 100)}%
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min={55}
+                        max={155}
+                        step={5}
+                        disabled={disabled}
+                        value={Math.round(wm.scale * 100)}
+                        onChange={(e) =>
+                          updateWatermarkProps({
+                            scale: Number(e.target.value) / 100,
+                          })
+                        }
+                        className="w-full accent-walk-green"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="flex justify-between text-[11px] font-medium text-walk-ink-secondary">
+                        <span>Intensidade</span>
+                        <span className="font-mono tabular-nums text-walk-ink">
+                          {wm.opacity}%
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min={20}
+                        max={100}
+                        step={5}
+                        disabled={disabled}
+                        value={wm.opacity}
+                        onChange={(e) =>
+                          updateWatermarkProps({
+                            opacity: Number(e.target.value),
+                          })
+                        }
+                        className="w-full accent-walk-green"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-walk-ink-secondary">
@@ -902,7 +1092,8 @@ export function CardStudioToolPanel({
               </>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {/* D. IMAGENS E UPLOAD */}
         {activeTab === "imagem" && (

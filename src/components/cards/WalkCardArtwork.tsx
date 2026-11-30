@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import { CARD_ACCENT_HEX } from "@/lib/design-tokens";
 import type { CardAccent, CardDesignVariant, CardMaterial } from "@/lib/types";
 
@@ -166,16 +165,6 @@ export function WalkCardArtwork({
                 strokeOpacity={0.34 + (i % 3) * 0.14}
               />
             ))}
-
-            {/* Embossed translucent WALK brand emblem watermark */}
-            <g opacity="0.14" transform="translate(166, -12) scale(0.68)">
-              <path
-                d={WALK_BRAND_EMBLEM_PATH}
-                fill="#FFFFFF"
-                fillRule="evenodd"
-                clipRule="evenodd"
-              />
-            </g>
           </svg>
         )}
 
@@ -207,30 +196,6 @@ export function WalkCardArtwork({
             {/* Subtle engraved precision chamfers */}
             <path d="M178 0L272 268" stroke="#FFFFFF" strokeOpacity="0.075" strokeWidth="1" />
             <path d="M235 0L342 268" stroke={`url(#obs-edge-${uid})`} strokeWidth="1.2" />
-
-            {/* Debossed low-relief WALK monolith */}
-            <g transform="translate(172, -6) scale(0.66)">
-              {/* Shadow offset for deboss depth */}
-              <path
-                d={WALK_BRAND_EMBLEM_PATH}
-                fill="#000000"
-                fillOpacity="0.42"
-                fillRule="evenodd"
-                clipRule="evenodd"
-                transform="translate(0, -3)"
-              />
-              {/* Specular rim of deboss */}
-              <path
-                d={WALK_BRAND_EMBLEM_PATH}
-                fill="#FFFFFF"
-                fillOpacity="0.08"
-                stroke={accentHex}
-                strokeOpacity="0.24"
-                strokeWidth="3"
-                fillRule="evenodd"
-                clipRule="evenodd"
-              />
-            </g>
           </svg>
         )}
 
@@ -313,16 +278,6 @@ export function WalkCardArtwork({
             {/* Crisp minimal architectural horizon lines */}
             <path d="M0 198H420" stroke="#003328" strokeOpacity="0.065" strokeWidth="0.8" />
             <path d="M235 0L168 268" stroke="#008542" strokeOpacity="0.08" strokeWidth="0.9" />
-
-            {/* Subtle sculpted WALK monogram crest */}
-            <g opacity="0.085" transform="translate(184, 10) scale(0.62)">
-              <path
-                d={WALK_BRAND_EMBLEM_PATH}
-                fill="#003328"
-                fillRule="evenodd"
-                clipRule="evenodd"
-              />
-            </g>
           </svg>
         )}
 

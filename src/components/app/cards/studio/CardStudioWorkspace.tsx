@@ -306,7 +306,7 @@ export function CardStudioWorkspace({
   const handleSelectLayer = useCallback((layer: StudioSelectedLayer) => {
     setSelectedLayer(layer);
     if (layer === "text") setActiveTab("texto");
-    if (layer === "icon") setActiveTab("icones");
+    if (layer === "icon" || layer === "watermark") setActiveTab("icones");
   }, []);
 
   async function handleSaveDraft(exitAfter = false) {

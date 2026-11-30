@@ -518,6 +518,14 @@ export interface CardStudioImageLayer {
   offsetY: number; // -35..35 (%)
 }
 
+export interface CardStudioWatermarkLayer {
+  visible: boolean;
+  x: number; // normalized 16..84 (50 = exact horizontal center)
+  y: number; // normalized 18..82 (50 = exact vertical center)
+  scale: number; // 0.55..1.55
+  opacity: number; // 20..100 (% intensity)
+}
+
 export interface CardStudioDesign {
   version: 1;
   colorPreset: CardColorPreset;
@@ -529,6 +537,7 @@ export interface CardStudioDesign {
   textLayer: CardStudioTextLayer | null;
   iconLayer: CardStudioIconLayer | null;
   imageLayer: CardStudioImageLayer | null;
+  watermarkLayer?: CardStudioWatermarkLayer | null;
 }
 
 export interface CardRecord {
