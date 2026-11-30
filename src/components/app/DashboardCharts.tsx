@@ -381,7 +381,7 @@ export function ExpensesDonutChart({
           {formatMinorMoney(totalMinor, currency, { masked: hideBalances })}
         </span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center w-full max-w-full min-w-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4 items-center w-full max-w-full min-w-0">
         <div
           role="img"
           aria-label={`Distribuição de despesas por categoria em ${currency}`}

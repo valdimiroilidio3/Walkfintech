@@ -212,14 +212,14 @@ export function TransactionListItem({
       onClick={() => onSelect?.(tx.id)}
       aria-label={`Ver detalhe de ${tx.title}, ${isCredit ? "entrada" : "saída"} de ${formattedAmount}`}
       className={cn(
-        "group w-full min-h-[68px] flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left transition-colors duration-150 hover:bg-walk-surface-alt/90 active:bg-walk-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
+        "group w-full min-h-[68px] flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 text-left transition-colors duration-150 hover:bg-walk-muted/35 active:bg-walk-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green",
         className
       )}
     >
       <div className="flex items-center gap-3.5 min-w-0 flex-1">
         <span
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-walk-border/60 transition-transform duration-150 group-hover:scale-[1.03]",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-[1.03]",
             visual.lightBg,
             visual.darkBg,
             visual.iconColor
@@ -231,7 +231,7 @@ export function TransactionListItem({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <p className="truncate text-sm font-semibold text-walk-ink">
+            <p className="truncate text-[13.5px] sm:text-sm font-semibold text-walk-ink leading-snug">
               {tx.title}
             </p>
             {tx.status !== "completed" && statusMeta && (
@@ -268,13 +268,13 @@ export function TransactionListItem({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center gap-2">
+      <div className="shrink-0 flex items-center gap-2.5">
         <div className="text-right space-y-0.5">
           <p
             className={cn(
-              "font-mono text-sm font-bold tabular-nums inline-flex items-center justify-end gap-1",
+              "font-mono text-[13.5px] sm:text-sm font-semibold tabular-nums inline-flex items-center justify-end gap-1",
               isCredit
-                ? "rounded-lg bg-walk-green-soft px-2 py-0.5 text-walk-green-text"
+                ? "text-walk-green-text"
                 : "text-walk-ink"
             )}
           >
@@ -294,7 +294,7 @@ export function TransactionListItem({
         </div>
 
         <ChevronRight
-          className="h-4 w-4 text-walk-ink-muted/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-walk-ink-secondary hidden min-[420px]:block"
+          className="h-4 w-4 text-walk-ink-muted/50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-walk-ink-secondary hidden min-[420px]:block"
           aria-hidden="true"
         />
       </div>

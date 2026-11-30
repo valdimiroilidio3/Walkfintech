@@ -200,22 +200,22 @@ export function DashboardCardsStrip({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <h2 className="text-sm sm:text-base font-bold text-walk-ink">
+          <h2 className="walk-section-title text-walk-ink">
             Carteira WALK
           </h2>
-          <p className="text-xs text-walk-ink-muted">
+          <p className="mt-0.5 text-xs text-walk-ink-muted">
             {cards.length}{" "}
             {cards.length === 1 ? "cartão associado" : "cartões associados"}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setFlipped((v) => !v)}
             aria-pressed={flipped}
             aria-label={flipped ? "Ver frente do cartão" : "Ver verso do cartão"}
             title={flipped ? "Ver frente" : "Ver verso"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
           >
             <RotateCw className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -227,7 +227,7 @@ export function DashboardCardsStrip({
               maskDigits ? "Mostrar últimos dígitos" : "Ocultar últimos dígitos"
             }
             title={maskDigits ? "Mostrar dígitos" : "Ocultar dígitos"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink hover:border-walk-border-strong transition-colors"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
           >
             {maskDigits ? (
               <Eye className="h-4 w-4" aria-hidden="true" />
@@ -237,9 +237,9 @@ export function DashboardCardsStrip({
           </button>
           <Link
             href={`/app/cartoes?cardId=${encodeURIComponent(selected.id)}`}
-            className="inline-flex min-h-[40px] items-center rounded-xl px-2 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink underline underline-offset-4 shrink-0"
+            className="inline-flex min-h-[40px] items-center rounded-xl px-2.5 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors shrink-0"
           >
-            Gerir cartão
+            Gerir
           </Link>
         </div>
       </div>
@@ -381,8 +381,8 @@ export function DashboardCardsStrip({
         </div>
       )}
 
-      {/* Card Status, Linked Account Currency & Spending Capacity */}
-      <div className="w-full min-w-0 rounded-2xl border border-walk-border bg-walk-surface-alt p-3.5 sm:p-4 space-y-3">
+      {/* Card Status, Linked Account Currency & Spending Capacity — clean architectural footer without box-in-box */}
+      <div className="w-full min-w-0 border-t border-walk-border/75 pt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
@@ -415,8 +415,9 @@ export function DashboardCardsStrip({
         </div>
 
         {/* Linked account balance & spending limit */}
-        <div className="w-full min-w-0 space-y-2.5 pt-0.5">
+        <div className="w-full min-w-0 space-y-2.5">
           <ProgressMetric
+            size="sm"
             value={hideBalances ? "••%" : `${spentPct}%`}
             label={`${formatMinorMoney(selected.spentThisMonthMinor, cardCurrency, {
               masked: hideBalances,

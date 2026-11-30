@@ -15,23 +15,24 @@
   --walk-forest-light: #0A4D3E;
   --walk-black: #141716;
 
-  /* Semantic Backgrounds & Surfaces (Light Mode — mineral off-white, zero cream, zero pure white) */
-  --bg-primary: #F4F6F5;
-  --bg-secondary: #ECEFED;
-  --bg-surface: #F9FAF9;
-  --bg-elevated: #FAFBFA;
-  --bg-muted: #E5EAE7;
+  /* Semantic Backgrounds & Surfaces (Light Mode — crisp mineral hierarchy, zero pure white) */
+  --bg-primary: #F2F5F3;
+  --bg-secondary: #EAEFED;
+  --bg-surface: #FAFBF9;
+  --bg-elevated: #FCFDFC;
+  --bg-muted: #E4EAE7;
 
   /* Semantic Typography (Light Mode — soft deep charcoal, zero pure black) */
-  --text-primary: #141716;
-  --text-secondary: #48524D;
-  --text-muted: #69746E;
-  --text-disabled: #96A19B;
+  --text-primary: #111614;
+  --text-secondary: #48544E;
+  --text-muted: #68756F;
+  --text-disabled: #95A29B;
 
-  /* Borders & Dividers (Light Mode) */
-  --border-default: #DCE2DF;
-  --border-strong: #C4CEC9;
-  --border-focus: #003328;
+  /* Borders & Dividers (Light Mode — whisper-thin architectural hairlines) */
+  --border-subtle: rgba(20, 28, 24, 0.06);
+  --border-default: #DFE5E2;
+  --border-strong: #C5CFC9;
+  --border-focus: #008542;
 
   /* Status Tokens */
   --status-success: #006B35;
@@ -87,21 +88,22 @@ html.dark {
   --walk-black: #111514;
 
   /* Layered Dark Luminance Surfaces */
-  --bg-primary: #111514;
-  --bg-secondary: #151B19;
-  --bg-surface: #1A211F;
-  --bg-elevated: #202926;
-  --bg-muted: #26312D;
+  --bg-primary: #0E1311;
+  --bg-secondary: #141A18;
+  --bg-surface: #18201D;
+  --bg-elevated: #1F2925;
+  --bg-muted: #24302C;
 
   /* High-contrast Soft Off-White Typography */
-  --text-primary: #EEF1EF;
-  --text-secondary: #A6B3AC;
-  --text-muted: #7E8D85;
+  --text-primary: #F0F3F1;
+  --text-secondary: #A6B4AD;
+  --text-muted: #7F8F87;
   --text-disabled: #55645C;
 
   /* Subtle Hairline Borders */
-  --border-default: rgba(238, 241, 239, 0.09);
-  --border-strong: rgba(238, 241, 239, 0.18);
+  --border-subtle: rgba(238, 243, 240, 0.055);
+  --border-default: rgba(238, 243, 240, 0.095);
+  --border-strong: rgba(238, 243, 240, 0.17);
   --border-focus: #65D499;
 
   /* Accessible Status Tokens on Dark */
@@ -282,6 +284,21 @@ html.dark .walk-app-shell option {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Unified Editorial Typography Scale for Authenticated Workspace */
+.walk-page-title {
+  font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.walk-section-title {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
 /* Safe area support for iPhone notch / home indicator */

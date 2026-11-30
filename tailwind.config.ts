@@ -27,6 +27,7 @@ const config: Config = {
           "surface-elevated": "var(--bg-elevated)",
           muted: "var(--bg-muted)",
           border: "var(--border-default)",
+          "border-subtle": "var(--border-subtle)",
           "border-strong": "var(--border-strong)",
           ink: "var(--text-primary)",
           "ink-secondary": "var(--text-secondary)",
