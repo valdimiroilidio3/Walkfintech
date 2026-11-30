@@ -301,6 +301,66 @@ html.dark .walk-balance-hero {
   background-color: #003328;
 }
 
+/* Sculptural 3D living presence for flagship WALK cards (disabled on hover, flip, and reduced-motion) */
+@keyframes walk-card-float-3d {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateX(1.6deg) rotateY(-3.2deg);
+  }
+  25% {
+    transform: translate3d(0, -4.5px, 0) rotateX(2.4deg) rotateY(1.2deg);
+  }
+  50% {
+    transform: translate3d(0, -6.5px, 0) rotateX(-1.4deg) rotateY(3.4deg);
+  }
+  75% {
+    transform: translate3d(0, -3px, 0) rotateX(-2.1deg) rotateY(-1.4deg);
+  }
+}
+
+@keyframes walk-card-shadow-breathe {
+  0%, 100% {
+    transform: translate3d(4px, 0px, 0) scaleX(0.96) scaleY(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-5px, 6px, 0) scaleX(0.90) scaleY(1.08);
+    opacity: 0.62;
+  }
+}
+
+@keyframes walk-card-sheen-sweep {
+  0% {
+    transform: translate3d(-125%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  52% {
+    transform: translate3d(135%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(135%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.walk-card-living-float {
+  animation: walk-card-float-3d 8.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.walk-card-living-shadow {
+  animation: walk-card-shadow-breathe 8.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.walk-card-living-sheen {
+  animation: walk-card-sheen-sweep 7.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -309,5 +369,10 @@ html.dark .walk-balance-hero {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .walk-card-living-float,
+  .walk-card-living-shadow,
+  .walk-card-living-sheen {
+    animation: none !important;
   }
 }

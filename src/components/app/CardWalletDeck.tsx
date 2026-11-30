@@ -291,13 +291,13 @@ export function CardWalletDeck({
           data-testid="walk-card-showcase-stage"
           className="walk-balance-hero relative px-4 sm:px-8 lg:px-10 py-6 sm:py-9 text-white space-y-6"
         >
-          {/* Subtle calibrated ambient spotlight behind the featured card */}
+          {/* Calibrated studio keylight + floor reflection beneath the floating 3D card */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(62% 54% at 50% 42%, rgba(25, 216, 63, 0.10) 0%, rgba(0, 133, 66, 0.04) 44%, transparent 74%)",
+                "radial-gradient(66% 58% at 50% 36%, rgba(25, 216, 63, 0.14) 0%, rgba(0, 133, 66, 0.06) 44%, transparent 74%), radial-gradient(70% 34% at 50% 82%, rgba(0, 0, 0, 0.34) 0%, transparent 72%)",
             }}
           />
 
@@ -327,8 +327,8 @@ export function CardWalletDeck({
             </span>
           </div>
 
-          {/* Dominant Centerpiece Card Display (1.586:1 physical ratio) */}
-          <div className="relative z-10 flex justify-center py-2 sm:py-4">
+          {/* Dominant Floating 3D Centerpiece Card (1.586:1 physical ratio) */}
+          <div className="relative z-10 flex justify-center py-4 sm:py-7">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeCard.id}

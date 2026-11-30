@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 interface WalkCardChipProps {
   finish?: WalkChipFinish;
   compact?: boolean;
+  specularX?: number;
   className?: string;
 }
 
@@ -61,19 +62,24 @@ const CHIP_PALETTES: Record<
 export function WalkCardChip({
   finish = "satin-gold",
   compact = false,
+  specularX = 50,
   className,
 }: WalkCardChipProps) {
   const uid = useId().replace(/:/g, "");
   const p = CHIP_PALETTES[finish];
+  const glintPos = Math.min(88, Math.max(12, Math.round(specularX)));
 
   return (
     <svg
-      width={compact ? 38 : 46}
-      height={compact ? 29 : 35}
+      width={compact ? 38 : 48}
+      height={compact ? 29 : 36}
       viewBox="0 0 46 35"
       fill="none"
       aria-hidden="true"
-      className={cn("shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]", className)}
+      className={cn(
+        "shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.42)]",
+        className
+      )}
     >
       <defs>
         <linearGradient
@@ -92,14 +98,37 @@ export function WalkCardChip({
           x1="0%"
           y1="0%"
           x2="100%"
-          y2="0%"
+          y2="20%"
         >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
-          <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.04" />
-          <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.1" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.12" />
+          <stop
+            offset={`${Math.max(0, glintPos - 18)}%`}
+            stopColor="#FFFFFF"
+            stopOpacity="0.04"
+          />
+          <stop
+            offset={`${glintPos}%`}
+            stopColor="#FFFFFF"
+            stopOpacity="0.52"
+          />
+          <stop
+            offset={`${Math.min(100, glintPos + 18)}%`}
+            stopColor="#FFFFFF"
+            stopOpacity="0.05"
+          />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
         </linearGradient>
       </defs>
+
+      {/* Recessed milled pocket shadow around chip */}
+      <rect
+        x="0.3"
+        y="0.3"
+        width="45.4"
+        height="34.4"
+        rx="6.6"
+        fill="rgba(0,0,0,0.28)"
+      />
 
       {/* Outer sculpted body */}
       <rect
@@ -110,7 +139,7 @@ export function WalkCardChip({
         rx="6.25"
         fill={`url(#chip-base-${uid})`}
         stroke={p.stroke}
-        strokeWidth="1.1"
+        strokeWidth="1.15"
       />
       <rect
         x="0.75"
