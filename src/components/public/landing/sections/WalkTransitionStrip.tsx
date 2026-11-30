@@ -81,9 +81,9 @@ export function WalkTransitionStrip() {
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-8 sm:pb-12">
-        <EditorialReveal y={20}>
-          <div className="rounded-[26px] border border-[#DCE2DF] bg-[#FAFBF9] px-5 py-6 sm:px-8 sm:py-7 shadow-[0_24px_60px_rgba(5,12,8,0.12)]">
+      <div className="relative z-10 mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8">
+        <EditorialReveal y={14}>
+          <div className="rounded-[24px] border border-[#DCE2DF] bg-[#FAFBF9] px-5 py-5 sm:px-8 sm:py-6 shadow-[0_20px_54px_rgba(5,12,8,0.12)]">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
               <div className="lg:max-w-[260px] lg:border-r lg:border-[#E3E8E5] lg:pr-7">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#006B35]">

@@ -49,13 +49,13 @@ const REAL_SECURITY_LAYERS = [
 export function WalkSecurityClosingSections() {
   return (
     <div className="relative w-full max-w-full overflow-x-clip bg-[#050505] text-[#F5F7F6]">
-      {/* Intentional Light (#FAFBF9) -> Deep Obsidian (#050505) architectural seam */}
+      {/* Compact Light (#FAFBF9) -> Deep Obsidian (#050505) architectural seam */}
       <div
         aria-hidden="true"
-        className="pointer-events-none h-16 sm:h-24 w-full select-none"
+        className="pointer-events-none h-10 sm:h-12 w-full select-none"
         style={{
           background:
-            "linear-gradient(180deg, #FAFBF9 0%, #D9E2DC 22%, #131B16 68%, #050505 100%)",
+            "linear-gradient(180deg, #FAFBF9 0%, #D9E2DC 18%, #131B16 64%, #050505 100%)",
         }}
       />
 
@@ -64,7 +64,7 @@ export function WalkSecurityClosingSections() {
         id="seguranca"
         aria-labelledby="walk-security-heading"
         data-testid="walk-section-security"
-        className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-14 sm:pb-28"
+        className="scroll-mt-20 mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-20"
       >
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
           {/* Left Sculpted Security Shield Artwork */}
@@ -211,10 +211,10 @@ export function WalkSecurityClosingSections() {
       <section
         aria-labelledby="walk-closing-cta-heading"
         data-testid="walk-section-closing-cta"
-        className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28"
+        className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16"
       >
-        <EditorialReveal y={22}>
-          <div className="relative overflow-hidden rounded-[32px] border border-white/[0.10] bg-[#0A0D0B] px-6 py-14 text-center sm:px-12 sm:py-20 shadow-[0_32px_80px_rgba(0,0,0,0.68)]">
+        <EditorialReveal y={14}>
+          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#0A0D0B] px-6 py-11 text-center sm:px-12 sm:py-14 shadow-[0_28px_72px_rgba(0,0,0,0.62)]">
             {/* Discreet SVG top emerald/lime radial studio lighting (zero CSS blur halos) */}
             <svg
               aria-hidden="true"

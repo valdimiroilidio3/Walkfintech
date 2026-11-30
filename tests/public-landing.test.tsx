@@ -194,6 +194,29 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     );
   });
 
+  it("guarantees visible-first below-the-hero rendering with zero opacity:0 voids, relative scroll target, and unified 1320px desktop container", () => {
+    mockUsePathname.mockReturnValue("/");
+    const html = renderToStaticMarkup(<HomePage />);
+
+    // Split right at Section A to isolate everything below the untouched Hero
+    const transitionIdx = html.indexOf('data-testid="walk-section-transition"');
+    expect(transitionIdx).toBeGreaterThan(0);
+    const belowHeroHtml = html.slice(transitionIdx);
+
+    // Zero inline opacity:0 anywhere below the Hero — prevents blank white/black section voids
+    expect(belowHeroHtml).not.toMatch(/opacity\s*:\s*0(?:\s|;|"|'|$)/i);
+
+    // Non-static positioning on #cartoes scroll target prevents Framer Motion useScroll warning
+    expect(belowHeroHtml).toMatch(
+      /<section[^>]*id="cartoes"[^>]*class="[^"]*\brelative\b[^"]*"/
+    );
+
+    // Consistent wide desktop container across all below-hero sections and footer
+    expect(belowHeroHtml).toContain("max-w-[1320px]");
+    const footerHtml = renderToStaticMarkup(<PublicFooter />);
+    expect(footerHtml).toContain("max-w-[1320px]");
+  });
+
   it("renders WalkHeroSection and WalkInteractiveCard3D with accessible heading landmark and zero fake card numbers", () => {
     const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
     expect(heroHtml).toContain('aria-labelledby="walk-hero-heading"');
