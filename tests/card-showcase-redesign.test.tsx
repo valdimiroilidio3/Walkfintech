@@ -7,6 +7,11 @@ import { NextRequest } from "next/server";
 import { WalkCard } from "@/components/cards/WalkCard";
 import { WalkWalletCardSelector } from "@/components/cards/WalkCardSelector";
 import { CardWalletDeck } from "@/components/app/CardWalletDeck";
+import { CardStudioStage } from "@/components/app/cards/studio/CardStudioStage";
+import {
+  buildAppliedStudioDesignFromCard,
+  ICON_SAFE_PRESETS,
+} from "@/lib/card-studio";
 import { POST as revealCardPOST } from "@/app/api/cards/[id]/reveal/route";
 import { getDb, resetDbConnectionForTests } from "@/lib/db";
 import { registerUser } from "@/lib/services/auth.service";
@@ -174,6 +179,10 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     expect(frontHtml).toContain("whitespace-nowrap truncate");
     expect(frontHtml).toContain('data-testid="walk-card-contactless"');
     expect(frontHtml).toContain('data-testid="walk-card-brand-watermark"');
+    expect(frontHtml).toContain('data-watermark-x="50"');
+    expect(frontHtml).toContain('data-watermark-y="50"');
+    expect(frontHtml).toContain('viewBox="70 50 260 300"');
+    expect(frontHtml).not.toContain("-right-[8%]");
     expect(frontHtml).toContain('data-engraved="true"');
     expect(frontHtml).toContain('stroke-width="1.45"');
 
@@ -221,6 +230,79 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     expect(html).not.toContain('data-testid="walk-card-contactless"');
     expect(html).toContain("#003328");
     expect(html).toContain("4829");
+  });
+
+  it("centers background WALK emblem at (50%, 50%) by default and allows moving, resizing, or hiding it in Card Studio", () => {
+    expect(ICON_SAFE_PRESETS[0]).toMatchObject({ x: 50, y: 50 });
+
+    const baseDesign = buildAppliedStudioDesignFromCard(SAMPLE_CARDS[0]);
+
+    // Studio stage exposes draggable watermark handle centered at 50% x 50%
+    const stageHtml = renderToStaticMarkup(
+      <CardStudioStage
+        card={SAMPLE_CARDS[0]}
+        currency="EUR"
+        design={baseDesign}
+        selectedLayer="watermark"
+        onSelectLayer={() => {}}
+        onPreviewChange={() => {}}
+        onCommitChange={() => {}}
+      />
+    );
+    expect(stageHtml).toContain('data-testid="studio-handle-watermark"');
+    expect(stageHtml).toContain('data-testid="studio-resize-watermark"');
+    expect(stageHtml).toContain('data-watermark-x="50"');
+    expect(stageHtml).toContain('data-watermark-y="50"');
+
+    // Moving watermark in studioDesign updates exact position & scale on card face
+    const movedHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_black"
+        material="matte_titanium"
+        accent="silver"
+        holderName="INES FERREIRA"
+        last4="9047"
+        expiryDisplay="11/28"
+        studioDesign={{
+          ...baseDesign,
+          watermarkLayer: {
+            visible: true,
+            x: 68,
+            y: 42,
+            scale: 1.2,
+            opacity: 85,
+          },
+        }}
+        showcase
+      />
+    );
+    expect(movedHtml).toContain('data-watermark-x="68"');
+    expect(movedHtml).toContain('data-watermark-y="42"');
+    expect(movedHtml).toContain('data-watermark-scale="1.2"');
+
+    // Hiding watermark removes it cleanly from the card face
+    const hiddenHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_black"
+        material="matte_titanium"
+        accent="silver"
+        holderName="INES FERREIRA"
+        last4="9047"
+        expiryDisplay="11/28"
+        studioDesign={{
+          ...baseDesign,
+          watermarkLayer: {
+            visible: false,
+            x: 50,
+            y: 50,
+            scale: 1,
+            opacity: 100,
+          },
+        }}
+        showcase
+      />
+    );
+    expect(hiddenHtml).not.toContain('data-testid="walk-card-brand-watermark"');
   });
 
   it("renders refined responsive selector strip with truncation, network, last4, and active green highlight", () => {

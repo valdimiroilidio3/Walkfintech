@@ -16,6 +16,7 @@ import {
   CARD_PLAN_CATALOG,
   getCardColorPreset,
 } from "@/lib/card-catalog";
+import { resolveWatermarkLayer } from "@/lib/card-studio";
 import {
   CARD_MATERIAL_META,
   type WalkCardVariantSpec,
@@ -128,6 +129,7 @@ export function WalkCardFace({
   const effectiveImageScale = studioDesign?.imageLayer?.scale ?? 1;
   const effectiveImageOffsetX = studioDesign?.imageLayer?.offsetX ?? 0;
   const effectiveImageOffsetY = studioDesign?.imageLayer?.offsetY ?? 0;
+  const effectiveWatermark = resolveWatermarkLayer(studioDesign?.watermarkLayer);
 
   const preset = getCardColorPreset(effectiveColorPreset);
   const hasFullImage = Boolean(
@@ -337,21 +339,45 @@ export function WalkCardFace({
         parallaxY={parallaxY}
       />
 
-      {/* Subtle architectural WALK emblem watermark calibrated for dark & light surfaces */}
-      {!hasFullImage && (
+      {/* Sculpted WALK emblem watermark — dead-centered (50%, 50%) by default, movable/editable in Card Studio */}
+      {!hasFullImage && effectiveWatermark.visible && (
         <div
           aria-hidden="true"
           data-testid="walk-card-brand-watermark"
-          className="pointer-events-none absolute -right-[8%] -top-[14%] z-[1] h-[94%] aspect-square select-none"
+          data-watermark-x={effectiveWatermark.x}
+          data-watermark-y={effectiveWatermark.y}
+          data-watermark-scale={effectiveWatermark.scale}
+          className="pointer-events-none absolute z-[2] select-none flex items-center justify-center"
           style={{
-            opacity: effectiveIsLight ? 0.055 : 0.075,
+            left: `${effectiveWatermark.x}%`,
+            top: `${effectiveWatermark.y}%`,
+            height: `${Math.round(62 * effectiveWatermark.scale)}%`,
+            aspectRatio: "260 / 300",
+            opacity:
+              (effectiveIsLight ? 0.085 : 0.115) *
+              (effectiveWatermark.opacity / 100),
+            transform: `translate3d(calc(-50% + ${(parallaxX * 0.75).toFixed(
+              2
+            )}px), calc(-50% + ${(parallaxY * 0.75).toFixed(2)}px), 0)`,
           }}
         >
           <svg
-            viewBox="0 0 512 512"
+            viewBox="70 50 260 300"
+            preserveAspectRatio="xMidYMid meet"
             fill="none"
             className="h-full w-full"
           >
+            {/* Subtle recessed deboss depth offset */}
+            {!effectiveIsLight && (
+              <path
+                d={WALK_BRAND_EMBLEM_PATH}
+                fill="#000000"
+                fillOpacity="0.48"
+                fillRule="evenodd"
+                clipRule="evenodd"
+                transform="translate(0, 3)"
+              />
+            )}
             <path
               d={WALK_BRAND_EMBLEM_PATH}
               fill={effectiveIsLight ? "#003328" : "#FFFFFF"}
