@@ -25,21 +25,21 @@ interface EditorialRevealProps {
 /**
  * Visible-first viewport reveal.
  *
- * CRITICAL INVARIANT: Never sets `opacity: 0` in SSR or at rest, so primary
- * content is 100% readable in every browser, full-page screenshot, anchor jump,
- * slow hydration, or reduced-motion environment. On capable clients, elements
- * strictly below the initial fold glide smoothly upward (`translateY`) as they
- * enter the viewport via a clean self-disconnecting IntersectionObserver.
+ * CRITICAL INVARIANT: Never emits `opacity: 0` in SSR or at rest, ensuring
+ * primary content is always visible in every browser, anchor jump, screenshot,
+ * or reduced-motion session. On capable clients, elements below the fold glide
+ * smoothly into place with GPU `translate3d` + subtle scale via a
+ * self-disconnecting IntersectionObserver.
  */
 export function EditorialReveal({
   children,
   className,
   delay = 0,
-  y = 14,
+  y = 16,
 }: EditorialRevealProps) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [offsetY, setOffsetY] = useState(0);
+  const [entered, setEntered] = useState(true);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -53,18 +53,21 @@ export function EditorialReveal({
     }
 
     const rect = el.getBoundingClientRect();
-    // Only apply a subtle lift to elements currently well below the viewport
+    // Only animate elements strictly below the current viewport fold
     if (rect.top <= window.innerHeight + 24) {
       return;
     }
 
-    setOffsetY(y);
+    setEntered(false);
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
-            setOffsetY(0);
+          if (
+            entry.isIntersecting ||
+            entry.boundingClientRect.top <= window.innerHeight
+          ) {
+            setEntered(true);
             observer.disconnect();
             break;
           }
@@ -78,7 +81,7 @@ export function EditorialReveal({
     return () => {
       observer.disconnect();
     };
-  }, [prefersReducedMotion, y]);
+  }, [prefersReducedMotion]);
 
   return (
     <div
@@ -88,9 +91,11 @@ export function EditorialReveal({
         prefersReducedMotion
           ? undefined
           : {
-              transform: `translate3d(0, ${offsetY}px, 0)`,
+              transform: entered
+                ? "translate3d(0, 0, 0) scale(1)"
+                : `translate3d(0, ${y}px, 0) scale(0.988)`,
               transitionProperty: "transform",
-              transitionDuration: "540ms",
+              transitionDuration: "580ms",
               transitionDelay: `${Math.round(delay * 1000)}ms`,
               transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
             }
@@ -98,6 +103,47 @@ export function EditorialReveal({
     >
       {children}
     </div>
+  );
+}
+
+interface FloatingAmbientProps {
+  children: ReactNode;
+  className?: string;
+  amplitude?: number;
+  duration?: number;
+  delay?: number;
+}
+
+/**
+ * Discreet GPU floating motion for decorative visual elements only.
+ * Automatically disabled when prefers-reduced-motion is active.
+ */
+export function FloatingAmbient({
+  children,
+  className,
+  amplitude = 5,
+  duration = 5.4,
+  delay = 0,
+}: FloatingAmbientProps) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      className={className}
+      animate={{ y: [0, -amplitude, 0] }}
+      transition={{
+        duration,
+        delay,
+        repeat: Infinity,
+        ease: "easeInOut",
+      }}
+    >
+      {children}
+    </motion.div>
   );
 }
 

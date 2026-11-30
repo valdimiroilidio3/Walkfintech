@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, SlidersHorizontal, UserPlus, Wallet } from "lucide-react";
 import { EditorialReveal, ScrollProgressLine } from "./WalkBelowHeroMotion";
+import { WalkSpotlightCard } from "./WalkSpotlightCard";
 
 const REAL_ONBOARDING_FLOW = [
   {
@@ -65,10 +66,13 @@ export function WalkHowItWorksSection() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               href="/registar"
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#050505] px-6 text-sm font-semibold text-[#F5F7F6] transition-all hover:bg-[#191E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35]"
+              className="group/cta inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#080A08] px-6 text-sm font-semibold text-[#F5F7F6] transition-all hover:bg-[#191E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35]"
             >
               <span>Obter o cartão</span>
-              <ArrowRight className="h-4 w-4 text-[#B7FF32]" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 text-[#B9FF00] transition-transform duration-200 group-hover/cta:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
             <Link
               href="/entrar"
@@ -100,11 +104,11 @@ export function WalkHowItWorksSection() {
               const Icon = item.icon;
               return (
                 <EditorialReveal key={item.title} delay={idx * 0.1}>
-                  <li className="relative flex h-full flex-col">
+                  <li className="group/step relative flex h-full flex-col">
                     {/* Node Header */}
                     <div className="flex items-center gap-3.5">
                       <span
-                        className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#050505] text-[#B7FF32] shadow-[0_12px_28px_rgba(5,12,8,0.16)]"
+                        className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#080A08] text-[#B9FF00] shadow-[0_12px_28px_rgba(5,12,8,0.16)] transition-transform duration-300 group-hover/step:scale-105"
                         aria-hidden="true"
                       >
                         <Icon className="h-5 w-5" strokeWidth={2} />
@@ -120,14 +124,18 @@ export function WalkHowItWorksSection() {
                     </div>
 
                     {/* Step Narrative */}
-                    <div className="mt-6 flex-1 rounded-[24px] border border-[#E2E7E4] bg-[#F4F6F5] p-6 transition-colors duration-200 hover:border-[#B7D6BF]">
+                    <WalkSpotlightCard
+                      as="div"
+                      spotlightTone="mint-light"
+                      className="mt-6 flex-1 rounded-[22px] border border-[#E2E7E4] bg-[#F4F6F5] p-6 hover:border-[#008542]/40"
+                    >
                       <h3 className="text-lg font-bold tracking-[-0.02em] text-[#111413]">
                         {item.title}
                       </h3>
                       <p className="mt-2.5 text-sm leading-[1.65] text-[#4E5953]">
                         {item.description}
                       </p>
-                    </div>
+                    </WalkSpotlightCard>
                   </li>
                 </EditorialReveal>
               );

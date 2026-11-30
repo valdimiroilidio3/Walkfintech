@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeftRight, CreditCard, Globe, Layers } from "lucide-react";
 import { EditorialReveal } from "./WalkBelowHeroMotion";
 
@@ -33,6 +34,8 @@ const VERIFIED_PLATFORM_PILLARS = [
  * and a floating sculptural strip of verified platform capabilities.
  */
 export function WalkTransitionStrip() {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <section
       aria-label="Arquitetura e indicadores da plataforma WALK"
@@ -78,6 +81,21 @@ export function WalkTransitionStrip() {
             stroke="url(#walk-horizon-stroke)"
             strokeWidth="1.75"
           />
+          {!prefersReducedMotion && (
+            <motion.path
+              d="M0 140 Q 720 12 1440 140"
+              stroke="#B9FF00"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="96 1500"
+              animate={{ strokeDashoffset: [1596, 0] }}
+              transition={{
+                duration: 6.5,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
+          )}
         </svg>
       </div>
 
@@ -100,10 +118,10 @@ export function WalkTransitionStrip() {
                   return (
                     <div
                       key={item.value}
-                      className="flex items-start gap-3"
+                      className="group flex items-start gap-3 transition-transform duration-200 hover:-translate-y-0.5"
                     >
                       <span
-                        className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#050505] text-[#B7FF32]"
+                        className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#080A08] text-[#B9FF00] transition-transform duration-200 group-hover:scale-105"
                         aria-hidden="true"
                       >
                         <Icon className="h-4 w-4" strokeWidth={2} />

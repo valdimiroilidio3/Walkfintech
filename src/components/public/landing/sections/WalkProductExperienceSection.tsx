@@ -15,6 +15,7 @@ import {
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import { WALK_LANDING_TRANSITIONS } from "../landing-tokens";
 import { DesktopParallaxLayer, EditorialReveal } from "./WalkBelowHeroMotion";
+import { WalkSpotlightCard } from "./WalkSpotlightCard";
 
 type CardFormatId = "virtual" | "physical" | "disposable";
 
@@ -153,11 +154,11 @@ export function WalkProductExperienceSection() {
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/cartoes"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#050505] px-6 text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:bg-[#191E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35] focus-visible:ring-offset-2"
+                className="group/cta inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#080A08] px-6 text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:bg-[#191E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35] focus-visible:ring-offset-2"
               >
                 <span>Configurar cartão</span>
                 <ArrowRight
-                  className="h-4 w-4 text-[#B7FF32]"
+                  className="h-4 w-4 text-[#B9FF00] transition-transform duration-200 group-hover/cta:translate-x-0.5"
                   aria-hidden="true"
                 />
               </Link>
@@ -173,7 +174,12 @@ export function WalkProductExperienceSection() {
 
           {/* Right Commanding Full-Width Dark Obsidian WALK Card Management Studio */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#080B09] p-5 sm:p-7 lg:p-8 text-[#F5F7F6] shadow-[0_28px_72px_rgba(5,12,8,0.20)]">
+            <WalkSpotlightCard
+              as="div"
+              spotlightTone="lime"
+              enableTilt={false}
+              className="rounded-[28px] border border-white/[0.10] bg-[#080B09] p-5 sm:p-7 lg:p-8 text-[#F5F7F6] shadow-[0_28px_72px_rgba(5,12,8,0.20)] hover:border-[#B9FF00]/28"
+            >
               {/* Subtle top-right SVG emerald ambient studio luminance (zero CSS blur halos) */}
               <svg
                 aria-hidden="true"
@@ -516,7 +522,7 @@ export function WalkProductExperienceSection() {
                   </div>
                 </div>
               </div>
-            </div>
+            </WalkSpotlightCard>
           </div>
         </div>
       </div>

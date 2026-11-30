@@ -1,34 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeftRight,
   ArrowUpRight,
   CreditCard,
   Globe,
-  Layers,
-  PieChart,
-  ReceiptText,
   ShieldCheck,
-  Users,
+  Wallet,
 } from "lucide-react";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
-import { EditorialReveal } from "./WalkBelowHeroMotion";
+import { EditorialReveal, FloatingAmbient } from "./WalkBelowHeroMotion";
+import { WalkSpotlightCard } from "./WalkSpotlightCard";
 
 const REAL_ACCOUNT_MODULES = [
   { href: "/contas", label: "Contas multimoeda", icon: Globe },
-  { href: "/pagamentos", label: "Transferências e pagamentos", icon: ArrowLeftRight },
-  { href: "/viagens", label: "Viagens e câmbio", icon: PieChart },
+  {
+    href: "/pagamentos",
+    label: "Transferências e pagamentos",
+    icon: ArrowLeftRight,
+  },
+  { href: "/viagens", label: "Viagens e câmbio", icon: Wallet },
   { href: "/seguranca", label: "Sessões e PIN", icon: ShieldCheck },
 ] as const;
 
+const REAL_SECURITY_PILLS = [
+  "Sessões HttpOnly",
+  "PIN no servidor",
+  "WebAuthn opcional",
+] as const;
+
 /**
- * Section B — Asymmetric Editorial Benefits Bento (#funcionalidades).
- * Replaces repetitive 3-equal-card grids with a curated 4-panel asymmetric
- * composition over a luminous #F4F6F5 canvas, anchoring high-contrast obsidian
- * and crisp mineral-white surfaces with bespoke SVG visual craftsmanship.
+ * Section B — 4 Unique Bespoke Feature Cards (#funcionalidades).
+ * Each card carries its own visual surface, composition, animation behavior,
+ * and hover interaction while maintaining cohesive WALK brand DNA:
+ *   Card 1 — Standalone pseudo-3D WALK financial card protagonist
+ *   Card 2 — Multi-speed orbital multi-currency composition (EUR, USD, GBP, MZN)
+ *   Card 3 — Volumetric illuminated security shield (verified layers only)
+ *   Card 4 — Animated money-flow pathways & double-entry ledger routing
  */
 export function WalkEditorialBenefitsSection() {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <section
       id="funcionalidades"
@@ -40,12 +54,12 @@ export function WalkEditorialBenefitsSection() {
         {/* Editorial Section Header */}
         <EditorialReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#008542]/20 bg-[#E6F4E8] px-3.5 py-1 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-[#006B35]">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#003328]/15 bg-[#E6F4E8] px-3.5 py-1 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-[#003328]">
               <span>Vantagens WALK</span>
             </p>
             <h2
               id="walk-benefits-heading"
-              className="mt-3.5 text-[clamp(2rem,4.6vw,3.15rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#111413]"
+              className="mt-3.5 text-[clamp(2rem,4.6vw,3.15rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#080A08]"
             >
               Por que escolher a WALK?
             </h2>
@@ -56,113 +70,232 @@ export function WalkEditorialBenefitsSection() {
           </p>
         </EditorialReveal>
 
-        {/* Asymmetric 12-Column Editorial Bento Grid */}
+        {/* Asymmetric 12-Column Curated 4-Card Architecture */}
         <div className="mt-8 lg:mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* PANEL 1 (Featured Anchor, 7 cols): Deep Obsidian Card Showcase */}
+          {/* ===================================================================
+              CARD 1 (7 cols) — CARTÃO FINANCEIRO
+              Standalone pseudo-3D WALK lime-emerald card protagonist (no phone!)
+             =================================================================== */}
           <EditorialReveal delay={0.04} className="lg:col-span-7">
-            <article className="group relative flex h-full min-h-[330px] sm:min-h-[355px] flex-col justify-between overflow-hidden rounded-[26px] border border-white/[0.10] bg-[#070908] p-6 sm:p-8 text-[#F5F7F6] shadow-[0_24px_60px_rgba(5,10,7,0.20)] transition-transform duration-300 ease-out hover:-translate-y-1">
-              {/* Subtle top-right SVG radial emerald luminance (zero CSS blur classes) */}
+            <WalkSpotlightCard
+              testId="walk-card-financial"
+              enableTilt
+              maxTiltDeg={4}
+              spotlightTone="lime"
+              className="flex h-full min-h-[370px] sm:min-h-[400px] flex-col justify-between rounded-[28px] border border-white/[0.11] bg-[#080A08] p-6 sm:p-8 text-[#F5F7F5] shadow-[0_26px_64px_rgba(5,10,7,0.24)] hover:border-[#B9FF00]/35"
+            >
+              {/* Layered deep forest studio ambient SVG (zero CSS blur halos) */}
               <svg
                 aria-hidden="true"
-                viewBox="0 0 640 420"
+                viewBox="0 0 720 420"
                 fill="none"
-                className="pointer-events-none absolute inset-0 h-full w-full select-none"
                 preserveAspectRatio="xMaxYMax slice"
+                className="pointer-events-none absolute inset-0 h-full w-full select-none"
               >
                 <defs>
-                  <radialGradient id="walk-bento-card-glow" cx="76%" cy="88%" r="54%">
-                    <stop offset="0%" stopColor="#B7FF32" stopOpacity="0.26" />
-                    <stop offset="48%" stopColor="#00F58A" stopOpacity="0.09" />
-                    <stop offset="100%" stopColor="#070908" stopOpacity="0" />
+                  <radialGradient
+                    id="walk-card1-studio"
+                    cx="78%"
+                    cy="82%"
+                    r="58%"
+                  >
+                    <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.22" />
+                    <stop offset="38%" stopColor="#003328" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#080A08" stopOpacity="0" />
                   </radialGradient>
                 </defs>
-                <rect width="640" height="420" fill="url(#walk-bento-card-glow)" />
+                <rect width="720" height="420" fill="url(#walk-card1-studio)" />
+                {/* Architectural precision grid lines */}
+                <path
+                  d="M0 320 H720 M0 240 H720 M480 0 V420 M600 0 V420"
+                  stroke="#B9FF00"
+                  strokeOpacity="0.05"
+                  strokeWidth="1"
+                />
               </svg>
 
-              <div className="relative z-10 max-w-md">
-                <span
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B7FF32]/25 bg-[#121712] text-[#B7FF32]"
-                  aria-hidden="true"
-                >
-                  <CreditCard className="h-5 w-5" strokeWidth={1.9} />
-                </span>
-                <h3 className="mt-5 text-2xl sm:text-[1.75rem] font-bold tracking-[-0.025em] text-[#F5F7F6]">
+              <div className="relative z-10 max-w-lg">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B9FF00]/30 bg-[#003328]/70 text-[#B9FF00] transition-transform duration-300 group-hover:scale-105"
+                    aria-hidden="true"
+                  >
+                    <CreditCard className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <span className="rounded-full border border-[#B9FF00]/25 bg-[#003328]/55 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#B9FF00]">
+                    Cartão WALK
+                  </span>
+                </div>
+
+                <h3 className="mt-5 text-2xl sm:text-[1.8rem] font-bold tracking-[-0.025em] text-[#F5F7F5]">
                   Gestão completa do cartão
                 </h3>
-                <p className="mt-3 text-sm sm:text-[15px] leading-[1.65] text-[#A2ABA6]">
+                <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.65] text-[#A4B0AA]">
                   Cria cartões virtuais, descartáveis ou físicos diretamente na
-                  app. Define limites diários e mensais, ativa ou pausa compras
-                  online e contactless e congela o cartão num instante.
+                  app. Define limites diários e mensais, controla compras online
+                  e contactless e congela o cartão num instante.
                 </p>
               </div>
 
-              {/* Bespoke Sculpted Dark-Emerald WALK Card rising cleanly from the bottom */}
+              {/* Standalone Sculpted Pseudo-3D Metallic WALK Card Protagonist */}
               <div
                 aria-hidden="true"
-                className="relative z-10 mt-8 flex justify-end pt-2"
+                data-testid="walk-card-financial-stage"
+                className="relative z-10 mt-7 flex items-end justify-between gap-4 pt-2"
               >
-                <div
-                  className="w-full max-w-[360px] aspect-[1.85/1] -mb-14 sm:-mb-16 rounded-[22px] p-5 sm:p-6 transition-transform duration-500 ease-out group-hover:-translate-y-2.5 group-hover:-rotate-1"
-                  style={{
-                    background:
-                      "linear-gradient(132deg, #162218 0%, #0A110C 48%, #15351A 82%, #2B6D22 100%)",
-                    border: "1px solid rgba(183, 255, 50, 0.34)",
-                    boxShadow:
-                      "0 28px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
-                    transform: "rotate(-4deg)",
-                  }}
-                >
-                  <div className="flex items-start justify-between">
-                    <svg
-                      viewBox="70 50 260 300"
-                      className="h-8 w-8 sm:h-9 sm:w-9 text-[#B7FF32]"
-                      fill="none"
-                    >
-                      <path
-                        d={WALK_BRAND_EMBLEM_PATH}
-                        fill="currentColor"
-                        fillRule="evenodd"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-5 w-5 text-[#F5F7F6]/80"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    >
-                      <path d="M8.5 16.2a6.2 6.2 0 0 1 0-8.4" />
-                      <path d="M12.1 18.8a9.8 9.8 0 0 1 0-13.6" />
-                      <path d="M15.8 21.2a13.2 13.2 0 0 1 0-18.4" />
-                    </svg>
-                  </div>
-
-                  <div className="mt-6 flex items-center justify-between">
-                    <span className="rounded-full border border-[#B7FF32]/30 bg-[#B7FF32]/12 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B7FF32]">
-                      Virtual · Físico · Descartável
-                    </span>
-                    <span className="text-xs font-bold tracking-[0.14em] text-[#F5F7F6]/85">
-                      WALK
-                    </span>
-                  </div>
+                <div className="hidden sm:flex flex-col gap-1.5 pb-1 text-[11px] font-medium text-[#8F9C95]">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#B9FF00]" />
+                    <span>Físico · Virtual · Descartável</span>
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#00F58A]" />
+                    <span>Congelamento e limites na app</span>
+                  </span>
                 </div>
+
+                <FloatingAmbient
+                  amplitude={4}
+                  duration={5.8}
+                  className="mx-auto sm:ml-auto sm:mr-0 w-full max-w-[356px] px-1.5 py-2 sm:px-0"
+                >
+                  <div className="relative" style={{ perspective: "1000px" }}>
+                    {/* Sculpted back-layer shadow card for genuine 3D parallax depth */}
+                    <div
+                      className="pointer-events-none absolute -bottom-2.5 left-4 right-4 h-12 rounded-[22px] bg-[#003328]/80 -rotate-[3.5deg] transition-transform duration-500 ease-out group-hover:-rotate-[1.5deg]"
+                    />
+
+                    {/* Main Metallic Lime-Green WALK Card */}
+                    <div
+                      className="relative aspect-[1.68/1] w-full overflow-hidden rounded-[22px] p-4 sm:p-6 flex flex-col justify-between -rotate-[2.8deg] transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-[0.8deg]"
+                      style={{
+                        background:
+                          "linear-gradient(128deg, #D5FF4D 0%, #B9FF00 38%, #7FD616 74%, #0D3A24 100%)",
+                        border: "1px solid rgba(255, 255, 255, 0.55)",
+                        boxShadow:
+                          "0 30px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.62)",
+                      }}
+                    >
+                      {/* Animated metallic specular reflection sheen */}
+                      {!prefersReducedMotion && (
+                        <motion.div
+                          animate={{ x: ["-130%", "230%"] }}
+                          transition={{
+                            duration: 4.8,
+                            repeat: Infinity,
+                            repeatDelay: 2.6,
+                            ease: "easeInOut",
+                          }}
+                          className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12"
+                          style={{
+                            background:
+                              "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.42) 50%, transparent 100%)",
+                          }}
+                        />
+                      )}
+
+                      {/* Official WALK watermark emblem */}
+                      <svg
+                        viewBox="0 0 400 400"
+                        fill="none"
+                        className="pointer-events-none absolute -bottom-10 -right-8 h-48 w-48 opacity-[0.12]"
+                      >
+                        <path
+                          d={WALK_BRAND_EMBLEM_PATH}
+                          fill="#080A08"
+                          fillRule="evenodd"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+
+                      {/* Card Top Row: Official WALK Mark + Contactless */}
+                      <div className="relative z-10 flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <svg
+                            viewBox="70 50 260 300"
+                            className="h-8 w-8 text-[#080A08]"
+                            fill="none"
+                          >
+                            <path
+                              d={WALK_BRAND_EMBLEM_PATH}
+                              fill="currentColor"
+                              fillRule="evenodd"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          <span className="text-xs font-extrabold tracking-[0.18em] text-[#080A08]">
+                            WALK
+                          </span>
+                        </div>
+
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-5 w-5 text-[#080A08]/80"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        >
+                          <path d="M8.5 16.2a6.2 6.2 0 0 1 0-8.4" />
+                          <path d="M12.1 18.8a9.8 9.8 0 0 1 0-13.6" />
+                          <path d="M15.8 21.2a13.2 13.2 0 0 1 0-18.4" />
+                        </svg>
+                      </div>
+
+                      {/* Card Middle: Brushed Metallic EMV Chip */}
+                      <div className="relative z-10 flex items-center justify-between">
+                        <div
+                          className="h-7 w-10 rounded-[6px] border border-[#080A08]/25"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, #F3F7E4 0%, #C7D4B6 48%, #8EA17D 100%)",
+                          }}
+                        />
+                        <span className="rounded-full bg-[#080A08]/85 px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#B9FF00]">
+                          Multimoeda
+                        </span>
+                      </div>
+
+                      {/* Card Footer */}
+                      <div className="relative z-10 flex items-end justify-between gap-2">
+                        <span className="font-mono text-[9.5px] sm:text-[11px] font-bold tracking-[0.14em] text-[#080A08]/85 whitespace-nowrap">
+                          •••• &nbsp;•••• &nbsp;•••• &nbsp;WALK
+                        </span>
+                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.12em] text-[#080A08]/75 whitespace-nowrap">
+                          EUR · USD · GBP · MZN
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </FloatingAmbient>
               </div>
-            </article>
+            </WalkSpotlightCard>
           </EditorialReveal>
 
-          {/* PANEL 2 (5 cols): Luminous Light Card — 4 Currencies Orbital Globe */}
+          {/* ===================================================================
+              CARD 2 (5 cols) — MULTIMOEDA
+              Multi-speed orbital international composition (EUR, USD, GBP, MZN)
+             =================================================================== */}
           <EditorialReveal delay={0.1} className="lg:col-span-5">
-            <article className="group relative flex h-full min-h-[330px] sm:min-h-[355px] flex-col justify-between overflow-hidden rounded-[26px] border border-[#DCE2DF] bg-[#FAFBF9] p-6 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#B7D6BF]">
-              <div>
-                <span
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E6F4E8] text-[#006B35]"
-                  aria-hidden="true"
-                >
-                  <Globe className="h-5 w-5" strokeWidth={1.9} />
-                </span>
-                <h3 className="mt-5 text-xl sm:text-[1.45rem] font-bold tracking-[-0.02em] text-[#111413]">
+            <WalkSpotlightCard
+              testId="walk-card-multicurrency"
+              spotlightTone="mint-light"
+              className="flex h-full min-h-[370px] sm:min-h-[400px] flex-col justify-between rounded-[24px] border border-[#DCE2DF] bg-[#F5F7F5] p-6 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.06)] hover:border-[#003328]/35"
+            >
+              <div className="relative z-10">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#003328] text-[#B9FF00] transition-transform duration-300 group-hover:rotate-12"
+                    aria-hidden="true"
+                  >
+                    <Globe className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <span className="rounded-full border border-[#003328]/15 bg-[#E6F4E8] px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#003328]">
+                    4 Moedas
+                  </span>
+                </div>
+
+                <h3 className="mt-5 text-xl sm:text-[1.45rem] font-bold tracking-[-0.02em] text-[#080A08]">
                   Quatro moedas, sem complicações
                 </h3>
                 <p className="mt-2.5 text-sm leading-[1.65] text-[#525E58]">
@@ -171,162 +304,598 @@ export function WalkEditorialBenefitsSection() {
                 </p>
               </div>
 
-              {/* Sculptural Editorial Orbital Globe SVG */}
+              {/* Multi-Speed Orbital International Circulation Artwork */}
               <div
                 aria-hidden="true"
-                className="relative mt-6 flex items-center justify-center pt-2"
+                data-testid="walk-card-multicurrency-orbit"
+                className="relative z-10 mt-6 flex items-center justify-center pt-1"
               >
-                <div className="relative flex h-[176px] w-full max-w-[260px] items-center justify-center transition-transform duration-500 ease-out group-hover:scale-[1.03]">
+                <div className="relative flex h-[196px] w-full max-w-[290px] items-center justify-center transition-transform duration-500 ease-out group-hover:scale-[1.03]">
                   <svg
-                    viewBox="0 0 260 176"
+                    viewBox="0 0 290 196"
                     fill="none"
                     className="h-full w-full"
                   >
                     <defs>
-                      <radialGradient id="walk-globe-sphere" cx="42%" cy="34%" r="62%">
-                        <stop offset="0%" stopColor="#1D3D27" />
-                        <stop offset="52%" stopColor="#0C1710" />
-                        <stop offset="100%" stopColor="#050806" />
+                      <radialGradient
+                        id="walk-orbital-core"
+                        cx="40%"
+                        cy="34%"
+                        r="64%"
+                      >
+                        <stop offset="0%" stopColor="#0E4A36" />
+                        <stop offset="56%" stopColor="#003328" />
+                        <stop offset="100%" stopColor="#080A08" />
                       </radialGradient>
-                      <linearGradient id="walk-orbit-ring" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#00F58A" stopOpacity="0.18" />
-                        <stop offset="50%" stopColor="#B7FF32" stopOpacity="0.9" />
-                        <stop offset="100%" stopColor="#00F58A" stopOpacity="0.18" />
+                      <linearGradient
+                        id="walk-orbit-primary"
+                        x1="0%"
+                        y1="0%"
+                        x2="100%"
+                        y2="0%"
+                      >
+                        <stop offset="0%" stopColor="#003328" stopOpacity="0.16" />
+                        <stop offset="50%" stopColor="#B9FF00" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#00F58A" stopOpacity="0.22" />
                       </linearGradient>
                     </defs>
 
+                    {/* Outer slow orbit */}
+                    <motion.g
+                      animate={
+                        prefersReducedMotion ? undefined : { rotate: 360 }
+                      }
+                      transition={{
+                        duration: 40,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "145px 98px" }}
+                    >
+                      <circle
+                        cx="145"
+                        cy="98"
+                        r="86"
+                        stroke="#003328"
+                        strokeOpacity="0.16"
+                        strokeWidth="1"
+                        strokeDasharray="4 6"
+                      />
+                      <circle cx="231" cy="98" r="4" fill="#008542" />
+                      <circle cx="59" cy="98" r="3" fill="#B9FF00" />
+                    </motion.g>
+
+                    {/* Mid counter-rotating elliptical orbit */}
+                    <motion.g
+                      animate={
+                        prefersReducedMotion ? undefined : { rotate: -360 }
+                      }
+                      transition={{
+                        duration: 28,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "145px 98px" }}
+                    >
+                      <ellipse
+                        cx="145"
+                        cy="98"
+                        rx="116"
+                        ry="36"
+                        transform="rotate(-14 145 98)"
+                        stroke="url(#walk-orbit-primary)"
+                        strokeWidth="1.75"
+                      />
+                      <circle cx="34" cy="118" r="4.2" fill="#B9FF00" />
+                    </motion.g>
+
+                    {/* Inner fast precision ring */}
+                    <motion.g
+                      animate={
+                        prefersReducedMotion ? undefined : { rotate: 360 }
+                      }
+                      transition={{
+                        duration: 20,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "145px 98px" }}
+                    >
+                      <circle
+                        cx="145"
+                        cy="98"
+                        r="64"
+                        stroke="#00F58A"
+                        strokeOpacity="0.34"
+                        strokeWidth="1.2"
+                        strokeDasharray="18 14"
+                      />
+                      <circle cx="145" cy="34" r="3.5" fill="#00F58A" />
+                    </motion.g>
+
+                    {/* Central Forest-Obsidian Globe Core */}
                     <circle
-                      cx="130"
-                      cy="90"
-                      r="60"
-                      fill="url(#walk-globe-sphere)"
-                      stroke="#1F3B28"
+                      cx="145"
+                      cy="98"
+                      r="46"
+                      fill="url(#walk-orbital-core)"
+                      stroke="#1F513E"
+                      strokeWidth="1.2"
+                    />
+                    <ellipse
+                      cx="145"
+                      cy="98"
+                      rx="21"
+                      ry="46"
+                      stroke="#B9FF00"
+                      strokeOpacity="0.22"
                       strokeWidth="1"
                     />
-                    {/* Crisp meridian & latitude architecture */}
-                    <ellipse cx="130" cy="90" rx="28" ry="60" stroke="#00F58A" strokeOpacity="0.22" strokeWidth="1" />
-                    <ellipse cx="130" cy="90" rx="48" ry="60" stroke="#00F58A" strokeOpacity="0.14" strokeWidth="1" />
-                    <ellipse cx="130" cy="90" rx="60" ry="20" stroke="#00F58A" strokeOpacity="0.2" strokeWidth="1" />
-                    <path d="M74 68 Q 130 82 186 68" stroke="#00F58A" strokeOpacity="0.16" strokeWidth="1" />
-                    <path d="M74 112 Q 130 98 186 112" stroke="#00F58A" strokeOpacity="0.16" strokeWidth="1" />
-                    {/* Sweeping WALK orbital ring */}
                     <ellipse
-                      cx="130"
-                      cy="92"
-                      rx="108"
-                      ry="28"
-                      transform="rotate(-11 130 92)"
-                      stroke="url(#walk-orbit-ring)"
-                      strokeWidth="1.6"
+                      cx="145"
+                      cy="98"
+                      rx="46"
+                      ry="16"
+                      stroke="#00F58A"
+                      strokeOpacity="0.24"
+                      strokeWidth="1"
                     />
-                    <circle cx="38" cy="108" r="3.5" fill="#B7FF32" />
-                    <circle cx="224" cy="76" r="3.5" fill="#00F58A" />
+                    {/* Official WALK emblem anchored subtly in core */}
+                    <g transform="translate(127, 80) scale(0.09)">
+                      <path
+                        d={WALK_BRAND_EMBLEM_PATH}
+                        fill="#B9FF00"
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                      />
+                    </g>
                   </svg>
 
-                  {/* 4 Real Supported Currencies Floating Chips */}
-                  <span className="absolute left-1 top-3 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-2.5 py-1 font-mono text-[11px] font-bold text-[#141716] shadow-walk-xs">
-                    EUR
-                  </span>
-                  <span className="absolute right-1 top-2 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-2.5 py-1 font-mono text-[11px] font-bold text-[#141716] shadow-walk-xs">
-                    USD
-                  </span>
-                  <span className="absolute left-3 bottom-1 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-2.5 py-1 font-mono text-[11px] font-bold text-[#141716] shadow-walk-xs">
-                    GBP
-                  </span>
-                  <span className="absolute right-2 bottom-2 rounded-full border border-[#008542]/25 bg-[#050505] px-2.5 py-1 font-mono text-[11px] font-bold text-[#B7FF32] shadow-walk-xs">
-                    MZN
-                  </span>
+                  {/* 4 Real Supported Currencies with Staggered Ambient Float */}
+                  <FloatingAmbient
+                    amplitude={3}
+                    duration={4.4}
+                    className="absolute left-0 top-3"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-3 py-1 font-mono text-[11px] font-bold text-[#080A08] shadow-walk-xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#003328]" />
+                      EUR
+                    </span>
+                  </FloatingAmbient>
+
+                  <FloatingAmbient
+                    amplitude={3.5}
+                    duration={5.1}
+                    delay={0.6}
+                    className="absolute right-0 top-2"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-3 py-1 font-mono text-[11px] font-bold text-[#080A08] shadow-walk-xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#008542]" />
+                      USD
+                    </span>
+                  </FloatingAmbient>
+
+                  <FloatingAmbient
+                    amplitude={3}
+                    duration={4.8}
+                    delay={1.1}
+                    className="absolute left-2 bottom-1"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2DF] bg-[#FAFBF9] px-3 py-1 font-mono text-[11px] font-bold text-[#080A08] shadow-walk-xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#003328]" />
+                      GBP
+                    </span>
+                  </FloatingAmbient>
+
+                  <FloatingAmbient
+                    amplitude={3.5}
+                    duration={5.5}
+                    delay={0.3}
+                    className="absolute right-1 bottom-2"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9FF00]/45 bg-[#080A08] px-3 py-1 font-mono text-[11px] font-bold text-[#B9FF00] shadow-walk-xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#B9FF00]" />
+                      MZN
+                    </span>
+                  </FloatingAmbient>
                 </div>
               </div>
-            </article>
+            </WalkSpotlightCard>
           </EditorialReveal>
 
-          {/* PANEL 3 (5 cols): Clean Light Card — Auditable Double-Entry Ledger */}
+          {/* ===================================================================
+              CARD 3 (5 cols) — SEGURANÇA
+              Volumetric 3D sculpted shield with discreet animated emerald halo
+             =================================================================== */}
           <EditorialReveal delay={0.14} className="lg:col-span-5">
-            <article className="group flex h-full flex-col justify-between rounded-[28px] border border-[#DCE2DF] bg-[#FAFBF9] p-7 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.05)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#B7D6BF]">
-              <div>
-                <span
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E6F4E8] text-[#006B35]"
-                  aria-hidden="true"
-                >
-                  <Layers className="h-5 w-5" strokeWidth={1.9} />
-                </span>
-                <h3 className="mt-5 text-xl font-bold tracking-[-0.02em] text-[#111413]">
-                  Movimentos em ledger de dupla entrada
+            <WalkSpotlightCard
+              testId="walk-card-security"
+              enableTilt
+              maxTiltDeg={3}
+              spotlightTone="emerald"
+              className="flex h-full min-h-[360px] flex-col justify-between rounded-[24px] border border-[#00F58A]/18 bg-[#061812] p-6 sm:p-8 text-[#F5F7F5] shadow-[0_22px_54px_rgba(4,16,12,0.22)] hover:border-[#00F58A]/45"
+            >
+              <div className="relative z-10">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#00F58A]/30 bg-[#003328] text-[#00F58A] transition-transform duration-300 group-hover:scale-105"
+                    aria-hidden="true"
+                  >
+                    <ShieldCheck className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <span className="rounded-full border border-white/[0.12] bg-[#0B231A] px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#00F58A]">
+                    Segurança
+                  </span>
+                </div>
+
+                <h3 className="mt-5 text-xl sm:text-[1.45rem] font-bold tracking-[-0.02em] text-[#F5F7F5]">
+                  Segurança em cada camada
                 </h3>
-                <p className="mt-2.5 text-sm leading-[1.65] text-[#525E58]">
-                  Cada transferência, pagamento ou conversão é registada com
-                  referência única, estado auditável e consistência de saldo.
+                <p className="mt-2.5 text-sm leading-[1.65] text-[#9FB2A9]">
+                  Sessões HttpOnly revogáveis, PIN de 4 dígitos validado no
+                  servidor, biometria WebAuthn opcional e verificação de e-mail
+                  por código.
                 </p>
               </div>
 
-              {/* Clean Architectural Ledger Anatomy Visual (zero invented personal balances) */}
-              <div
-                aria-hidden="true"
-                className="mt-7 space-y-2.5 rounded-2xl border border-[#E5EAE7] bg-[#F2F5F3] p-4"
-              >
-                <div className="flex items-center justify-between rounded-xl bg-[#FAFBF9] px-3.5 py-2.5 border border-[#E5EAE7]">
-                  <div className="flex items-center gap-2.5">
-                    <ReceiptText className="h-4 w-4 text-[#006B35]" />
-                    <span className="text-xs font-semibold text-[#141716]">
-                      Registo contabilístico
-                    </span>
-                  </div>
-                  <span className="rounded-full bg-[#E6F4E8] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#006B35]">
-                    Débito = Crédito
-                  </span>
+              {/* Volumetric Sculpted WALK Shield + Discreet Animated Green Halo */}
+              <div className="relative z-10 mt-6 flex flex-col items-center gap-4">
+                <div
+                  aria-hidden="true"
+                  data-testid="walk-card-security-shield"
+                  className="relative flex h-[154px] w-[154px] items-center justify-center transition-transform duration-500 ease-out group-hover:-translate-y-1.5"
+                >
+                  <svg
+                    viewBox="0 0 180 180"
+                    fill="none"
+                    className="h-full w-full"
+                  >
+                    <defs>
+                      <radialGradient
+                        id="walk-card3-halo"
+                        cx="50%"
+                        cy="50%"
+                        r="50%"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#00F58A"
+                          stopOpacity="0.34"
+                        />
+                        <stop
+                          offset="52%"
+                          stopColor="#B9FF00"
+                          stopOpacity="0.11"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#061812"
+                          stopOpacity="0"
+                        />
+                      </radialGradient>
+                      <linearGradient
+                        id="walk-card3-shield-fill"
+                        x1="90"
+                        y1="28"
+                        x2="90"
+                        y2="152"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#17382B" />
+                        <stop offset="50%" stopColor="#0C1F18" />
+                        <stop offset="100%" stopColor="#060E0B" />
+                      </linearGradient>
+                      <linearGradient
+                        id="walk-card3-shield-rim"
+                        x1="44"
+                        y1="30"
+                        x2="136"
+                        y2="148"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#B9FF00"
+                          stopOpacity="0.95"
+                        />
+                        <stop
+                          offset="52%"
+                          stopColor="#00F58A"
+                          stopOpacity="0.55"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#FFFFFF"
+                          stopOpacity="0.18"
+                        />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Breathing discreet emerald halo */}
+                    <motion.circle
+                      cx="90"
+                      cy="90"
+                      r="82"
+                      fill="url(#walk-card3-halo)"
+                      animate={
+                        prefersReducedMotion
+                          ? undefined
+                          : { scale: [0.95, 1.04, 0.95], opacity: [0.75, 1, 0.75] }
+                      }
+                      transition={{
+                        duration: 4.6,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      style={{ transformOrigin: "90px 90px" }}
+                    />
+
+                    {/* Precision rotating telemetry perimeter */}
+                    <motion.circle
+                      cx="90"
+                      cy="90"
+                      r="69"
+                      stroke="#00F58A"
+                      strokeOpacity="0.22"
+                      strokeWidth="1"
+                      strokeDasharray="5 7"
+                      animate={
+                        prefersReducedMotion ? undefined : { rotate: 360 }
+                      }
+                      transition={{
+                        duration: 36,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "90px 90px" }}
+                    />
+
+                    {/* Sculpted Volumetric Outer Shield */}
+                    <path
+                      d="M90 28 L138 46 V88 C138 119 117 141 90 153 C63 141 42 119 42 88 V46 L90 28 Z"
+                      fill="url(#walk-card3-shield-fill)"
+                      stroke="url(#walk-card3-shield-rim)"
+                      strokeWidth="2.2"
+                    />
+                    {/* Inner Bevel Depth Layer */}
+                    <path
+                      d="M90 38 L129 53 V88 C129 113 112 132 90 142 C68 132 51 113 51 88 V53 L90 38 Z"
+                      stroke="#FFFFFF"
+                      strokeOpacity="0.12"
+                      strokeWidth="1"
+                    />
+
+                    {/* Official WALK Emblem inside shield */}
+                    <g transform="translate(59, 59) scale(0.155)">
+                      <path
+                        d={WALK_BRAND_EMBLEM_PATH}
+                        fill="#B9FF00"
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                      />
+                    </g>
+                  </svg>
                 </div>
-                <div className="flex items-center justify-between rounded-xl bg-[#FAFBF9] px-3.5 py-2.5 border border-[#E5EAE7]">
-                  <div className="flex items-center gap-2.5">
-                    <Users className="h-4 w-4 text-[#006B35]" />
-                    <span className="text-xs font-semibold text-[#141716]">
-                      Comprovativo e referência
+
+                {/* Verified real security layer tags */}
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {REAL_SECURITY_PILLS.map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-full border border-white/[0.10] bg-[#0B2219] px-2.5 py-1 text-[11px] font-medium text-[#C8DBD2]"
+                    >
+                      {label}
                     </span>
-                  </div>
-                  <span className="font-mono text-[10px] font-medium text-[#525E58]">
-                    Histórico exportável
-                  </span>
+                  ))}
                 </div>
               </div>
-            </article>
+            </WalkSpotlightCard>
           </EditorialReveal>
 
-          {/* PANEL 4 (7 cols): Refined Mineral Surface — Complete Account Modules */}
+          {/* ===================================================================
+              CARD 4 (7 cols) — PAGAMENTOS E TRANSFERÊNCIAS
+              Animated money-flow pathways + double-entry ledger & direct links
+             =================================================================== */}
           <EditorialReveal delay={0.18} className="lg:col-span-7">
-            <article className="group flex h-full flex-col justify-between rounded-[28px] border border-[#D4E2D8] bg-[#EAF1EC] p-7 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.05)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#A8CCB2]">
-              <div className="max-w-xl">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#006B35]">
-                  Tudo na mesma aplicação
-                </p>
-                <h3 className="mt-2.5 text-xl sm:text-[1.5rem] font-bold tracking-[-0.02em] text-[#111413]">
-                  Controlo diário reunido numa interface previsível
+            <WalkSpotlightCard
+              testId="walk-card-payments"
+              spotlightTone="mint-light"
+              className="flex h-full min-h-[360px] flex-col justify-between rounded-[30px] border border-[#CFE0D5] bg-[#EAF1EC] p-6 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.06)] hover:border-[#008542]/45"
+            >
+              <div className="relative z-10 max-w-xl">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#080A08] text-[#B9FF00] transition-transform duration-300 group-hover:scale-105"
+                    aria-hidden="true"
+                  >
+                    <ArrowLeftRight className="h-5 w-5" strokeWidth={1.9} />
+                  </span>
+                  <span className="rounded-full border border-[#003328]/15 bg-[#FAFBF9] px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#003328]">
+                    Pagamentos e Transferências
+                  </span>
+                </div>
+
+                <h3 className="mt-5 text-xl sm:text-[1.55rem] font-bold tracking-[-0.02em] text-[#080A08]">
+                  Pagamentos e transferências fluidas
                 </h3>
                 <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.65] text-[#45534B]">
-                  Organiza orçamentos mensais, guarda beneficiários frequentes,
-                  acompanha notificações de atividade e gere as tuas definições
-                  de privacidade sem alternar entre plataformas.
+                  Envia transferências, agenda pagamentos de serviços e acompanha
+                  cada movimento em ledger de dupla entrada com referência única
+                  e histórico exportável.
                 </p>
               </div>
 
-              <div className="mt-7 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {/* Original Animated Money-Flow Routing Canvas */}
+              <div
+                aria-hidden="true"
+                data-testid="walk-card-payments-flow"
+                className="relative z-10 mt-6 rounded-[22px] border border-[#D4E2D8] bg-[#FAFBF9] px-4 py-4 sm:px-5 sm:py-5"
+              >
+                <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
+                  {/* Origin Node */}
+                  <div className="sm:col-span-3 flex items-center gap-2.5 rounded-2xl border border-[#DCE5DF] bg-[#080A08] px-3.5 py-3 text-[#F5F7F5]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#003328] text-[#B9FF00]">
+                      <Wallet className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold leading-tight">
+                        Conta WALK
+                      </p>
+                      <p className="text-[10px] text-[#9BA8A1]">
+                        Origem segura
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Animated Flowing SVG Pathways + Light Pulses */}
+                  <div className="sm:col-span-5 flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 240 84"
+                      fill="none"
+                      className="h-[74px] w-full max-w-[240px]"
+                    >
+                      {/* Base subtle rails */}
+                      <path
+                        d="M8 42 C68 42, 74 14, 232 14"
+                        stroke="#CFDCD4"
+                        strokeWidth="1.6"
+                      />
+                      <path
+                        d="M8 42 H232"
+                        stroke="#CFDCD4"
+                        strokeWidth="1.6"
+                      />
+                      <path
+                        d="M8 42 C68 42, 74 70, 232 70"
+                        stroke="#CFDCD4"
+                        strokeWidth="1.6"
+                      />
+
+                      {/* Animated emerald/lime flow pulses along the paths */}
+                      <motion.path
+                        d="M8 42 C68 42, 74 14, 232 14"
+                        stroke="#008542"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeDasharray="24 220"
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { strokeDashoffset: [244, 0] }
+                        }
+                        transition={{
+                          duration: 2.8,
+                          repeat: Infinity,
+                          ease: "linear",
+                        }}
+                      />
+                      <motion.path
+                        d="M8 42 H232"
+                        stroke="#B9FF00"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        strokeDasharray="30 210"
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { strokeDashoffset: [240, 0] }
+                        }
+                        transition={{
+                          duration: 2.2,
+                          repeat: Infinity,
+                          delay: 0.4,
+                          ease: "linear",
+                        }}
+                      />
+                      <motion.path
+                        d="M8 42 C68 42, 74 70, 232 70"
+                        stroke="#003328"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeDasharray="24 220"
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { strokeDashoffset: [244, 0] }
+                        }
+                        transition={{
+                          duration: 3.1,
+                          repeat: Infinity,
+                          delay: 0.9,
+                          ease: "linear",
+                        }}
+                      />
+
+                      {/* Central Double-Entry Verification Node */}
+                      <rect
+                        x="86"
+                        y="28"
+                        width="68"
+                        height="28"
+                        rx="14"
+                        fill="#080A08"
+                        stroke="#B9FF00"
+                        strokeOpacity="0.65"
+                        strokeWidth="1.2"
+                      />
+                      <text
+                        x="120"
+                        y="45"
+                        textAnchor="middle"
+                        fill="#B9FF00"
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fontFamily="monospace"
+                      >
+                        LEDGER 0
+                      </text>
+                    </svg>
+                  </div>
+
+                  {/* Destination Rails */}
+                  <div className="sm:col-span-4 space-y-1.5 text-[11px] font-semibold text-[#141716]">
+                    <div className="flex items-center justify-between rounded-xl border border-[#E1E8E4] bg-[#F5F7F5] px-3 py-1.5">
+                      <span>Beneficiários</span>
+                      <span className="h-2 w-2 rounded-full bg-[#008542]" />
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl border border-[#E1E8E4] bg-[#F5F7F5] px-3 py-1.5">
+                      <span>Pagamentos</span>
+                      <span className="h-2 w-2 rounded-full bg-[#B9FF00]" />
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl border border-[#E1E8E4] bg-[#F5F7F5] px-3 py-1.5">
+                      <span>Comprovativo</span>
+                      <span className="h-2 w-2 rounded-full bg-[#003328]" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Interactive Module Links */}
+              <div className="relative z-10 mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {REAL_ACCOUNT_MODULES.map((mod) => {
                   const Icon = mod.icon;
                   return (
                     <Link
                       key={mod.href}
                       href={mod.href}
-                      className="flex min-h-[50px] items-center justify-between gap-3 rounded-2xl border border-[#D6E1DA] bg-[#FAFBF9] px-4 py-3 text-sm font-semibold text-[#141716] transition-all duration-200 hover:border-[#006B35]/40 hover:bg-[#050505] hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35]"
+                      className="group/link flex min-h-[46px] items-center justify-between gap-3 rounded-2xl border border-[#D4E1D8] bg-[#FAFBF9] px-4 py-2.5 text-sm font-semibold text-[#141716] transition-all duration-200 hover:border-[#003328] hover:bg-[#080A08] hover:text-[#F5F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328]"
                     >
                       <span className="inline-flex items-center gap-2.5">
-                        <Icon className="h-4 w-4 shrink-0 text-[#008542]" aria-hidden="true" />
+                        <Icon
+                          className="h-4 w-4 shrink-0 text-[#008542] transition-colors group-hover/link:text-[#B9FF00]"
+                          aria-hidden="true"
+                        />
                         <span>{mod.label}</span>
                       </span>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100"
+                        aria-hidden="true"
+                      />
                     </Link>
                   );
                 })}
               </div>
-            </article>
+            </WalkSpotlightCard>
           </EditorialReveal>
         </div>
       </div>
