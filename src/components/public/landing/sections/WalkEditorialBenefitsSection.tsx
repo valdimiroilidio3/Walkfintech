@@ -36,29 +36,31 @@ export function WalkEditorialBenefitsSection() {
       data-testid="walk-section-benefits"
       className="scroll-mt-20 w-full max-w-full overflow-x-clip bg-[#F4F6F5] text-[#141716]"
     >
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
         {/* Editorial Section Header */}
-        <EditorialReveal className="max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#008542]/20 bg-[#E6F4E8] px-3.5 py-1 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-[#006B35]">
-            <span>Vantagens WALK</span>
-          </p>
-          <h2
-            id="walk-benefits-heading"
-            className="mt-4 text-[clamp(2rem,5.2vw,3.35rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#111413]"
-          >
-            Por que escolher a WALK?
-          </h2>
-          <p className="mt-4 max-w-xl text-[15.5px] sm:text-[17px] leading-[1.6] text-[#4E5953]">
+        <EditorialReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#008542]/20 bg-[#E6F4E8] px-3.5 py-1 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-[#006B35]">
+              <span>Vantagens WALK</span>
+            </p>
+            <h2
+              id="walk-benefits-heading"
+              className="mt-3.5 text-[clamp(2rem,4.6vw,3.15rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#111413]"
+            >
+              Por que escolher a WALK?
+            </h2>
+          </div>
+          <p className="max-w-md text-[15px] sm:text-[16px] leading-[1.6] text-[#4E5953]">
             Uma experiência financeira moderna, clara e desenhada para o teu dia
             a dia — sem atrito visual nem operações escondidas.
           </p>
         </EditorialReveal>
 
         {/* Asymmetric 12-Column Editorial Bento Grid */}
-        <div className="mt-12 lg:mt-16 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+        <div className="mt-8 lg:mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
           {/* PANEL 1 (Featured Anchor, 7 cols): Deep Obsidian Card Showcase */}
           <EditorialReveal delay={0.04} className="lg:col-span-7">
-            <article className="group relative flex h-full min-h-[380px] sm:min-h-[420px] flex-col justify-between overflow-hidden rounded-[28px] border border-white/[0.10] bg-[#070908] p-7 sm:p-9 text-[#F5F7F6] shadow-[0_28px_70px_rgba(5,10,7,0.22)] transition-transform duration-300 ease-out hover:-translate-y-1">
+            <article className="group relative flex h-full min-h-[330px] sm:min-h-[355px] flex-col justify-between overflow-hidden rounded-[26px] border border-white/[0.10] bg-[#070908] p-6 sm:p-8 text-[#F5F7F6] shadow-[0_24px_60px_rgba(5,10,7,0.20)] transition-transform duration-300 ease-out hover:-translate-y-1">
               {/* Subtle top-right SVG radial emerald luminance (zero CSS blur classes) */}
               <svg
                 aria-hidden="true"
@@ -152,7 +154,7 @@ export function WalkEditorialBenefitsSection() {
 
           {/* PANEL 2 (5 cols): Luminous Light Card — 4 Currencies Orbital Globe */}
           <EditorialReveal delay={0.1} className="lg:col-span-5">
-            <article className="group relative flex h-full min-h-[380px] sm:min-h-[420px] flex-col justify-between overflow-hidden rounded-[28px] border border-[#DCE2DF] bg-[#FAFBF9] p-7 sm:p-9 shadow-[0_18px_48px_rgba(14,26,20,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#B7D6BF]">
+            <article className="group relative flex h-full min-h-[330px] sm:min-h-[355px] flex-col justify-between overflow-hidden rounded-[26px] border border-[#DCE2DF] bg-[#FAFBF9] p-6 sm:p-8 shadow-[0_18px_48px_rgba(14,26,20,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#B7D6BF]">
               <div>
                 <span
                   className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E6F4E8] text-[#006B35]"

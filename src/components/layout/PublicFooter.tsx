@@ -89,9 +89,9 @@ export function PublicFooter() {
         }}
       />
 
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pt-12 pb-10 sm:pt-16 sm:pb-12">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-10 pb-9 sm:pt-12 sm:pb-10">
         {/* Top Modern 2-Column Desktop / Stacked Mobile Brand & Platform Showcase */}
-        <div className="grid grid-cols-1 gap-8 pb-10 border-b border-white/[0.08] lg:grid-cols-12 lg:items-center lg:gap-10 lg:pb-12">
+        <div className="grid grid-cols-1 gap-8 pb-8 border-b border-white/[0.08] lg:grid-cols-12 lg:items-center lg:gap-10 lg:pb-10">
           {/* Brand & Conversion Controls */}
           <div className="lg:col-span-5 space-y-4">
             <Link

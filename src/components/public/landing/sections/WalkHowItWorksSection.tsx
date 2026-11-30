@@ -44,7 +44,7 @@ export function WalkHowItWorksSection() {
       data-testid="walk-section-how-it-works"
       className="scroll-mt-20 w-full max-w-full overflow-x-clip border-t border-[#E3E8E5] bg-[#FAFBF9] text-[#141716]"
     >
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <EditorialReveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="inline-flex items-center rounded-full border border-[#008542]/20 bg-[#E6F4E8] px-3.5 py-1 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-[#006B35]">
@@ -86,7 +86,7 @@ export function WalkHowItWorksSection() {
         </EditorialReveal>
 
         {/* Connected 3-Step Visual Timeline */}
-        <div className="relative mt-14 lg:mt-16">
+        <div className="relative mt-10 lg:mt-12">
           {/* Desktop Animated Connecting Track behind step nodes */}
           <div
             aria-hidden="true"
