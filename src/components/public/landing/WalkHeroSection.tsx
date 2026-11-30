@@ -187,28 +187,6 @@ export function WalkHeroSection() {
                 <ArrowDownRight className="h-4 w-4 shrink-0 text-[#B9FF00]" aria-hidden="true" />
               </Link>
             </div>
-
-            {/* Direct Returning-User & Demo Access (verified routes) */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#8E9692]">
-              <span>
-                Já tens conta?{" "}
-                <Link
-                  href="/entrar"
-                  className="font-semibold text-[#D6DDD9] underline-offset-4 transition-colors hover:text-[#B9FF00] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] rounded"
-                >
-                  Entrar
-                </Link>
-              </span>
-              <span aria-hidden="true" className="text-white/20">
-                ·
-              </span>
-              <Link
-                href="/entrar?demo=1"
-                className="font-medium text-[#A1A7A4] underline-offset-4 transition-colors hover:text-[#B9FF00] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] rounded"
-              >
-                Testar conta demo
-              </Link>
-            </div>
           </motion.div>
 
           {/* Right Column: Dominant Large-Scale Interactive 3D Lime-Green WALK Card */}

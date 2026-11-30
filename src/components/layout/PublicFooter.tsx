@@ -1,171 +1,208 @@
 import Link from "next/link";
-import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import {
+  ArrowUpRight,
+  CreditCard,
+  Globe,
+  Layers,
+  ShieldCheck,
+} from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
+
+const FOOTER_PLATFORM_PILLARS = [
+  {
+    icon: Globe,
+    title: "4 Moedas",
+    detail: "EUR · USD · GBP · MZN",
+  },
+  {
+    icon: CreditCard,
+    title: "Cartões WALK",
+    detail: "Virtual e físico na app",
+  },
+  {
+    icon: Layers,
+    title: "Dupla entrada",
+    detail: "Ledger contabilístico",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Proteção ativa",
+    detail: "HttpOnly · PIN · WebAuthn",
+  },
+] as const;
+
+const FOOTER_COLUMNS = [
+  {
+    title: "Produto",
+    links: [
+      { href: "/cartoes", label: "Cartões WALK" },
+      { href: "/contas", label: "Contas multimoeda" },
+      { href: "/produto", label: "Funcionalidades" },
+      { href: "/pagamentos", label: "Pagamentos" },
+      { href: "/viagens", label: "Viagens e câmbio" },
+      { href: "/precos", label: "Preços conceptuais" },
+    ],
+  },
+  {
+    title: "Conta & App",
+    links: [
+      { href: "/registar", label: "Criar conta" },
+      { href: "/entrar", label: "Entrar na conta" },
+      { href: "/entrar?demo=1", label: "Conta demo" },
+      { href: "/app", label: "Abrir aplicação" },
+      { href: "/boas-vindas?replay=1", label: "Boas-vindas" },
+    ],
+  },
+  {
+    title: "Suporte",
+    links: [
+      { href: "/seguranca", label: "Segurança" },
+      { href: "/ajuda", label: "Centro de ajuda" },
+      { href: "/contacto", label: "Contacto" },
+      { href: "/sobre", label: "Sobre a WALK" },
+    ],
+  },
+  {
+    title: "Privacidade & Legal",
+    links: [
+      { href: "/legal/privacidade", label: "Política de privacidade" },
+      { href: "/legal/termos", label: "Termos de utilização" },
+      { href: "/legal/regulamentar", label: "Informação regulamentar" },
+    ],
+  },
+] as const;
 
 export function PublicFooter() {
   return (
     <footer
-      className="border-t border-white/[0.08] bg-[#050505] text-[#A1A7A4]"
+      data-testid="walk-public-footer"
+      className="relative w-full max-w-full overflow-x-clip border-t border-white/[0.10] bg-[#050505] text-[#A1A7A4]"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <WalkBrandMark variant="avatar" size={30} decorative />
-              <WalkLogo variant="light" size="sm" showMark={false} />
-              <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A1ADA7]">
-                FINTECH
-              </span>
-            </div>
+      {/* Crisp subtle WALK lime top accent hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent 5%, rgba(185, 255, 0, 0.55) 50%, transparent 95%)",
+        }}
+      />
 
-            <p className="text-base font-semibold tracking-tight text-[#F5F8F6]">
-              O teu dinheiro. Mais controlo. Mais possibilidades.
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pt-12 pb-10 sm:pt-16 sm:pb-12">
+        {/* Top Modern 2-Column Desktop / Stacked Mobile Brand & Platform Showcase */}
+        <div className="grid grid-cols-1 gap-8 pb-10 border-b border-white/[0.08] lg:grid-cols-12 lg:items-center lg:gap-10 lg:pb-12">
+          {/* Brand & Conversion Controls */}
+          <div className="lg:col-span-5 space-y-4">
+            <Link
+              href="/"
+              aria-label="WALK — Voltar ao início"
+              className="inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+            >
+              <WalkLogo variant="light" size="md" showMark />
+            </Link>
+
+            <p className="text-lg sm:text-xl font-bold tracking-[-0.02em] text-[#F5F7F6]">
+              O teu dinheiro. O teu cartão.{" "}
+              <span className="text-[#B9FF00]">O teu controlo.</span>
             </p>
-            <p className="max-w-sm text-sm leading-relaxed text-[#A1ADA7]">
+
+            <p className="max-w-md text-sm leading-relaxed text-[#9A9F9C]">
               Plataforma fintech multimoeda para gerir contas em EUR, USD, GBP e
-              MZN, cartões configuráveis, câmbio transparente e movimentos com
-              precisão contabilística de dupla entrada.
+              MZN, cartões virtuais e físicos configuráveis e movimentos em
+              ledger de dupla entrada.
             </p>
 
-            <div className="pt-1 flex flex-wrap gap-2.5">
+            {/* Mobile 2-column / Desktop inline conversion actions */}
+            <div className="pt-1 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
               <Link
                 href="/registar"
-                className="inline-flex h-10 items-center rounded-full bg-[#00F58A] px-5 text-xs font-semibold text-[#020806] hover:bg-[#18FF9A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A2FFC9]"
+                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full bg-[#B9FF00] px-5 text-[13.5px] font-bold text-[#050505] shadow-[0_8px_24px_rgba(185,255,0,0.18)] transition-all hover:bg-[#CAFF3B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF6B]"
               >
-                Criar conta
+                <span>Obter o cartão</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
               </Link>
+
+              <Link
+                href="/entrar"
+                className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#B9FF00]/40 bg-[#111510] px-5 text-[13.5px] font-semibold text-[#B9FF00] transition-colors hover:border-[#B9FF00] hover:bg-[#B9FF00]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                Entrar
+              </Link>
+
               <Link
                 href="/entrar?demo=1"
-                className="inline-flex h-10 items-center rounded-full border border-[rgba(160,255,205,0.22)] bg-[#06130F] px-4 text-xs font-semibold text-[#F5F8F6] hover:border-[#00F58A]/60 hover:text-[#00F58A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F58A]"
+                className="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/[0.12] bg-[#0E100E] px-4 text-[13px] font-medium text-[#D6DDD9] transition-colors hover:border-white/[0.26] hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
               >
-                Aceder à conta demo
+                Testar conta demo
               </Link>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F5F8F6]/55">
-              Produto
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link href="/contas" className="hover:text-[#F5F8F6] transition-colors">
-                  Contas multimoeda
-                </Link>
-              </li>
-              <li>
-                <Link href="/cartoes" className="hover:text-[#F5F8F6] transition-colors">
-                  Cartões WALK
-                </Link>
-              </li>
-              <li>
-                <Link href="/produto" className="hover:text-[#F5F8F6] transition-colors">
-                  Funcionalidades
-                </Link>
-              </li>
-              <li>
-                <Link href="/pagamentos" className="hover:text-[#F5F8F6] transition-colors">
-                  Transferências e pagamentos
-                </Link>
-              </li>
-              <li>
-                <Link href="/viagens" className="hover:text-[#F5F8F6] transition-colors">
-                  Viagens e câmbio
-                </Link>
-              </li>
-              <li>
-                <Link href="/precos" className="hover:text-[#F5F8F6] transition-colors">
-                  Preços conceptuais
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F5F8F6]/55">
-              Aplicação & Suporte
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link href="/entrar" className="hover:text-[#F5F8F6] transition-colors">
-                  Já tenho conta
-                </Link>
-              </li>
-              <li>
-                <Link href="/registar" className="hover:text-[#F5F8F6] transition-colors">
-                  Criar conta
-                </Link>
-              </li>
-              <li>
-                <Link href="/boas-vindas?replay=1" className="hover:text-[#F5F8F6] transition-colors">
-                  Boas-vindas
-                </Link>
-              </li>
-              <li>
-                <Link href="/app" className="hover:text-[#F5F8F6] transition-colors">
-                  Abrir aplicação
-                </Link>
-              </li>
-              <li>
-                <Link href="/seguranca" className="hover:text-[#F5F8F6] transition-colors">
-                  Segurança
-                </Link>
-              </li>
-              <li>
-                <Link href="/ajuda" className="hover:text-[#F5F8F6] transition-colors">
-                  Centro de ajuda
-                </Link>
-              </li>
-              <li>
-                <Link href="/contacto" className="hover:text-[#F5F8F6] transition-colors">
-                  Contacto
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F5F8F6]/55">
-              Privacidade & Legal
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link href="/sobre" className="hover:text-[#F5F8F6] transition-colors">
-                  Sobre a WALK
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/privacidade"
-                  className="hover:text-[#F5F8F6] transition-colors"
-                >
-                  Política de privacidade
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/termos"
-                  className="hover:text-[#F5F8F6] transition-colors"
-                >
-                  Termos de utilização
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/regulamentar"
-                  className="hover:text-[#F5F8F6] transition-colors"
-                >
-                  Informação regulamentar
-                </Link>
-              </li>
-            </ul>
+          {/* Sleek Bordered 2×2 Platform Architecture Box (verified WALK capabilities only) */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl border border-white/[0.10] bg-[#0B0D0B] p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {FOOTER_PLATFORM_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.title}
+                      className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-[#111411]/90 p-3.5 transition-colors hover:border-[#B9FF00]/30"
+                    >
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#B9FF00]/22 bg-[#161B14] text-[#B9FF00]"
+                        aria-hidden="true"
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[#F5F7F6] leading-tight">
+                          {pillar.title}
+                        </p>
+                        <p className="mt-1 text-[11.5px] leading-snug text-[#8F9793]">
+                          {pillar.detail}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="mt-12 pt-7 border-t border-[rgba(160,255,205,0.10)] space-y-3 text-xs text-[#A1ADA7]/80 leading-relaxed">
+        {/* Modern Responsive Navigation Grid: 2 Columns on Mobile/Tablet, 4 Columns on Desktop */}
+        <nav
+          aria-label="Navegação do rodapé"
+          data-testid="walk-footer-nav-grid"
+          className="mt-10 grid grid-cols-2 gap-x-6 gap-y-9 sm:gap-x-10 lg:grid-cols-4 lg:gap-8"
+        >
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#7D8581]">
+                {column.title}
+              </h3>
+              <ul className="mt-4 space-y-3 text-[14px]">
+                {column.links.map((item) => (
+                  <li key={item.href + item.label}>
+                    <Link
+                      href={item.href}
+                      className="inline-block font-medium text-[#EEF2F0] underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#B9FF00] hover:decoration-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] rounded"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Transparency Note & Clean Copyright Strip */}
+        <div className="mt-10 sm:mt-12 rounded-2xl border border-white/[0.08] bg-[#0B0D0B] px-4 py-4 sm:px-5 sm:py-4 text-xs text-[#8F9793] leading-relaxed">
           <p>
-            <strong className="text-[#F5F8F6]/90">Nota de transparência:</strong>{" "}
+            <strong className="text-[#E4E9E6]">Nota de transparência:</strong>{" "}
             Esta instância pública e aplicacional da WALK Fintech funciona como
             ambiente de demonstração técnica integrada com dados sintéticos
             isolados. Não movimenta fundos reais, não constitui oferta bancária
@@ -173,12 +210,20 @@ export function PublicFooter() {
             A disponibilização futura de serviços regulados depende de
             autorização e parceiros licenciados nas jurisdições aplicáveis.
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
-            <p>© {new Date().getFullYear()} WALK Fintech. Todos os direitos reservados.</p>
-            <p className="font-mono text-[11px] text-[#A1ADA7]/70">
-              EUR · USD · GBP · MZN
-            </p>
-          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#7D8581]">
+          <p>
+            © {new Date().getFullYear()} WALK Fintech. Todos os direitos
+            reservados.
+          </p>
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] text-[#9A9F9C]">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[#B9FF00]"
+              aria-hidden="true"
+            />
+            <span>EUR · USD · GBP · MZN</span>
+          </p>
         </div>
       </div>
     </footer>

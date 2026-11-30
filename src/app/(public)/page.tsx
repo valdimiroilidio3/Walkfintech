@@ -174,6 +174,12 @@ export default function HomePage() {
                 Obter o cartão
               </Link>
               <Link
+                href="/entrar"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#B9FF00]/40 bg-[#111510] px-6 text-sm font-semibold text-[#B9FF00] transition-colors hover:border-[#B9FF00] hover:bg-[#B9FF00]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                Já tenho conta · Entrar
+              </Link>
+              <Link
                 href="/entrar?demo=1"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/[0.12] bg-[#141714] px-6 text-sm font-semibold text-[#F5F7F6] transition-colors hover:border-white/[0.24] hover:bg-[#1E211E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
               >
