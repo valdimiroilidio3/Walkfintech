@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import AuthLayout from "@/app/(auth)/layout";
+import WelcomeLayout from "@/app/(welcome)/layout";
 import {
   WALK_AUTH_TOKENS,
   evaluatePasswordStrength,
@@ -13,6 +14,14 @@ import { RecoverPasswordScreen } from "@/components/auth/RecoverPasswordScreen";
 import { RegisterScreen } from "@/components/auth/RegisterScreen";
 import { VerifyEmailScreen } from "@/components/auth/VerifyEmailScreen";
 import { WelcomeScreen } from "@/components/auth/WelcomeScreen";
+import {
+  WALK_WELCOME_PALETTE,
+  WELCOME_STAGES,
+  clampWelcomeStep,
+  computeNextWelcomeStep,
+  getWelcomeStageAnnouncement,
+  resolveWelcomeKeyboardStep,
+} from "@/components/auth/welcome-stages";
 
 describe("WALK Premium Authentication Experience", () => {
   it("uses official WALK auth design tokens", () => {
@@ -26,24 +35,108 @@ describe("WALK Premium Authentication Experience", () => {
     });
   });
 
-  it("renders WelcomeScreen with smartphone mockup, expressive headline, and stacked actions", () => {
-    const html = renderToStaticMarkup(
-      <AuthLayout>
-        <WelcomeScreen />
-      </AuthLayout>
+  it("uses official light editorial palette tokens for pre-login onboarding", () => {
+    expect(WALK_WELCOME_PALETTE.background).toBe("#F7F8F7");
+    expect(WALK_WELCOME_PALETTE.ink).toBe("#141716");
+    expect(WALK_WELCOME_PALETTE.green).toBe("#008542");
+    expect(WALK_WELCOME_PALETTE.luminousGreen).toBe("#21F58A");
+    expect(WALK_WELCOME_PALETTE.deepForest).toBe("#003328");
+    expect(WALK_WELCOME_PALETTE.border).toBe("#DCE2DF");
+    expect(WELCOME_STAGES).toHaveLength(3);
+  });
+
+  it("renders WelcomeScreen in isolated light WelcomeLayout across all 3 editorial stages with accessible semantics", () => {
+    const stage1Html = renderToStaticMarkup(
+      <WelcomeLayout>
+        <WelcomeScreen initialStep={0} />
+      </WelcomeLayout>
     );
 
-    expect(html).toContain("Bem-vindo à");
-    expect(html).toContain("WALK.");
-    expect(html).toContain("O teu dinheiro. Mais controlo. Mais possibilidades.");
-    expect(html).toContain("Criar conta");
-    expect(html).toContain("Já tenho conta");
-    expect(html).toContain('href="/registar"');
-    expect(html).toContain('href="/entrar"');
-    expect(html).toContain('aria-label="Pré-visualização da aplicação WALK no smartphone"');
-    expect(html).toContain("Saltar para o conteúdo principal");
-    expect(html).toContain('href="/legal/privacidade"');
-    expect(html).toContain('href="/legal/termos"');
+    expect(stage1Html).toContain("bg-[#F7F8F7]");
+    expect(stage1Html).toContain("text-[#141716]");
+    expect(stage1Html).toContain('role="region"');
+    expect(stage1Html).toContain('aria-roledescription="carrossel"');
+    expect(stage1Html).toContain('aria-live="polite"');
+    expect(stage1Html).toContain("Dinheiro sem fronteiras");
+    expect(stage1Html).toContain("O teu dinheiro. O teu mundo.");
+    expect(stage1Html).toContain(
+      "Descobre uma forma mais simples de gerir o teu dinheiro e acompanhar as tuas moedas num só lugar."
+    );
+    expect(stage1Html).toContain("/images/onboarding/stage-1-globe.webp");
+    expect(stage1Html).toContain("Continuar");
+    expect(stage1Html).toContain("Saltar");
+    expect(stage1Html).toContain('href="/entrar?demo=1"');
+    expect(stage1Html).toContain('href="/entrar"');
+    expect(stage1Html).toContain("Saltar para o conteúdo principal");
+    expect(stage1Html).toContain('href="/legal/privacidade"');
+    expect(stage1Html).toContain('href="/legal/termos"');
+    // Stage 1 should not expose final-stage CTA yet or third-party text
+    expect(stage1Html).not.toContain("Criar conta");
+    expect(stage1Html).not.toContain("NovaPay");
+    expect(stage1Html).not.toContain("#07130F");
+
+    const stage2Html = renderToStaticMarkup(
+      <WelcomeLayout>
+        <WelcomeScreen initialStep={1} />
+      </WelcomeLayout>
+    );
+
+    expect(stage2Html).toContain("Envia. Converte. Vive.");
+    expect(stage2Html).toContain("O mundo financeiro, nas tuas mãos.");
+    expect(stage2Html).toContain(
+      "Explora a experiência WALK para gerir cartões e acompanhar as tuas operações."
+    );
+    expect(stage2Html).toContain("/images/onboarding/stage-2-card.webp");
+    expect(stage2Html).toContain("Continuar");
+    expect(stage2Html).toContain("Anterior");
+
+    const stage3Html = renderToStaticMarkup(
+      <WelcomeLayout>
+        <WelcomeScreen initialStep={2} />
+      </WelcomeLayout>
+    );
+
+    expect(stage3Html).toContain("Segurança em cada passo");
+    expect(stage3Html).toContain("Controlo que te acompanha.");
+    expect(stage3Html).toContain(
+      "Consulta a tua atividade e gere as definições de segurança disponíveis na tua conta."
+    );
+    expect(stage3Html).toContain("/images/onboarding/stage-3-shield.webp");
+    expect(stage3Html).toContain("Anterior");
+    expect(stage3Html).toContain("Criar conta");
+    expect(stage3Html).toContain("Já tenho conta");
+    expect(stage3Html).toContain("Explorar conta demo");
+    expect(stage3Html).toContain('href="/registar"');
+    expect(stage3Html).toContain('href="/entrar"');
+    expect(stage3Html).toContain('href="/entrar?demo=1"');
+  });
+
+  it("handles bidirectional carousel transitions, bounds clamping, keyboard navigation, and live announcements", () => {
+    expect(clampWelcomeStep(-5)).toBe(0);
+    expect(clampWelcomeStep(99)).toBe(2);
+    expect(clampWelcomeStep(Number.NaN)).toBe(0);
+    expect(clampWelcomeStep(1.8)).toBe(1);
+
+    expect(computeNextWelcomeStep(0, 1)).toEqual({ nextIndex: 1, direction: 1 });
+    expect(computeNextWelcomeStep(1, 2)).toEqual({ nextIndex: 2, direction: 1 });
+    expect(computeNextWelcomeStep(2, 1)).toEqual({ nextIndex: 1, direction: -1 });
+    expect(computeNextWelcomeStep(0, 2)).toEqual({ nextIndex: 2, direction: 1 });
+    expect(computeNextWelcomeStep(0, 0)).toBeNull();
+    expect(computeNextWelcomeStep(2, 5)).toBeNull();
+
+    expect(resolveWelcomeKeyboardStep("ArrowRight", 0)).toBe(1);
+    expect(resolveWelcomeKeyboardStep("ArrowRight", 2)).toBeNull();
+    expect(resolveWelcomeKeyboardStep("ArrowLeft", 0)).toBeNull();
+    expect(resolveWelcomeKeyboardStep("ArrowLeft", 2)).toBe(1);
+    expect(resolveWelcomeKeyboardStep("Home", 2)).toBe(0);
+    expect(resolveWelcomeKeyboardStep("Home", 0)).toBeNull();
+    expect(resolveWelcomeKeyboardStep("End", 0)).toBe(2);
+    expect(resolveWelcomeKeyboardStep("End", 2)).toBeNull();
+    expect(resolveWelcomeKeyboardStep("Enter", 0)).toBeNull();
+
+    expect(getWelcomeStageAnnouncement(0)).toContain("Etapa 1 de 3");
+    expect(getWelcomeStageAnnouncement(1)).toContain("Etapa 2 de 3");
+    expect(getWelcomeStageAnnouncement(2)).toContain("Etapa 3 de 3");
   });
 
   it("renders LoginScreen with accessible email/password fields, show/hide toggle, expired state, and no fake OAuth providers", () => {

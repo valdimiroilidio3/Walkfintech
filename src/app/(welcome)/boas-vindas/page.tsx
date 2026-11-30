@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Bem-vindo à WALK — WALK Fintech",
   description:
-    "O teu dinheiro. Mais controlo. Mais possibilidades. Cria a tua conta WALK ou inicia sessão.",
+    "O teu dinheiro. O teu mundo. Explora a experiência WALK para gerir contas, cartões e definições de segurança num só lugar.",
 };
 
 export default async function BoasVindasPage() {
