@@ -237,6 +237,16 @@ export function DashboardCardsStrip({
               isExpired={effectiveStatus === "expired"}
               currency={cardCurrency}
               kind={selected.kind}
+              network={selected.network}
+              cardFunction={selected.cardFunction}
+              planTier={selected.planTier}
+              colorPreset={selected.colorPreset}
+              customText={selected.customText}
+              customIcon={selected.customIcon}
+              customIconPosition={selected.customIconPosition}
+              customImageData={selected.customImageData}
+              customImageOpacity={selected.customImageOpacity}
+              disposableUsesCount={selected.disposableUsesCount}
               flipped={flipped}
               maskSensitive={maskDigits}
               compact

@@ -95,6 +95,21 @@ export function WalkCardArtwork({
               <circle cx="12" cy="13" r="0.5" fill="#FFFFFF" fillOpacity="0.035" />
             </pattern>
           )}
+          {material === "platinum_plated" && (
+            <linearGradient
+              id={`platinum-${uid}`}
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="100%"
+            >
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+              <stop offset="32%" stopColor="#E2E8F0" stopOpacity="0.04" />
+              <stop offset="56%" stopColor="#FFFFFF" stopOpacity="0.28" />
+              <stop offset="82%" stopColor="#94A3B8" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.18" />
+            </linearGradient>
+          )}
         </defs>
 
         {material === "brushed_metal" && (
@@ -105,6 +120,9 @@ export function WalkCardArtwork({
         )}
         {material === "matte_titanium" && (
           <rect width="400" height="252" fill={`url(#matte-${uid})`} />
+        )}
+        {material === "platinum_plated" && (
+          <rect width="400" height="252" fill={`url(#platinum-${uid})`} />
         )}
       </svg>
 

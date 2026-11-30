@@ -168,22 +168,31 @@ export function seedDemoUserAccount(
 
     db.prepare(`
       INSERT INTO cards (
-        id, user_id, account_id, label, holder_name, tier, kind, status,
-        last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
+        id, user_id, account_id, label, holder_name, tier, kind,
+        network, card_function, plan_tier, color_preset,
+        custom_text, custom_icon, custom_icon_position,
+        status, last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
         online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
         order_status, shipping_city, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 1, 1, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 1, 1, ?, ?, ?)
     `).run(
       cardPhysicalId,
       userId,
       accounts.EUR,
-      "WALK Dark Principal",
+      "WALK Metal Principal",
       fullName.toUpperCase(),
       "walk_dark",
       "physical",
+      "mastercard",
+      "debit",
+      "metal",
+      "metal_black",
+      "LISBOA · GLOBAL",
+      "walk",
+      "top-right",
       "4821",
       "09/29",
-      "matte_titanium",
+      "brushed_metal",
       "emerald",
       350000,
       100000,
@@ -194,11 +203,13 @@ export function seedDemoUserAccount(
 
     db.prepare(`
       INSERT INTO cards (
-        id, user_id, account_id, label, holder_name, tier, kind, status,
-        last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
+        id, user_id, account_id, label, holder_name, tier, kind,
+        network, card_function, plan_tier, color_preset,
+        custom_text, custom_icon, custom_icon_position,
+        status, last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
         online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
         order_status, shipping_city, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 1, 0, NULL, NULL, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 1, 0, NULL, NULL, ?)
     `).run(
       cardVirtualId,
       userId,
@@ -207,16 +218,55 @@ export function seedDemoUserAccount(
       fullName.toUpperCase(),
       "walk_black",
       "virtual",
+      "visa",
+      "debit",
+      "premium",
+      "midnight_blue",
+      null,
+      "plane",
+      "top-right",
       "9047",
       "11/28",
-      "carbon",
+      "matte_titanium",
       "silver",
       150000,
       50000,
       daysAgoIso(45)
     );
 
-    const cardIds = [cardPhysicalId, cardVirtualId];
+    const cardDisposableId = crypto.randomUUID();
+    db.prepare(`
+      INSERT INTO cards (
+        id, user_id, account_id, label, holder_name, tier, kind,
+        network, card_function, plan_tier, color_preset,
+        disposable_uses_count,
+        status, last4, expiry_display, material, accent, monthly_limit_minor, daily_limit_minor,
+        online_payments_enabled, international_enabled, contactless_enabled, atm_enabled,
+        order_status, shipping_city, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, 1, 1, 0, 0, NULL, NULL, ?)
+    `).run(
+      cardDisposableId,
+      userId,
+      accounts.EUR,
+      "WALK Descartável Seguro",
+      fullName.toUpperCase(),
+      "walk_emerald",
+      "disposable",
+      "visa",
+      "debit",
+      "standard",
+      "classic_emerald",
+      2,
+      "3164",
+      "04/28",
+      "polymer",
+      "emerald",
+      100000,
+      30000,
+      daysAgoIso(18)
+    );
+
+    const cardIds = [cardPhysicalId, cardVirtualId, cardDisposableId];
 
     // Mathematical balance check for EUR:
     // Credits: 265000 (55d) + 285000 (28d) + 50000 (1d) = 600000

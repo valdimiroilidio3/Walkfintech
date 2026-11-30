@@ -6,10 +6,17 @@ import {
   getCardVariantSpec,
   WALK_BRAND_TOKENS,
 } from "@/lib/design-tokens";
+import { getCardColorPreset } from "@/lib/card-catalog";
 import type {
   CardAccent,
+  CardColorPreset,
+  CardCustomIcon,
+  CardCustomIconPosition,
+  CardFunction,
   CardKind,
   CardMaterial,
+  CardNetwork,
+  CardPlanTier,
   CardStatus,
   CardTier,
   CurrencyCode,
@@ -29,6 +36,16 @@ export interface WalkCardProps {
   isExpired?: boolean;
   currency?: CurrencyCode;
   kind?: CardKind;
+  network?: CardNetwork;
+  cardFunction?: CardFunction;
+  planTier?: CardPlanTier;
+  colorPreset?: CardColorPreset;
+  customText?: string | null;
+  customIcon?: CardCustomIcon | null;
+  customIconPosition?: CardCustomIconPosition;
+  customImageData?: string | null;
+  customImageOpacity?: number;
+  disposableUsesCount?: number;
   interactive?: boolean;
   flipped?: boolean;
   maskSensitive?: boolean;
@@ -55,6 +72,16 @@ export function WalkCard({
   isExpired = false,
   currency,
   kind = "physical",
+  network,
+  cardFunction = "debit",
+  planTier,
+  colorPreset,
+  customText,
+  customIcon,
+  customIconPosition = "top-right",
+  customImageData,
+  customImageOpacity = 85,
+  disposableUsesCount = 0,
   interactive = true,
   flipped = false,
   maskSensitive = false,
@@ -63,6 +90,9 @@ export function WalkCard({
 }: WalkCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const spec = getCardVariantSpec(tier);
+  const preset = getCardColorPreset(colorPreset);
+  const isLightSurface = preset ? preset.isLightSurface : spec.isLightSurface;
+  const edgeCoreColor = preset ? preset.edgeCoreColor : spec.edgeCoreColor;
 
   const [hovered, setHovered] = useState(false);
   const [tilt, setTilt] = useState({
@@ -110,7 +140,7 @@ export function WalkCard({
   const rotateY = (canTilt ? tilt.ry : 0) + (flipped ? 180 : 0);
   const rotateX = canTilt ? tilt.rx : 0;
 
-  const cardShadow = spec.isLightSurface
+  const cardShadow = isLightSurface
     ? hovered && canTilt
       ? WALK_BRAND_TOKENS.shadows.cardElevatedLight
       : WALK_BRAND_TOKENS.shadows.cardLight
@@ -139,7 +169,7 @@ export function WalkCard({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-4 -bottom-2.5 h-6 rounded-full transition-transform duration-300 ease-out"
         style={{
-          background: spec.isLightSurface
+          background: isLightSurface
             ? "rgba(0, 42, 30, 0.16)"
             : "rgba(0, 0, 0, 0.45)",
           filter: "blur(10px)",
@@ -169,7 +199,7 @@ export function WalkCard({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit]"
           style={{
-            backgroundColor: spec.edgeCoreColor,
+            backgroundColor: edgeCoreColor,
             transform: `translateZ(-${WALK_BRAND_TOKENS.depth3d.edgeThicknessPx}px)`,
             opacity: 0.92,
           }}
@@ -189,6 +219,16 @@ export function WalkCard({
           isExpired={isExpired}
           currency={currency}
           kind={kind}
+          network={network}
+          cardFunction={cardFunction}
+          planTier={planTier}
+          colorPreset={colorPreset}
+          customText={customText}
+          customIcon={customIcon}
+          customIconPosition={customIconPosition}
+          customImageData={customImageData}
+          customImageOpacity={customImageOpacity}
+          disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}
           interactive={canTilt}
@@ -212,6 +252,11 @@ export function WalkCard({
           isExpired={isExpired}
           currency={currency}
           kind={kind}
+          network={network}
+          cardFunction={cardFunction}
+          planTier={planTier}
+          colorPreset={colorPreset}
+          disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}
           interactive={false}

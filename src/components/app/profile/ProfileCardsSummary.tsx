@@ -163,6 +163,16 @@ export function ProfileCardsSummary() {
                     isExpired={effectiveStatus === "expired"}
                     currency={currency}
                     kind={primaryCard.kind}
+                    network={primaryCard.network}
+                    cardFunction={primaryCard.cardFunction}
+                    planTier={primaryCard.planTier}
+                    colorPreset={primaryCard.colorPreset}
+                    customText={primaryCard.customText}
+                    customIcon={primaryCard.customIcon}
+                    customIconPosition={primaryCard.customIconPosition}
+                    customImageData={primaryCard.customImageData}
+                    customImageOpacity={primaryCard.customImageOpacity}
+                    disposableUsesCount={primaryCard.disposableUsesCount}
                     flipped={flipped}
                     maskSensitive={maskDigits}
                     compact

@@ -280,12 +280,12 @@ export const CARD_MATERIAL_META: Record<
   { label: string; roughnessLabel: string; sheenOpacity: number }
 > = {
   polymer: {
-    label: "Polímero acetinado",
+    label: "Polímero / Plástico",
     roughnessLabel: "Acabamento liso contemporâneo",
     sheenOpacity: 0.72,
   },
   brushed_metal: {
-    label: "Metal escovado",
+    label: "Aço inoxidável (Metal)",
     roughnessLabel: "Grão linear metálico fino",
     sheenOpacity: 0.95,
   },
@@ -298,6 +298,11 @@ export const CARD_MATERIAL_META: Record<
     label: "Carbono técnico",
     roughnessLabel: "Trama geométrica de precisão",
     sheenOpacity: 0.82,
+  },
+  platinum_plated: {
+    label: "Revestido a Platina (Ultra)",
+    roughnessLabel: "Brilho especular platinado de alta precisão",
+    sheenOpacity: 1,
   },
 };
 
