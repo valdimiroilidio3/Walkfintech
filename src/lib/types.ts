@@ -109,7 +109,113 @@ export const SUPPORTED_TIMEZONES = [
 
 export const SUPPORTED_TIMEZONE_VALUES = SUPPORTED_TIMEZONES.map((t) => t.value);
 
-export type VerificationStatus = "unverified" | "pending" | "demo_only";
+export type VerificationStatus =
+  | "unverified"
+  | "pending"
+  | "demo_only"
+  | "verified"
+  | "requires_correction"
+  | "rejected";
+
+export type OnboardingStage =
+  | "account_created"
+  | "email_verified"
+  | "personal_info_submitted"
+  | "documents_received"
+  | "under_review"
+  | "verified"
+  | "needs_correction"
+  | "rejected";
+
+export type KycStatus =
+  | "not_started"
+  | "in_progress"
+  | "pending_review"
+  | "verified"
+  | "requires_correction"
+  | "rejected";
+
+export type KycDocumentKind =
+  | "identity_document"
+  | "proof_of_address"
+  | "selfie";
+
+export type KycIdDocumentType =
+  | "passport"
+  | "national_id"
+  | "residence_permit"
+  | "drivers_license";
+
+export type KycDocumentStatus =
+  | "received"
+  | "pending_provider"
+  | "under_review"
+  | "verified"
+  | "rejected"
+  | "deleted";
+
+export interface KycDocumentRecord {
+  id: string;
+  kind: KycDocumentKind;
+  documentType: KycIdDocumentType | null;
+  originalFilename: string;
+  mimeType: string;
+  sizeBytes: number;
+  status: KycDocumentStatus;
+  rejectionReason: string | null;
+  retentionUntil: string;
+  createdAt: string;
+}
+
+export interface KycProfileRecord {
+  userId: string;
+  onboardingStage: OnboardingStage;
+  kycStatus: KycStatus;
+  legalFullName: string | null;
+  dateOfBirth: string | null;
+  residenceCountry: string | null;
+  nationality: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  postalCode: string | null;
+  city: string | null;
+  addressCountry: string | null;
+  selectedDocumentType: KycIdDocumentType | null;
+  requiresSelfie: boolean;
+  requiresProofOfAddress: boolean;
+  selfieCapturedAt: string | null;
+  providerName: string | null;
+  providerCaseId: string | null;
+  correctionReason: string | null;
+  correctionFields: string[];
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  retentionUntil: string | null;
+  updatedAt: string;
+}
+
+export interface KycCountryRequirements {
+  country: string;
+  acceptedDocumentTypes: Array<{
+    type: KycIdDocumentType;
+    label: string;
+    hint: string;
+  }>;
+  postalCodeLabel: string;
+  postalCodePlaceholder: string;
+  postalCodeHint: string;
+  requiresNationality: boolean;
+  requiresSelfie: boolean;
+  requiresProofOfAddress: boolean;
+  biometricsLegalNotice: string;
+}
+
+export interface KycProviderConfigStatus {
+  configured: boolean;
+  providerName: string | null;
+  biometricsEnabled: boolean;
+  webhookConfigured: boolean;
+}
 
 export interface UserProfile {
   id: string;

@@ -5,6 +5,8 @@ import {
   jsonError,
 } from "@/lib/api-helpers";
 import { createPasswordReset } from "@/lib/services/auth.service";
+import { sendPasswordResetMessage } from "@/lib/services/email.service";
+import { resolveOAuthOrigin } from "@/lib/services/oauth.service";
 import { forgotPasswordSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -19,11 +21,20 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
-    const { devResetToken } = createPasswordReset(
+    const { devResetToken, recipientName } = createPasswordReset(
       parsed.data.email,
       ipAddress,
       userAgent
     );
+
+    if (devResetToken) {
+      await sendPasswordResetMessage({
+        to: parsed.data.email,
+        fullName: recipientName || "Cliente WALK",
+        rawToken: devResetToken,
+        origin: resolveOAuthOrigin(request),
+      });
+    }
 
     return NextResponse.json({
       message:

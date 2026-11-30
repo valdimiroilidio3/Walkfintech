@@ -4,6 +4,7 @@ import {
   guardCsrfAndRateLimit,
   isIframeBearerFallbackEnabled,
   jsonError,
+  revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
 import { authenticateUser } from "@/lib/services/auth.service";
@@ -31,6 +32,9 @@ export async function POST(request: NextRequest) {
       ipAddress,
       userAgent,
     });
+
+    // Strict session rotation: revoke any prior session cookie carried by the browser
+    revokeExistingRequestSession(request);
 
     const allowFallback =
       Boolean(body?.iframeFallback) && isIframeBearerFallbackEnabled();

@@ -151,4 +151,47 @@ describe("WALK Premium Authentication Experience", () => {
     expect(getSafeNextPath("/entrar")).toBeNull();
     expect(getSafeNextPath("javascript:alert(1)")).toBeNull();
   });
+
+  it("renders official Google and Apple buttons ONLY when configured on the server, plus safe account-linking and cancellation feedback", () => {
+    const configuredHtml = renderToStaticMarkup(
+      <AuthLayout>
+        <LoginScreen
+          providers={{
+            google: { configured: true },
+            apple: { configured: true },
+            email: { configured: true, transactionalEmailConfigured: true },
+          }}
+        />
+      </AuthLayout>
+    );
+    expect(configuredHtml).toContain("Continuar com Google");
+    expect(configuredHtml).toContain("Iniciar sessão com Apple");
+    expect(configuredHtml).toContain("Continuar com email");
+
+    const linkHtml = renderToStaticMarkup(
+      <AuthLayout>
+        <LoginScreen
+          initialLinkPending={{
+            provider: "google",
+            maskedEmail: "di***@walk.test",
+          }}
+        />
+      </AuthLayout>
+    );
+    expect(linkHtml).toContain("Confirmar associação");
+    expect(linkHtml).toContain("Proteção contra associação automática");
+    expect(linkHtml).toContain("di***@walk.test");
+    expect(linkHtml).toContain("Confirmar e associar Google");
+
+    const cancelledHtml = renderToStaticMarkup(
+      <AuthLayout>
+        <LoginScreen
+          initialOAuthError="cancelled"
+          initialOAuthProvider="apple"
+        />
+      </AuthLayout>
+    );
+    expect(cancelledHtml).toContain("Autenticação cancelada");
+    expect(cancelledHtml).toContain("Apple");
+  });
 });

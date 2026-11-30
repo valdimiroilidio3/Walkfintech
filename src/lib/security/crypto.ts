@@ -24,7 +24,7 @@ export interface SignedSessionPayload {
   n: string;
 }
 
-function getSessionSigningSecret(): string {
+export function getSessionSigningSecret(): string {
   const configured = process.env.WALK_SESSION_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
   if (process.env.WALK_MODE === "production") {
