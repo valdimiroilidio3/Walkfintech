@@ -25,33 +25,28 @@ export function PublicHeader() {
   const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const primaryNav = [
-    {
-      href: isHome ? "#cartoes" : "/cartoes",
-      label: "Cartões",
-      active: pathname === "/cartoes",
-    },
-    {
-      href: isHome ? "#funcionalidades" : "/produto",
-      label: "Funcionalidades",
-      active: pathname === "/produto",
-    },
-    {
-      href: isHome ? "#recompensas" : "/#recompensas",
-      label: "Recompensas",
-      active: false,
-    },
-    {
-      href: isHome ? "#como-funciona" : "/#como-funciona",
-      label: "Como funciona",
-      active: false,
-    },
-    {
-      href: isHome ? "#seguranca" : "/seguranca",
-      label: "Segurança",
-      active: pathname === "/seguranca",
-    },
-  ];
+  const primaryNav = isHome
+    ? [
+        { href: "#funcionalidades", label: "Funcionalidades", active: false },
+        { href: "#cartoes", label: "Cartões", active: false },
+        { href: "#seguranca", label: "Segurança", active: false },
+        { href: "/sobre", label: "Sobre", active: false },
+      ]
+    : [
+        { href: "/cartoes", label: "Cartões", active: pathname === "/cartoes" },
+        {
+          href: "/produto",
+          label: "Funcionalidades",
+          active: pathname === "/produto",
+        },
+        { href: "/contas", label: "Contas", active: pathname === "/contas" },
+        {
+          href: "/seguranca",
+          label: "Segurança",
+          active: pathname === "/seguranca",
+        },
+        { href: "/sobre", label: "Sobre", active: pathname === "/sobre" },
+      ];
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -65,10 +60,10 @@ export function PublicHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b backdrop-blur-md transition-colors",
+        "sticky top-0 z-40 backdrop-blur-md transition-colors",
         isHome
-          ? "border-white/10 bg-[#090E0C]/90 text-[#EEF1EF]"
-          : "border-[#DCE2DF] bg-[#F7F8F7]/92 text-[#141716]"
+          ? "border-b border-white/[0.05] bg-[#07140D]/84 text-white"
+          : "border-b border-[#DCE2DF] bg-[#F7F8F7]/92 text-[#141716]"
       )}
     >
       <a
@@ -78,42 +73,62 @@ export function PublicHeader() {
         Saltar para o conteúdo principal
       </a>
 
-      {/* Honest environment bar */}
+      {/* Compact environment indicator on secondary public pages */}
+      {!isHome && (
+        <div className="bg-[#003328] text-[#EEF1EF]/90 text-[11px] font-medium py-1.5 px-4 text-center">
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[#19D83F]"
+              aria-hidden="true"
+            />
+            Ambiente de demonstração integrada WALK · Contas e movimentos com
+            dados sintéticos isolados
+          </span>
+        </div>
+      )}
+
       <div
         className={cn(
-          "text-[11px] font-medium py-1.5 px-4 text-center border-b",
-          isHome
-            ? "bg-[#060908] text-[#EEF1EF]/75 border-white/10"
-            : "bg-[#003328] text-[#EEF1EF]/90 border-transparent"
+          "mx-auto flex items-center justify-between gap-4 px-5 sm:px-6 lg:px-8",
+          isHome ? "h-[74px] max-w-[1140px]" : "h-16 max-w-7xl"
         )}
       >
-        <span className="inline-flex items-center gap-2">
-          <span
-            className="h-1.5 w-1.5 rounded-full bg-[#22C55E]"
-            aria-hidden="true"
-          />
-          Ambiente de demonstração integrada WALK · Contas e movimentos com dados
-          sintéticos isolados
-        </span>
-      </div>
-
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link
           href="/"
-          aria-label="WALK — Página inicial"
-          className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008542] rounded-md"
+          aria-label="WALK Fintech — Página inicial"
+          className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] rounded-md"
         >
-          <WalkLogo variant={isHome ? "light" : "dark"} size="md" />
+          {isHome && (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#19D83F] text-[#07140D]"
+            >
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M2.5 3.5L5.2 12.5L8 6.2L10.8 12.5L13.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          )}
+          <WalkLogo variant={isHome ? "light" : "dark"} size={isHome ? "sm" : "md"} />
+          {isHome && (
+            <span className="hidden sm:inline-block text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A8B6AC]">
+              FINTECH
+            </span>
+          )}
         </Link>
 
         {/* Centered Navigation */}
         <nav
           className={cn(
-            "hidden lg:flex items-center gap-0.5 rounded-full border px-1.5 py-1",
             isHome
-              ? "border-white/12 bg-white/[0.04]"
-              : "border-[#DCE2DF] bg-[#EEF1EF]/90"
+              ? "hidden md:flex items-center gap-7"
+              : "hidden lg:flex items-center gap-0.5 rounded-full border border-[#DCE2DF] bg-[#EEF1EF]/90 px-1.5 py-1"
           )}
           aria-label="Navegação principal"
         >
@@ -123,14 +138,12 @@ export function PublicHeader() {
               href={item.href}
               aria-current={item.active ? "page" : undefined}
               className={cn(
-                "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
+                "transition-colors duration-150",
                 isHome
-                  ? item.active
-                    ? "bg-white/15 text-[#F7F8F7] font-semibold"
-                    : "text-[#EEF1EF]/75 hover:text-[#F7F8F7] hover:bg-white/10"
+                  ? "text-[13px] font-medium text-[#A8B6AC] hover:text-white"
                   : item.active
-                  ? "bg-[#F9FAF9] text-[#003328] font-semibold shadow-walk-xs"
-                  : "text-[#48524D] hover:text-[#141716] hover:bg-[#F9FAF9]/80"
+                  ? "rounded-full px-3.5 py-1.5 text-sm bg-[#F9FAF9] text-[#003328] font-semibold shadow-walk-xs"
+                  : "rounded-full px-3.5 py-1.5 text-sm font-medium text-[#48524D] hover:text-[#141716] hover:bg-[#F9FAF9]/80"
               )}
             >
               {item.label}
@@ -138,26 +151,32 @@ export function PublicHeader() {
           ))}
         </nav>
 
-        {/* Right Actions */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <Link
-            href="/entrar"
-            className={cn(
-              "inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors",
-              isHome
-                ? "text-[#EEF1EF]/90 hover:bg-white/10 hover:text-[#F7F8F7]"
-                : "text-[#141716] hover:bg-[#EEF1EF] hover:text-[#003328]"
-            )}
-          >
-            Iniciar sessão
-          </Link>
-          <Link
-            href="/registar"
-            className="inline-flex h-10 items-center justify-center rounded-full bg-[#008542] px-5 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
-          >
-            Abrir conta
-          </Link>
-        </div>
+        {/* Right Action(s) */}
+        {isHome ? (
+          <div className="hidden md:flex items-center gap-3 shrink-0">
+            <Link
+              href="/entrar"
+              className="inline-flex h-9 items-center justify-center rounded-full border border-[#19D83F] px-5 text-[13px] font-semibold text-[#19D83F] hover:bg-[#19D83F] hover:text-[#07140D] active:scale-[0.98] transition-all"
+            >
+              Aceder à conta
+            </Link>
+          </div>
+        ) : (
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/entrar"
+              className="inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold text-[#141716] hover:bg-[#EEF1EF] hover:text-[#003328] transition-colors"
+            >
+              Iniciar sessão
+            </Link>
+            <Link
+              href="/registar"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#008542] px-5 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
+            >
+              Abrir conta
+            </Link>
+          </div>
+        )}
 
         {/* Mobile Menu Trigger (>=44px touch target) */}
         <button
@@ -171,10 +190,10 @@ export function PublicHeader() {
               : "Abrir menu de navegação"
           }
           className={cn(
-            "lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors",
+            "inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors",
             isHome
-              ? "border-white/15 bg-white/[0.06] text-[#EEF1EF] hover:bg-white/12"
-              : "border-[#DCE2DF] bg-[#F9FAF9] text-[#141716] hover:bg-[#EEF1EF]"
+              ? "md:hidden border-white/15 bg-[#10241A]/80 text-white hover:border-[#19D83F]/60"
+              : "lg:hidden border-[#DCE2DF] bg-[#F9FAF9] text-[#141716] hover:bg-[#EEF1EF]"
           )}
         >
           {mobileOpen ? (
@@ -190,16 +209,16 @@ export function PublicHeader() {
         <div
           id="walk-public-mobile-menu"
           className={cn(
-            "lg:hidden border-t px-4 pb-6 pt-4 shadow-walk-md",
+            "border-t px-5 pb-6 pt-4 shadow-walk-md",
             isHome
-              ? "border-white/10 bg-[#0B110F] text-[#EEF1EF]"
-              : "border-[#DCE2DF] bg-[#F7F8F7] text-[#141716]"
+              ? "md:hidden border-white/[0.08] bg-[#0A1A12] text-white"
+              : "lg:hidden border-[#DCE2DF] bg-[#F7F8F7] text-[#141716]"
           )}
         >
           {isHome && (
-            <div className="mb-3 pb-3 border-b border-white/10">
-              <p className="px-2 mb-2 text-xs font-medium text-[#EEF1EF]/60">
-                Nesta página
+            <div className="mb-3 pb-3 border-b border-white/[0.08]">
+              <p className="px-2 mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#A8B6AC]">
+                Navegação
               </p>
               <nav
                 className="grid grid-cols-2 gap-1.5"
@@ -210,7 +229,7 @@ export function PublicHeader() {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] items-center rounded-xl bg-white/[0.06] px-3.5 text-sm font-semibold text-[#EEF1EF] hover:bg-white/12"
+                    className="flex min-h-[44px] items-center rounded-xl bg-[#10241A] px-3.5 text-sm font-medium text-white hover:bg-[#173324]"
                   >
                     {item.label}
                   </Link>
@@ -221,8 +240,8 @@ export function PublicHeader() {
 
           <p
             className={cn(
-              "px-2 mb-2 text-xs font-medium",
-              isHome ? "text-[#EEF1EF]/60" : "text-[#69746E]"
+              "px-2 mb-2 text-[11px] font-medium uppercase tracking-[0.14em]",
+              isHome ? "text-[#A8B6AC]" : "text-[#69746E]"
             )}
           >
             Explorar WALK
@@ -243,8 +262,8 @@ export function PublicHeader() {
                     "flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium transition-colors",
                     isHome
                       ? active
-                        ? "bg-white/15 text-[#F7F8F7] font-semibold"
-                        : "text-[#EEF1EF]/75 hover:bg-white/[0.07] hover:text-[#F7F8F7]"
+                        ? "bg-[#19D83F]/15 text-[#19D83F] font-semibold"
+                        : "text-[#A8B6AC] hover:bg-white/[0.06] hover:text-white"
                       : active
                       ? "bg-[#E5EAE7] text-[#141716] font-semibold"
                       : "text-[#48524D] hover:bg-[#EEF1EF] hover:text-[#141716]"
@@ -259,27 +278,32 @@ export function PublicHeader() {
           <div
             className={cn(
               "mt-4 pt-4 border-t grid grid-cols-2 gap-2.5",
-              isHome ? "border-white/10" : "border-[#DCE2DF]"
+              isHome ? "border-white/[0.08]" : "border-[#DCE2DF]"
             )}
           >
             <Link
               href="/entrar"
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "flex h-12 items-center justify-center rounded-xl border text-sm font-semibold transition-colors",
+                "flex h-12 items-center justify-center rounded-full border text-sm font-semibold transition-colors",
                 isHome
-                  ? "border-white/20 text-[#EEF1EF] hover:bg-white/10"
+                  ? "border-[#19D83F] text-[#19D83F] hover:bg-[#19D83F]/10"
                   : "border-[#C4CEC9] text-[#141716] hover:bg-[#EEF1EF]"
               )}
             >
-              Iniciar sessão
+              Aceder à conta
             </Link>
             <Link
               href="/registar"
               onClick={() => setMobileOpen(false)}
-              className="flex h-12 items-center justify-center rounded-xl bg-[#008542] text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36]"
+              className={cn(
+                "flex h-12 items-center justify-center rounded-full text-sm font-semibold transition-colors",
+                isHome
+                  ? "bg-[#19D83F] text-[#07140D] hover:bg-[#22E448]"
+                  : "bg-[#008542] text-[#F7F8F7] hover:bg-[#006E36]"
+              )}
             >
-              Abrir conta
+              Começar agora
             </Link>
           </div>
         </div>
