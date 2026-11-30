@@ -55,6 +55,7 @@ import {
   AlertBanner,
   Button,
   Input,
+  PageHeader,
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -642,24 +643,19 @@ export default function PerfilAppPage() {
   return (
     <div className="space-y-6">
       {/* Page Title */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-walk-ink">
-            Perfil e preferências
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Gere a tua identidade, preferências de apresentação, privacidade e
-            segurança da conta.
-          </p>
-        </div>
-        {(identityDirty || prefsDirty) && (
-          <StatusBadge tone="warning" className="self-start sm:self-auto">
-            {identityChanges.length + prefsChanges.length} alteração
-            {identityChanges.length + prefsChanges.length === 1 ? "" : "ões"} por
-            guardar
-          </StatusBadge>
-        )}
-      </div>
+      <PageHeader
+        title="Perfil e preferências"
+        description="Gere a tua identidade, preferências de apresentação, privacidade e segurança da conta."
+        actions={
+          identityDirty || prefsDirty ? (
+            <StatusBadge tone="warning">
+              {identityChanges.length + prefsChanges.length} alteração
+              {identityChanges.length + prefsChanges.length === 1 ? "" : "ões"} por
+              guardar
+            </StatusBadge>
+          ) : undefined
+        }
+      />
 
       {/* Live status feedback for screen readers */}
       <div className="sr-only" role="status" aria-live="polite">
@@ -712,7 +708,7 @@ export default function PerfilAppPage() {
       {/* Profile Header */}
       <section
         aria-label="Cabeçalho do perfil"
-        className="rounded-2xl border border-walk-border bg-white overflow-hidden"
+        className="rounded-2xl border border-walk-border bg-walk-surface overflow-hidden"
       >
         <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
@@ -736,7 +732,7 @@ export default function PerfilAppPage() {
                 }}
                 aria-label="Alterar fotografia de perfil"
                 title="Alterar fotografia de perfil"
-                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-walk-border bg-white text-walk-forest shadow-walk-xs hover:bg-walk-surface-alt motion-safe:transition-colors"
+                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-walk-border bg-walk-surface text-walk-green-text shadow-walk-xs hover:bg-walk-surface-alt motion-safe:transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" />
               </button>
@@ -900,8 +896,8 @@ export default function PerfilAppPage() {
                   className={cn(
                     "inline-flex lg:flex items-center justify-between gap-2.5 rounded-xl px-3.5 min-h-[44px] text-sm font-medium motion-safe:transition-colors whitespace-nowrap shrink-0 lg:w-full",
                     active
-                      ? "bg-walk-forest text-white font-semibold"
-                      : "bg-white lg:bg-transparent border border-walk-border lg:border-transparent text-walk-ink-secondary hover:bg-white hover:text-walk-ink"
+                      ? "bg-walk-forest text-[#FAFBF9] font-semibold"
+                      : "bg-walk-surface lg:bg-transparent border border-walk-border lg:border-transparent text-walk-ink-secondary hover:bg-walk-surface hover:text-walk-ink"
                   )}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -935,7 +931,7 @@ export default function PerfilAppPage() {
             <div className="space-y-6">
               <section
                 aria-labelledby="heading-identidade"
-                className="rounded-2xl border border-walk-border bg-white overflow-hidden"
+                className="rounded-2xl border border-walk-border bg-walk-surface overflow-hidden"
               >
                 <div className="p-5 sm:p-6 border-b border-walk-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -1219,7 +1215,7 @@ export default function PerfilAppPage() {
                               }))
                             }
                             aria-invalid={Boolean(identityFieldErrors.country)}
-                            className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3.5 text-sm text-walk-ink focus:border-walk-green"
+                            className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
                           >
                             {countryOptions.map((c) => (
                               <option key={c} value={c}>
@@ -1292,7 +1288,7 @@ export default function PerfilAppPage() {
               {/* Resumo da Conta */}
               <section
                 aria-labelledby="heading-resumo-conta"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1470,7 +1466,7 @@ export default function PerfilAppPage() {
               {/* Regional & Currency Group */}
               <section
                 aria-labelledby="heading-moeda-regiao"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1511,7 +1507,7 @@ export default function PerfilAppPage() {
                           displayCurrency: e.target.value as CurrencyCode,
                         }))
                       }
-                      className="w-full sm:max-w-sm h-11 rounded-xl border border-walk-border-strong bg-white px-3.5 text-sm text-walk-ink focus:border-walk-green"
+                      className="w-full sm:max-w-sm h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
                     >
                       {SUPPORTED_CURRENCIES.map((c) => (
                         <option key={c} value={c}>
@@ -1543,7 +1539,7 @@ export default function PerfilAppPage() {
                             preferredLanguage: e.target.value as LanguageCode,
                           }))
                         }
-                        className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3.5 text-sm text-walk-ink focus:border-walk-green"
+                        className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
                       >
                         {SUPPORTED_LANGUAGES.map((lang) => (
                           <option key={lang} value={lang}>
@@ -1573,7 +1569,7 @@ export default function PerfilAppPage() {
                             timezone: e.target.value,
                           }))
                         }
-                        className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3.5 text-sm text-walk-ink focus:border-walk-green"
+                        className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
                       >
                         {SUPPORTED_TIMEZONES.map((tz) => (
                           <option key={tz.value} value={tz.value}>
@@ -1589,7 +1585,7 @@ export default function PerfilAppPage() {
               {/* Privacy Preferences Group */}
               <section
                 aria-labelledby="heading-privacidade-prefs"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1638,7 +1634,7 @@ export default function PerfilAppPage() {
               {/* Communication Consents Group (Strictly separate from technical analytics) */}
               <section
                 aria-labelledby="heading-consentimentos-comunicacao"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1673,7 +1669,7 @@ export default function PerfilAppPage() {
               {/* In-app Notifications Group */}
               <section
                 aria-labelledby="heading-notificacoes"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1730,7 +1726,7 @@ export default function PerfilAppPage() {
               {/* Interface & Daily Transfer Limit */}
               <section
                 aria-labelledby="heading-interface-limites"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6">
                   <h2
@@ -1765,7 +1761,7 @@ export default function PerfilAppPage() {
                           "rounded-xl border p-3.5 text-left motion-safe:transition-colors",
                           !prefsDraft.compactMode
                             ? "border-walk-green bg-walk-green-soft/50"
-                            : "border-walk-border bg-white hover:bg-walk-surface-alt"
+                            : "border-walk-border bg-walk-surface hover:bg-walk-surface-alt"
                         )}
                       >
                         <div className="flex items-center justify-between">
@@ -1794,7 +1790,7 @@ export default function PerfilAppPage() {
                           "rounded-xl border p-3.5 text-left motion-safe:transition-colors",
                           prefsDraft.compactMode
                             ? "border-walk-green bg-walk-green-soft/50"
-                            : "border-walk-border bg-white hover:bg-walk-surface-alt"
+                            : "border-walk-border bg-walk-surface hover:bg-walk-surface-alt"
                         )}
                       >
                         <div className="flex items-center justify-between">
@@ -1852,7 +1848,7 @@ export default function PerfilAppPage() {
               </section>
 
               {/* Save / Cancel Bar */}
-              <div className="rounded-2xl border border-walk-border bg-white p-4 sm:px-6 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-2xl border border-walk-border bg-walk-surface p-4 sm:px-6 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-xs">
                   {prefsDirty ? (
                     <p className="font-medium text-walk-forest">
@@ -1926,7 +1922,7 @@ export default function PerfilAppPage() {
               {/* Data Export & Explicit Scope */}
               <section
                 aria-labelledby="heading-exportacao"
-                className="rounded-2xl border border-walk-border bg-white divide-y divide-walk-border"
+                className="rounded-2xl border border-walk-border bg-walk-surface divide-y divide-walk-border"
               >
                 <div className="p-5 sm:p-6 space-y-1">
                   <h2
@@ -1989,7 +1985,7 @@ export default function PerfilAppPage() {
               {/* Access to Full Security Settings */}
               <section
                 aria-labelledby="heading-acesso-seguranca"
-                className="rounded-2xl border border-walk-border bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-2xl border border-walk-border bg-walk-surface p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <h2
@@ -2058,7 +2054,7 @@ export default function PerfilAppPage() {
               {/* Account Closure Information & Entry Point */}
               <section
                 aria-labelledby="heading-encerramento-info"
-                className="rounded-2xl border border-walk-border bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-2xl border border-walk-border bg-walk-surface p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <h2

@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   EmptyState,
+  PageHeader,
   Skeleton,
 } from "@/components/ui/primitives";
 import { setIframeFallbackToken } from "@/lib/client-auth";
@@ -161,38 +162,32 @@ export default function MovimentosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Movimentos e extratos
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            {total} movimento{total === 1 ? "" : "s"} encontrado
-            {total === 1 ? "" : "s"} · Exportação auditável em CSV e JSON.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            loading={exportingFormat === "csv"}
-            onClick={() => void handleExport("csv")}
-          >
-            <Download className="h-3.5 w-3.5" /> Extrato CSV
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            loading={exportingFormat === "json"}
-            onClick={() => void handleExport("json")}
-          >
-            <Download className="h-3.5 w-3.5" /> Extrato JSON
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Movimentos e extratos"
+        description={`${total} movimento${total === 1 ? "" : "s"} encontrado${total === 1 ? "" : "s"} · Exportação auditável em CSV e JSON.`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={exportingFormat === "csv"}
+              onClick={() => void handleExport("csv")}
+            >
+              <Download className="h-3.5 w-3.5" /> Extrato CSV
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={exportingFormat === "json"}
+              onClick={() => void handleExport("json")}
+            >
+              <Download className="h-3.5 w-3.5" /> Extrato JSON
+            </Button>
+          </div>
+        }
+      />
 
       {/* Filters Bar */}
       <Card className="p-4 sm:p-5 space-y-4">

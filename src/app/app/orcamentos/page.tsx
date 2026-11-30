@@ -11,6 +11,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  PageHeader,
   ProgressMetric,
   Skeleton,
   StatusBadge,
@@ -133,21 +134,15 @@ export default function OrcamentosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Orçamentos e despesas
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Define limites mensais por categoria e inspeciona exatamente que
-            movimentos compõem cada total.
-          </p>
-        </div>
-
-        <Button size="sm" onClick={() => setModalOpen(true)}>
-          <Plus className="h-4 w-4" /> Definir orçamento mensal
-        </Button>
-      </div>
+      <PageHeader
+        title="Orçamentos e despesas"
+        description="Define limites mensais por categoria e inspeciona exatamente que movimentos compõem cada total."
+        actions={
+          <Button size="sm" onClick={() => setModalOpen(true)}>
+            <Plus className="h-4 w-4" /> Definir orçamento mensal
+          </Button>
+        }
+      />
 
       {loading ? (
         <Skeleton className="h-80 w-full" />
@@ -246,7 +241,7 @@ export default function OrcamentosPage() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as TransactionCategory)}
-              className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3 text-sm"
+              className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
             >
               {BUDGETABLE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>

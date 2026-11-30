@@ -14,6 +14,7 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  RotateCw,
   ShieldCheck,
 } from "lucide-react";
 import { WalkIcon } from "@/components/brand/WalkIcon";
@@ -318,9 +319,21 @@ export function CardWalletDeck({
       {/* Calm Architectural Studio Stage (card pops cleanly off crisp mineral surface) */}
       <div
         data-testid="walk-card-showcase-stage"
-        className="relative border-b border-walk-border/70 bg-walk-surface-alt/75 dark:bg-[#0D1612] px-4 sm:px-6 pt-5 pb-6 space-y-4"
+        tabIndex={cards.length > 1 ? 0 : undefined}
+        aria-label={`Cartão selecionado: ${activeCard.label}`}
+        onKeyDown={(e) => {
+          if (cards.length <= 1) return;
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            stepCard(1);
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            stepCard(-1);
+          }
+        }}
+        className="relative border-b border-walk-border/70 bg-walk-surface-alt/75 dark:bg-[#0D1612] px-4 sm:px-6 pt-5 pb-6 space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green"
       >
-        {/* Crisp Card Title + Status + Reveal Countdown */}
+        {/* Crisp Card Title + Status + Reveal Countdown + Interactive Flip Button */}
         <div className="flex flex-wrap items-start justify-between gap-2.5">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -345,7 +358,7 @@ export function CardWalletDeck({
                 type="button"
                 data-testid="walk-card-stage-hide-numbers"
                 onClick={() => hideRevealedNumbers(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-walk-green/35 bg-walk-green-soft px-2.5 py-0.5 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors tabular-nums"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-walk-green/35 bg-walk-green-soft px-3 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors tabular-nums"
               >
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 <span>{revealSecondsLeft}s</span>
@@ -353,9 +366,17 @@ export function CardWalletDeck({
                 <span>Ocultar</span>
               </button>
             )}
-            <span className="rounded-full border border-walk-border/80 bg-walk-surface px-2.5 py-0.5 text-[10.5px] font-mono text-walk-ink-muted tabular-nums">
-              {flipped ? "Verso" : "Frente"}
-            </span>
+            <button
+              type="button"
+              data-testid="walk-card-stage-flip"
+              aria-pressed={flipped}
+              aria-label={flipped ? "Mostrar frente do cartão" : "Mostrar verso do cartão"}
+              onClick={() => setFlipped((f) => !f)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-walk-border/85 bg-walk-surface px-3 py-1 text-[11px] font-semibold text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+            >
+              <RotateCw className="h-3 w-3" aria-hidden="true" />
+              <span>{flipped ? "Verso" : "Frente"}</span>
+            </button>
           </div>
         </div>
 
@@ -451,7 +472,7 @@ export function CardWalletDeck({
                 type="button"
                 aria-label="Cartão anterior"
                 onClick={() => stepCard(-1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -470,10 +491,10 @@ export function CardWalletDeck({
                       aria-label={`Cartão ${idx + 1} de ${cards.length}: ${c.label}`}
                       aria-current={isCurrent ? "true" : undefined}
                       onClick={() => selectCardById(c.id)}
-                      className={`h-1.5 rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green focus-visible:ring-offset-2 ${
+                      className={`h-2 rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green focus-visible:ring-offset-2 ${
                         isCurrent
                           ? "w-6 bg-walk-green"
-                          : "w-1.5 bg-walk-border-strong hover:bg-walk-ink-muted"
+                          : "w-2 bg-walk-border-strong hover:bg-walk-ink-muted"
                       }`}
                     />
                   );
@@ -484,7 +505,7 @@ export function CardWalletDeck({
                 type="button"
                 aria-label="Cartão seguinte"
                 onClick={() => stepCard(1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:border-walk-border-strong hover:text-walk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>

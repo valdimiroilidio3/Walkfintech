@@ -23,6 +23,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  PageHeader,
   Skeleton,
   StatusBadge,
 } from "@/components/ui/primitives";
@@ -339,26 +340,21 @@ export default function PagamentosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
-            Pagamentos
-          </h1>
-          <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Revisão detalhada, confirmação explícita e comprovativo no ledger.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void loadData()}
-          aria-label="Atualizar pagamentos"
-          className="h-9 w-9 p-0 self-start sm:self-auto"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-        </Button>
-      </div>
+      <PageHeader
+        title="Pagamentos"
+        description="Revisão detalhada, confirmação explícita e comprovativo no ledger."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadData()}
+            aria-label="Atualizar pagamentos"
+            className="h-10 w-10 p-0"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+        }
+      />
 
       {loadError && (
         <AlertBanner

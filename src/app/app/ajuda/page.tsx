@@ -9,6 +9,7 @@ import {
   Card,
   EmptyState,
   Input,
+  PageHeader,
   StatusBadge,
 } from "@/components/ui/primitives";
 import { formatDatePt } from "@/lib/utils";
@@ -90,23 +91,18 @@ export default function AjudaAppPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Ajuda e suporte
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Abre um pedido contextual associado a uma referência ou consulta o centro
-            de ajuda público.
-          </p>
-        </div>
-        <Link
-          href="/ajuda"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-walk-border-strong bg-white px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt"
-        >
-          <HelpCircle className="h-3.5 w-3.5" /> Base de conhecimento
-        </Link>
-      </div>
+      <PageHeader
+        title="Ajuda e suporte"
+        description="Abre um pedido contextual associado a uma referência ou consulta o centro de ajuda público."
+        actions={
+          <Link
+            href="/ajuda"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-walk-border-strong bg-walk-surface px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
+          >
+            <HelpCircle className="h-3.5 w-3.5" /> Base de conhecimento
+          </Link>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-6 p-6">
@@ -135,7 +131,7 @@ export default function AjudaAppPage() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3 text-sm"
+                  className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
                 >
                   <option>Transferências e Pagamentos</option>
                   <option>Câmbio Multimoeda</option>
@@ -163,7 +159,7 @@ export default function AjudaAppPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Descreve o que aconteceu..."
-                className="w-full rounded-xl border border-walk-border-strong bg-white p-3.5 text-sm focus:border-walk-green"
+                className="w-full rounded-xl border border-walk-border-strong bg-walk-surface-elevated p-3.5 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
               />
             </div>
 

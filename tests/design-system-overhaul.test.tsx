@@ -353,6 +353,89 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(maskedHtml).toContain("•••• •••• •••• ••••");
   });
 
+  it("differentiates virtual vs metal cards, exposes interactive stage flip, Card Studio 3-area summary + pre-save confirmation, and unifies PageHeader & dark-mode tokens across /app modules", () => {
+    // 1. Virtual card shows crisp Virtual differentiation badge and data attributes
+    const virtualHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_emerald"
+        material="polymer"
+        accent="emerald"
+        holderName="DANIEL MATOLA"
+        last4="7731"
+        expiryDisplay="11/29"
+        kind="virtual"
+        network="visa"
+        cardFunction="debit"
+        showcase
+      />
+    );
+    expect(virtualHtml).toContain('data-card-kind="virtual"');
+    expect(virtualHtml).toContain('data-testid="walk-card-virtual-pill"');
+
+    // 2. Interactive stage flip button exists on CardWalletDeck
+    const deckHtml = renderToStaticMarkup(
+      <CardWalletDeck
+        cards={[SAMPLE_CARD]}
+        accounts={[SAMPLE_ACCOUNT]}
+        selectedId={SAMPLE_CARD.id}
+        onSelect={() => {}}
+      />
+    );
+    expect(deckHtml).toContain('data-testid="walk-card-stage-flip"');
+
+    // 3. Card Studio workspace includes Area C summary panel + pre-save confirmation modal + image legibility presets
+    const studioSrc = readFileSync(
+      join(process.cwd(), "src/components/app/cards/studio/CardStudioWorkspace.tsx"),
+      "utf8"
+    );
+    expect(studioSrc).toContain('data-testid="studio-summary-panel"');
+    expect(studioSrc).toContain('data-testid="studio-confirm-save-modal"');
+    expect(studioSrc).toContain('data-testid="studio-summary-reset-original"');
+
+    const toolPanelSrc = readFileSync(
+      join(process.cwd(), "src/components/app/cards/studio/CardStudioToolPanel.tsx"),
+      "utf8"
+    );
+    expect(toolPanelSrc).toContain("Contraste para legibilidade dos dados");
+    expect(toolPanelSrc).toContain("Alinhamento rápido");
+
+    // 4. Unified PageHeader & zero hardcoded bg-white containers across all audited /app modules
+    const auditedPages = [
+      "src/app/app/ajuda/page.tsx",
+      "src/app/app/beneficiarios/page.tsx",
+      "src/app/app/cambio/page.tsx",
+      "src/app/app/cartoes/page.tsx",
+      "src/app/app/contas/page.tsx",
+      "src/app/app/estatisticas/page.tsx",
+      "src/app/app/movimentos/page.tsx",
+      "src/app/app/notificacoes/page.tsx",
+      "src/app/app/orcamentos/page.tsx",
+      "src/app/app/pagamentos/page.tsx",
+      "src/app/app/perfil/page.tsx",
+      "src/app/app/seguranca/page.tsx",
+      "src/app/app/transferencias/page.tsx",
+      "src/app/app/viagens/page.tsx",
+    ];
+    for (const rel of auditedPages) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      expect(src, `${rel} should use <PageHeader>`).toContain("<PageHeader");
+    }
+
+    const securitySrc = readFileSync(
+      join(process.cwd(), "src/components/app/profile/ProfileSecuritySection.tsx"),
+      "utf8"
+    );
+    expect(securitySrc).not.toMatch(/\bbg-white\b/);
+
+    // 5. Modal primitive uses mobile-safe max-h-[90dvh] and overscroll-contain
+    const primitivesSrc = readFileSync(
+      join(process.cwd(), "src/components/ui/primitives.tsx"),
+      "utf8"
+    );
+    expect(primitivesSrc).toContain("max-h-[90dvh]");
+    expect(primitivesSrc).toContain("overscroll-contain");
+  });
+
   it("defines editorial typography tokens in globals.css without pure black/white or radial glows", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
     const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");

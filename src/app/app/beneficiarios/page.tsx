@@ -11,6 +11,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  PageHeader,
 } from "@/components/ui/primitives";
 import { getInitials } from "@/lib/utils";
 import {
@@ -102,20 +103,15 @@ export default function BeneficiariosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Beneficiários
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Contactos bancários frequentes para transferências em EUR, USD, GBP e MZN.
-          </p>
-        </div>
-
-        <Button onClick={() => setModalOpen(true)} size="sm">
-          <Plus className="h-4 w-4" /> Adicionar beneficiário
-        </Button>
-      </div>
+      <PageHeader
+        title="Beneficiários"
+        description="Contactos bancários frequentes para transferências em EUR, USD, GBP e MZN."
+        actions={
+          <Button onClick={() => setModalOpen(true)} size="sm">
+            <Plus className="h-4 w-4" /> Adicionar beneficiário
+          </Button>
+        }
+      />
 
       {!loading && list.length === 0 ? (
         <EmptyState
