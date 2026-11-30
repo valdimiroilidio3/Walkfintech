@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -11,16 +12,17 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
+import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
+import { AUTH_COUNTRIES } from "@/components/auth/auth-helpers";
+import {
+  AuthButton,
+  AuthFeedback,
+  AuthField,
+  AuthSelect,
+} from "@/components/auth/AuthPrimitives";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WalkMascot } from "@/components/brand/WalkMascot";
-import {
-  AlertBanner,
-  Button,
-  Input,
-  ProgressMetric,
-  Skeleton,
-} from "@/components/ui/primitives";
 import { installIframeAuthFetchPatch } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import {
@@ -41,10 +43,12 @@ const STEP_LABELS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   const [step, setStep] = useState(1);
   const [fullName, setFullName] = useState("");
@@ -61,16 +65,21 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     installIframeAuthFetchPatch();
-    const storedToken =
-      typeof window !== "undefined"
-        ? sessionStorage.getItem("walk_dev_verify_token")
-        : null;
+    let storedToken: string | null = null;
+    try {
+      storedToken =
+        typeof window !== "undefined"
+          ? sessionStorage.getItem("walk_dev_verify_token")
+          : null;
+    } catch {
+      storedToken = null;
+    }
     if (storedToken) setDevVerifyToken(storedToken);
 
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) {
-          router.replace("/entrar");
+          router.replace("/entrar?expired=1&next=/onboarding");
           return;
         }
         const data = (await res.json()) as { user: UserProfile };
@@ -89,6 +98,13 @@ export default function OnboardingPage() {
   }, [router]);
 
   async function persistStep(nextStep: number, complete = false) {
+    if (savingRef.current) return;
+    if (step === 2 && nextStep > step && fullName.trim().length < 2) {
+      setError("Introduz o teu nome completo (mínimo 2 caracteres).");
+      return;
+    }
+
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -98,8 +114,8 @@ export default function OnboardingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           step: nextStep,
-          fullName,
-          phone: phone || null,
+          fullName: fullName.trim(),
+          phone: phone.trim() || null,
           country,
           displayCurrency,
           dailyTransferLimitMinor: dailyLimitMinor,
@@ -121,14 +137,15 @@ export default function OnboardingPage() {
         setStep(nextStep);
       }
     } catch {
-      setError("Falha de rede ao guardar progresso.");
+      setError("Falha de rede ao guardar progresso. Tenta novamente.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
 
   async function handleVerifyEmailDev() {
-    if (!devVerifyToken) return;
+    if (!devVerifyToken || verifyingEmail) return;
     setVerifyingEmail(true);
     try {
       const res = await fetch("/api/auth/verify-email", {
@@ -138,7 +155,11 @@ export default function OnboardingPage() {
       });
       if (res.ok && user) {
         setUser({ ...user, emailVerified: true });
-        sessionStorage.removeItem("walk_dev_verify_token");
+        try {
+          sessionStorage.removeItem("walk_dev_verify_token");
+        } catch {
+          // ignore
+        }
         setDevVerifyToken(null);
       }
     } finally {
@@ -197,7 +218,7 @@ export default function OnboardingPage() {
         }),
       });
       if (!saveRes.ok) throw new Error("Falha ao guardar Passkey no servidor.");
-      setPasskeyStatus("Passkey WebAuthn registada com sucesso no servidor!");
+      setPasskeyStatus("Passkey WebAuthn registada com sucesso no servidor.");
     } catch (err) {
       setPasskeyStatus(
         err instanceof Error
@@ -207,78 +228,117 @@ export default function OnboardingPage() {
     }
   }
 
+  const progressPercent = Math.round((step / STEP_LABELS.length) * 100);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-walk-surface-alt flex items-center justify-center p-6">
+      <div className="relative isolate min-h-[100dvh] flex items-center justify-center p-6 text-white">
+        <AuthBackdrop />
         <div className="w-full max-w-xl space-y-4">
-          <Skeleton className="h-10 w-36" />
-          <Skeleton className="h-80 w-full rounded-3xl" />
+          <div className="h-9 w-36 animate-pulse rounded-xl bg-white/10" />
+          <div className="h-80 w-full animate-pulse rounded-[2rem] bg-white/[0.06] border border-white/10" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-walk-surface-alt flex flex-col">
+    <div className="relative isolate min-h-[100dvh] flex flex-col text-white overflow-x-clip">
+      <AuthBackdrop />
+
       {/* Top Bar */}
-      <header className="border-b border-walk-border bg-walk-surface">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 h-16 flex items-center justify-between">
-          <WalkLogo variant="auto" size="sm" />
+      <header className="relative z-10 border-b border-white/10 bg-[#07130F]/70 backdrop-blur-md">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <WalkLogo variant="light" size="sm" />
           <Link
             href="/app"
-            className="text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink transition-colors"
+            className="text-xs sm:text-sm font-semibold text-white/70 hover:text-[#21F58A] transition-colors"
           >
             Retomar mais tarde
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-2xl px-4 sm:px-6 py-8 sm:py-12">
-        {/* Rule 5: Big Progress Number with Small Text Underneath */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <ProgressMetric
-            value={`${step}/${STEP_LABELS.length}`}
-            label={`Etapa ${step} de ${STEP_LABELS.length} · ${STEP_LABELS[step - 1]}`}
-            percent={Math.round((step / STEP_LABELS.length) * 100)}
-            className="w-full sm:max-w-xs"
-          />
-          <div className="grid grid-cols-6 gap-1.5 sm:w-48" aria-hidden="true">
-            {STEP_LABELS.map((label, idx) => (
-              <div
-                key={label}
-                className={`h-1 rounded-full transition-colors ${
-                  idx + 1 <= step ? "bg-walk-ink" : "bg-walk-border-strong"
-                }`}
-              />
-            ))}
+      <main className="relative z-10 flex-1 mx-auto w-full max-w-2xl px-4 sm:px-6 pt-7 sm:pt-10 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        {/* Progress Header — Big Tabular Number + Small Label Underneath */}
+        <div className="mb-7 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white leading-none">
+                {step}/{STEP_LABELS.length}
+              </p>
+              <p className="text-xs text-white/65">
+                Etapa {step} de {STEP_LABELS.length} · {STEP_LABELS[step - 1]}
+              </p>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5 sm:w-52" aria-hidden="true">
+              {STEP_LABELS.map((label, idx) => (
+                <div
+                  key={label}
+                  className={`h-1.5 rounded-full transition-colors duration-200 ${
+                    idx + 1 < step
+                      ? "bg-[#008542]"
+                      : idx + 1 === step
+                      ? "bg-[#21F58A]"
+                      : "bg-white/12"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="h-1 w-full rounded-full bg-white/10 overflow-hidden"
+            role="progressbar"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Progresso do onboarding: ${progressPercent}%`}
+          >
+            <div
+              className="h-full rounded-full bg-[#21F58A] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         </div>
 
-        <div className="rounded-3xl border border-walk-border bg-walk-surface p-6 sm:p-9 shadow-walk-sm space-y-6">
+        <motion.div
+          key={step}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-[2rem] border border-white/12 bg-[#0F0F0F]/75 backdrop-blur-xl p-6 sm:p-9 shadow-[0_24px_64px_rgba(0,0,0,0.48)] space-y-6"
+        >
           {error && (
-            <AlertBanner tone="danger" title="Não foi possível avançar" description={error} />
+            <AuthFeedback
+              tone="error"
+              title="Não foi possível avançar"
+              description={error}
+            />
           )}
 
           {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-5">
               <WalkMascot size="md" />
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-                Configura a tua conta em 2 minutos.
-              </h1>
-              <p className="text-sm text-walk-ink-secondary leading-relaxed">
-                O progresso fica guardado no servidor — se saíres a meio,
-                retomas exatamente onde paraste.
-              </p>
+              <div className="space-y-2">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  Configura a tua conta em 2 minutos.
+                </h1>
+                <p className="text-sm text-white/70 leading-relaxed">
+                  O progresso fica guardado no servidor — se saíres a meio,
+                  retomas exatamente onde paraste.
+                </p>
+              </div>
 
-              <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 space-y-2 text-xs text-walk-ink-secondary">
-                <p className="font-bold text-walk-ink">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-1.5 text-xs text-white/70 leading-relaxed">
+                <p className="font-bold text-white">
                   Transparência do Ambiente de Demonstração
                 </p>
                 <p>
-                  As tuas contas EUR, USD, GBP e MZN operam num ledger real de dupla
-                  entrada com fundos sintéticos isolados. Não pedimos documentos de
-                  identificação civil sem prestador KYC licenciado.
+                  As tuas contas EUR, USD, GBP e MZN operam num ledger real de
+                  dupla entrada com fundos sintéticos isolados. Não pedimos
+                  documentos de identificação civil sem prestador KYC licenciado.
                 </p>
               </div>
             </div>
@@ -287,21 +347,27 @@ export default function OnboardingPage() {
           {/* STEP 2 */}
           {step === 2 && (
             <div className="space-y-5">
-              <div>
-                <h1 className="text-2xl font-extrabold text-walk-ink">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-extrabold text-white">
                   Dados pessoais essenciais
                 </h1>
-                <p className="mt-1 text-sm text-walk-ink-secondary">
-                  Recolhemos apenas o mínimo indispensável para personalizar a conta.
+                <p className="text-sm text-white/70">
+                  Recolhemos apenas o mínimo indispensável para personalizar a
+                  conta.
                 </p>
               </div>
-              <Input
+              <AuthField
+                id="onb-fullname"
                 label="Nome completo"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (error) setError(null);
+                }}
                 required
               />
-              <Input
+              <AuthField
+                id="onb-phone"
                 label="Telemóvel (opcional)"
                 type="tel"
                 value={phone}
@@ -315,41 +381,31 @@ export default function OnboardingPage() {
           {/* STEP 3 */}
           {step === 3 && (
             <div className="space-y-5">
-              <div>
-                <h1 className="text-2xl font-extrabold text-walk-ink">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-extrabold text-white">
                   País de residência e moeda principal
                 </h1>
-                <p className="mt-1 text-sm text-walk-ink-secondary">
-                  Escolhe a moeda de apresentação padrão do teu dashboard. Todas as 4
-                  moedas permanecem disponíveis.
+                <p className="text-sm text-white/70">
+                  Escolhe a moeda de apresentação padrão do teu dashboard. Todas
+                  as 4 moedas permanecem disponíveis.
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="onb-country"
-                  className="block text-xs font-semibold uppercase tracking-wider text-walk-ink-secondary"
-                >
-                  País de residência
-                </label>
-                <select
-                  id="onb-country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3.5 text-sm text-walk-ink"
-                >
-                  {["Portugal", "Moçambique", "Reino Unido", "Estados Unidos", "Espanha", "França", "Alemanha", "Brasil"].map(
-                    (c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
+              <AuthSelect
+                id="onb-country"
+                label="País de residência"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+              >
+                {AUTH_COUNTRIES.map((c) => (
+                  <option key={c} value={c} className="bg-[#0F0F0F] text-white">
+                    {c}
+                  </option>
+                ))}
+              </AuthSelect>
 
               <div className="space-y-2">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-walk-ink-secondary">
+                <span className="block text-xs font-semibold tracking-wide text-white/85">
                   Moeda principal de apresentação
                 </span>
                 <div className="grid grid-cols-2 gap-3">
@@ -358,16 +414,17 @@ export default function OnboardingPage() {
                       key={code}
                       type="button"
                       onClick={() => setDisplayCurrency(code)}
-                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
+                      aria-pressed={displayCurrency === code}
+                      className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] ${
                         displayCurrency === code
-                          ? "border-walk-green bg-walk-green-soft/60"
-                          : "border-walk-border hover:border-walk-border-strong"
+                          ? "border-[#21F58A]/70 bg-[#008542]/25 text-white"
+                          : "border-white/12 bg-white/[0.03] text-white/80 hover:border-white/25"
                       }`}
                     >
                       <CurrencyBadge currency={code} size="sm" />
-                      <div>
-                        <p className="text-sm font-bold text-walk-ink">{code}</p>
-                        <p className="text-[11px] text-walk-ink-muted">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white">{code}</p>
+                        <p className="text-[11px] text-white/60 truncate">
                           {CURRENCY_META[code].name}
                         </p>
                       </div>
@@ -381,71 +438,76 @@ export default function OnboardingPage() {
           {/* STEP 4 */}
           {step === 4 && (
             <div className="space-y-5">
-              <div>
-                <h1 className="text-2xl font-extrabold text-walk-ink">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-extrabold text-white">
                   Verificação de e-mail e privacidade
                 </h1>
-                <p className="mt-1 text-sm text-walk-ink-secondary">
+                <p className="text-sm text-white/70">
                   Confirma o teu endereço de e-mail e ajusta as preferências de
                   consentimento.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold text-walk-ink">{user?.email}</p>
-                  <p className="text-xs text-walk-ink-secondary mt-0.5">
+              <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">
+                    {user?.email}
+                  </p>
+                  <p className="text-xs text-white/65 mt-0.5">
                     {user?.emailVerified
                       ? "Endereço de e-mail verificado."
                       : "E-mail ainda pendente de verificação."}
                   </p>
                 </div>
                 {user?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-walk-success-bg px-3 py-1 text-xs font-semibold text-walk-success">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Verificado
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#21F58A]/30 bg-[#008542]/20 px-3 py-1 text-xs font-semibold text-[#21F58A] shrink-0">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Verificado
                   </span>
                 ) : devVerifyToken ? (
-                  <Button
+                  <AuthButton
                     type="button"
-                    size="sm"
-                    variant="forest"
+                    size="md"
+                    variant="secondary"
+                    fullWidth={false}
                     loading={verifyingEmail}
                     onClick={handleVerifyEmailDev}
                   >
                     Verificar agora (Dev)
-                  </Button>
+                  </AuthButton>
                 ) : (
-                  <span className="text-xs font-medium text-walk-ink-muted">
+                  <span className="text-xs font-medium text-white/55 shrink-0">
                     Sem SMTP externo
                   </span>
                 )}
               </div>
 
               <div className="space-y-3 pt-1">
-                <label className="flex items-start gap-3 rounded-xl border border-walk-border p-3.5 cursor-pointer">
+                <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 cursor-pointer hover:border-white/20 transition-colors">
                   <input
                     type="checkbox"
                     checked={analyticsConsent}
                     onChange={(e) => setAnalyticsConsent(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-walk-green"
+                    className="mt-0.5 h-4 w-4 accent-[#008542]"
                   />
-                  <span className="text-xs text-walk-ink-secondary leading-relaxed">
-                    <strong className="text-walk-ink block">
+                  <span className="text-xs text-white/70 leading-relaxed">
+                    <strong className="text-white block">
                       Métricas internas de qualidade
                     </strong>
-                    Permitir registos técnicos anónimos para melhoria de estabilidade.
+                    Permitir registos técnicos anónimos para melhoria de
+                    estabilidade.
                   </span>
                 </label>
 
-                <label className="flex items-start gap-3 rounded-xl border border-walk-border p-3.5 cursor-pointer">
+                <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 cursor-pointer hover:border-white/20 transition-colors">
                   <input
                     type="checkbox"
                     checked={marketingConsent}
                     onChange={(e) => setMarketingConsent(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-walk-green"
+                    className="mt-0.5 h-4 w-4 accent-[#008542]"
                   />
-                  <span className="text-xs text-walk-ink-secondary leading-relaxed">
-                    <strong className="text-walk-ink block">
+                  <span className="text-xs text-white/70 leading-relaxed">
+                    <strong className="text-white block">
                       Novidades de produto WALK
                     </strong>
                     Receber comunicações sobre novas moedas e funcionalidades.
@@ -458,25 +520,25 @@ export default function OnboardingPage() {
           {/* STEP 5 */}
           {step === 5 && (
             <div className="space-y-5">
-              <div>
-                <h1 className="text-2xl font-extrabold text-walk-ink">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-extrabold text-white">
                   Configuração de segurança
                 </h1>
-                <p className="mt-1 text-sm text-walk-ink-secondary">
-                  Define um limite diário inicial de transferências e prepara uma
-                  Passkey WebAuthn se o teu dispositivo suportar.
+                <p className="text-sm text-white/70">
+                  Define um limite diário inicial de transferências e prepara
+                  uma Passkey WebAuthn se o teu dispositivo suportar.
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="limit-range"
-                    className="text-xs font-semibold uppercase tracking-wider text-walk-ink-secondary"
+                    className="text-xs font-semibold text-white/80"
                   >
                     Limite diário de transferências (eq. EUR)
                   </label>
-                  <span className="font-mono text-sm font-bold text-walk-forest tabular-nums">
+                  <span className="font-mono text-sm font-bold text-[#21F58A] tabular-nums">
                     {formatMinorMoney(dailyLimitMinor, "EUR")}
                   </span>
                 </div>
@@ -488,33 +550,39 @@ export default function OnboardingPage() {
                   step={50000}
                   value={dailyLimitMinor}
                   onChange={(e) => setDailyLimitMinor(Number(e.target.value))}
-                  className="w-full accent-walk-green"
+                  className="w-full accent-[#008542]"
                 />
               </div>
 
-              <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-4 space-y-3">
+              <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <Fingerprint className="h-5 w-5 text-walk-forest shrink-0 mt-0.5" />
-                  <div className="text-xs text-walk-ink-secondary leading-relaxed">
-                    <p className="font-bold text-walk-ink">
+                  <Fingerprint
+                    className="h-5 w-5 text-[#21F58A] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="text-xs text-white/70 leading-relaxed">
+                    <p className="font-bold text-white">
                       Autenticação biométrica (WebAuthn / Passkeys)
                     </p>
                     <p className="mt-0.5">
-                      Usa o autenticador nativo da plataforma quando suportado. Nunca
-                      simulamos Face ID ou impressão digital falsos.
+                      Usa o autenticador nativo da plataforma quando suportado.
+                      Nunca simulamos Face ID ou impressão digital falsos.
                     </p>
                   </div>
                 </div>
-                <Button
+                <AuthButton
                   type="button"
-                  size="sm"
-                  variant="outline"
+                  size="md"
+                  variant="secondary"
+                  fullWidth={false}
                   onClick={handleRegisterPasskey}
                 >
                   Configurar Passkey neste dispositivo
-                </Button>
+                </AuthButton>
                 {passkeyStatus && (
-                  <p className="text-xs font-medium text-walk-forest">{passkeyStatus}</p>
+                  <p role="status" className="text-xs font-medium text-[#21F58A]">
+                    {passkeyStatus}
+                  </p>
                 )}
               </div>
             </div>
@@ -523,97 +591,117 @@ export default function OnboardingPage() {
           {/* STEP 6 */}
           {step === 6 && (
             <div className="space-y-5">
-              <div>
-                <h1 className="text-2xl font-extrabold text-walk-ink">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-extrabold text-white">
                   Tudo pronto para entrar na WALK
                 </h1>
-                <p className="mt-1 text-sm text-walk-ink-secondary">
+                <p className="text-sm text-white/70">
                   Revê o estado da tua conta antes de acederes ao dashboard.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-walk-border p-3.5 flex items-start gap-2.5">
-                  <Globe2 className="h-4 w-4 text-walk-green shrink-0 mt-0.5" />
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 flex items-start gap-2.5">
+                  <Globe2
+                    className="h-4 w-4 text-[#21F58A] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <div>
-                    <p className="font-bold text-walk-ink">4 Contas Ativas</p>
-                    <p className="text-walk-ink-secondary">
+                    <p className="font-bold text-white">4 Contas Ativas</p>
+                    <p className="text-white/65">
                       EUR, USD, GBP e MZN (principal: {displayCurrency})
                     </p>
                   </div>
                 </div>
-                <div className="rounded-xl border border-walk-border p-3.5 flex items-start gap-2.5">
-                  <UserCheck className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 flex items-start gap-2.5">
+                  <UserCheck
+                    className="h-4 w-4 text-[#FBBF24] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <div>
-                    <p className="font-bold text-walk-ink">
+                    <p className="font-bold text-white">
                       Identidade: Modo Demo (Não Verificado)
                     </p>
-                    <p className="text-walk-ink-secondary">
+                    <p className="text-white/65">
                       Verificação KYC real só ocorre com prestador regulado.
                     </p>
                   </div>
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 rounded-2xl border border-walk-green/30 bg-walk-green-soft/50 p-4 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-2xl border border-[#21F58A]/30 bg-[#008542]/18 p-4 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={seedDemoFunds}
                   onChange={(e) => setSeedDemoFunds(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-walk-green"
+                  className="mt-0.5 h-4 w-4 accent-[#008542]"
                 />
-                <span className="text-xs text-walk-forest leading-relaxed">
-                  <strong className="block text-sm">
+                <span className="text-xs text-white/85 leading-relaxed">
+                  <strong className="block text-sm text-white">
                     Creditar dotação inicial sintética de demonstração
                   </strong>
                   Se ativado, credita{" "}
-                  {displayCurrency === "MZN" ? "75.000,00 MZN" : `1.500,00 ${displayCurrency}`}{" "}
-                  fictícios para testares câmbio e transferências imediatamente. Deixa
-                  desativado se quiseres explorar o estado de conta sem saldo (0,00).
+                  {displayCurrency === "MZN"
+                    ? "75.000,00 MZN"
+                    : `1.500,00 ${displayCurrency}`}{" "}
+                  fictícios para testares câmbio e transferências imediatamente.
+                  Deixa desativado se quiseres explorar o estado de conta sem
+                  saldo (0,00).
                 </span>
               </label>
 
-              <div className="flex items-center gap-2 text-xs text-walk-ink-muted">
-                <ShieldCheck className="h-4 w-4 text-walk-green" />
-                Podes alterar todas estas preferências posteriormente no teu Perfil.
+              <div className="flex items-center gap-2 text-xs text-white/60">
+                <ShieldCheck
+                  className="h-4 w-4 text-[#21F58A] shrink-0"
+                  aria-hidden="true"
+                />
+                Podes alterar todas estas preferências posteriormente no teu
+                Perfil.
               </div>
             </div>
           )}
 
           {/* Navigation Footer */}
-          <div className="pt-4 border-t border-walk-border flex items-center justify-between gap-3">
+          <div className="pt-5 border-t border-white/10 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {step > 1 ? (
-              <Button
+              <AuthButton
                 type="button"
-                variant="outline"
+                variant="secondary"
+                size="md"
+                fullWidth={false}
                 disabled={saving}
                 onClick={() => void persistStep(step - 1, false)}
               >
-                <ArrowLeft className="h-4 w-4" /> Anterior
-              </Button>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Anterior
+              </AuthButton>
             ) : (
-              <span />
+              <span className="hidden sm:block" />
             )}
 
             {step < 6 ? (
-              <Button
+              <AuthButton
                 type="button"
+                size="md"
+                fullWidth={false}
                 loading={saving}
                 onClick={() => void persistStep(step + 1, false)}
               >
                 Guardar e continuar
-              </Button>
+              </AuthButton>
             ) : (
-              <Button
+              <AuthButton
                 type="button"
+                size="md"
+                fullWidth={false}
                 loading={saving}
                 onClick={() => void persistStep(6, true)}
               >
                 Concluir e entrar no Dashboard
-              </Button>
+              </AuthButton>
             )}
           </div>
-        </div>
+        </motion.div>
       </main>
     </div>
   );
