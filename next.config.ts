@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    qualities: [75, 85],
+  },
   serverExternalPackages: ["node:sqlite"],
   webpack: (config, { isServer }) => {
     if (isServer) {

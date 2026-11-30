@@ -1,4 +1,6 @@
 import React from "react";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
@@ -28,27 +30,47 @@ describe("Public Landing Page — SEO, Structure, Honesty & Accessibility", () =
     expect((homeMetadata.openGraph as { locale?: string })?.locale).toBe("pt_PT");
   });
 
-  it("renders complete Nickel-inspired WALK landing structure with honest disclosures and zero third-party brand leakage", () => {
+  it("renders full-screen dark WALK hero, rewards architecture without fake cashback, real app feature links, and zero third-party brand leakage", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
-    // Core hero & primary CTAs
+    // Local optimized hero asset exists and is referenced (zero external image URLs)
+    expect(existsSync(join(process.cwd(), "public/images/walk-hero-bg.jpg"))).toBe(true);
+    expect(html).toContain("walk-hero-bg.jpg");
+
+    // Core hero & primary/secondary CTAs
     expect(html).toContain("O teu dinheiro.");
+    expect(html).toContain("Mais possibilidades.");
     expect(html).toContain("À tua maneira.");
+    expect(html).toContain("Explorar a WALK");
+    expect(html).toContain("Entrar na minha conta");
+    expect(html).toContain("Move-te com a WALK.");
     expect(html).toContain('href="/registar"');
+    expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
     expect(html).toContain('href="#funcionalidades"');
 
-    // Anchor sections
+    // Anchor sections including rewards/advantages & multi-currency wallets
     expect(html).toContain('id="cartoes"');
+    expect(html).toContain('id="recompensas"');
     expect(html).toContain('id="funcionalidades"');
+    expect(html).toContain('id="carteiras"');
     expect(html).toContain('id="como-funciona"');
     expect(html).toContain('id="seguranca"');
     expect(html).toContain('id="faq"');
 
-    // Transparent demo disclosure & no fabricated bank/insurance claims
+    // Real implemented app routes linked from alternating feature showcase
+    expect(html).toContain('href="/app"');
+    expect(html).toContain('href="/app/cartoes"');
+    expect(html).toContain('href="/app/movimentos"');
+    expect(html).toContain('href="/app/transferencias"');
+    expect(html).toContain('href="/app/estatisticas"');
+    expect(html).toContain('href="/app/perfil"');
+
+    // Transparent demo disclosure & no fabricated cashback percentages or third-party claims
     expect(html).toContain("Demonstração");
     expect(html).toContain("não se apresenta aqui como banco licenciado");
-    expect(html).not.toMatch(/\b(Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard)\b/i);
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?%\s*(de\s+)?cashback/i);
+    expect(html).not.toMatch(/\b(Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard)\b/i);
   });
 
   it("renders all 4 real WALK Card tiers in FannedCardsShowcase without exposing CVV", () => {
@@ -102,6 +124,7 @@ describe("Public Landing Page — SEO, Structure, Honesty & Accessibility", () =
     expect(headerHtml).toContain("Saltar para o conteúdo principal");
     expect(headerHtml).toContain('href="#cartoes"');
     expect(headerHtml).toContain('href="#funcionalidades"');
+    expect(headerHtml).toContain('href="#recompensas"');
     expect(headerHtml).toContain('href="#como-funciona"');
     expect(headerHtml).toContain('href="#seguranca"');
     expect(headerHtml).toContain('href="/entrar"');

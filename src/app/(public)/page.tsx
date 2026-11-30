@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
+  Activity,
+  ArrowLeftRight,
   CheckCircle2,
+  CreditCard,
   KeyRound,
   Lock,
   ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import { WalkMascot } from "@/components/brand/WalkMascot";
@@ -18,11 +23,11 @@ import {
 import { PublicFxSimulator } from "@/components/public/PublicFxSimulator";
 
 export const metadata: Metadata = {
-  title: "WALK Fintech — O teu dinheiro. À tua maneira.",
+  title: "WALK Fintech — O teu dinheiro. Mais possibilidades.",
   description:
     "Gere contas multimoeda em EUR, USD, GBP e MZN, cartões configuráveis, câmbio transparente, transferências idempotentes e estatísticas financeiras reais na plataforma WALK.",
   openGraph: {
-    title: "WALK Fintech — O teu dinheiro. À tua maneira.",
+    title: "WALK Fintech — O teu dinheiro. Mais possibilidades.",
     description:
       "Contas multimoeda com ledger de dupla entrada, cartões configuráveis, transferências e estatísticas reais num só lugar.",
     type: "website",
@@ -31,7 +36,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "WALK Fintech — O teu dinheiro. À tua maneira.",
+    title: "WALK Fintech — O teu dinheiro. Mais possibilidades.",
     description:
       "Contas EUR, USD, GBP e MZN, cartões WALK, câmbio claro e controlo total na mesma aplicação.",
   },
@@ -40,54 +45,93 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="bg-[#F7F8F7] text-[#141716]">
-      {/* HERO PRINCIPAL — Solid mineral canvas, zero glows, accent only on primary button */}
-      <section className="walk-public-hero border-b border-[#DCE2DF]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      {/* =====================================================================
+          1. HERO FULL SCREEN — Dark cinematic photography with matte-black WALK
+             card & translucent emerald accents, HTML copy & WCAG contrast scrim
+         ===================================================================== */}
+      <section
+        aria-labelledby="heading-hero"
+        className="relative isolate flex min-h-[calc(100svh-5.75rem)] flex-col justify-between overflow-hidden bg-[#080C0A] text-[#F2F5F3]"
+      >
+        {/* Desktop Full-Screen Background Artwork (Card framed cleanly on right) */}
+        <div
+          className="pointer-events-none absolute inset-0 hidden lg:block"
+          aria-hidden="true"
+        >
+          <Image
+            src="/images/walk-hero-bg.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-right select-none"
+          />
+          {/* Subtle contrast scrim preserving crisp white copy on left & vivid card on right */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#080C0A] via-[#080C0A]/78 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#080C0A]/90 via-transparent to-[#080C0A]/30" />
+        </div>
+
+        {/* Hero Foreground Content */}
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 sm:px-6 lg:px-8 pt-10 pb-6 sm:pt-14 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
             <div className="lg:col-span-6 space-y-7">
               <div className="space-y-4">
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.65rem] font-extrabold tracking-tight text-[#141716] leading-[1.05]">
+                <h1
+                  id="heading-hero"
+                  className="text-4xl sm:text-5xl lg:text-[4rem] font-extrabold tracking-tight text-[#F7F8F7] leading-[1.03]"
+                >
                   O teu dinheiro.{" "}
-                  <span className="block text-[#003328] mt-1">
-                    À tua maneira.
+                  <span className="block text-[#BFE5CE] mt-1">
+                    Mais possibilidades.
                   </span>
                 </h1>
-                <p className="max-w-xl text-base sm:text-lg text-[#48524D] leading-relaxed">
-                  Gere contas multimoeda em EUR, USD, GBP e MZN, controla cartões
-                  virtuais e físicos, realiza transferências e acompanha cada
-                  movimento num único espaço — sobre um ledger real de dupla
-                  entrada em modo demonstração.
+                <p className="max-w-xl text-base sm:text-lg text-[#EEF1EF]/80 leading-relaxed">
+                  À tua maneira. Descobre uma experiência financeira simples,
+                  moderna e feita para acompanhar o teu dia a dia — com contas
+                  em EUR, USD, GBP e MZN, cartões configuráveis e movimentos
+                  sobre um ledger de dupla entrada em demonstração.
                 </p>
               </div>
 
-              {/* Primary CTA (unique green accent) + Neutral Secondary CTA, zero decorative arrows */}
+              {/* Primary CTA (single green accent) + Secondary Dark Translucent CTA */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                <Link
-                  href="/registar"
-                  className="inline-flex h-12 items-center justify-center rounded-full bg-[#008542] px-7 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
-                >
-                  Abrir conta
-                </Link>
                 <a
                   href="#funcionalidades"
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-[#C4CEC9] bg-[#F9FAF9] px-7 text-sm font-semibold text-[#141716] hover:border-[#141716] hover:bg-[#EEF1EF] transition-colors"
+                  className="inline-flex h-12 items-center justify-center rounded-full bg-[#008542] px-7 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
                 >
                   Explorar a WALK
                 </a>
+                <Link
+                  href="/entrar"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] px-7 text-sm font-semibold text-[#F7F8F7] hover:bg-white/12 hover:border-white/35 transition-colors"
+                >
+                  Entrar na minha conta
+                </Link>
               </div>
 
-              <p className="text-xs text-[#69746E]">
-                Queres testar de imediato sem registo?{" "}
+              <p className="text-xs text-[#EEF1EF]/65 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  Novo na WALK?{" "}
+                  <Link
+                    href="/registar"
+                    className="font-semibold text-[#F7F8F7] underline underline-offset-4 hover:text-[#BFE5CE]"
+                  >
+                    Abrir conta
+                  </Link>
+                </span>
+                <span aria-hidden="true" className="text-white/25">
+                  ·
+                </span>
                 <Link
                   href="/entrar?demo=1"
-                  className="font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+                  className="font-semibold text-[#EEF1EF]/90 underline underline-offset-4 hover:text-[#BFE5CE]"
                 >
                   Aceder à conta de demonstração
                 </Link>
               </p>
 
-              {/* Rule 5: Big numbers with small descriptive text directly underneath */}
-              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-7 border-t border-[#DCE2DF]">
+              {/* Big-number architectural metrics strip */}
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-7 border-t border-white/12">
                 {[
                   { value: "4", label: "Moedas nativas" },
                   { value: "2x", label: "Ledger dupla entrada" },
@@ -95,10 +139,10 @@ export default function HomePage() {
                   { value: "100%", label: "Ambiente demo isolado" },
                 ].map((stat) => (
                   <div key={stat.label}>
-                    <dd className="font-mono text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#141716] leading-none">
+                    <dd className="font-mono text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#F7F8F7] leading-none">
                       {stat.value}
                     </dd>
-                    <dt className="text-xs text-[#69746E] mt-1.5">
+                    <dt className="text-xs text-[#EEF1EF]/65 mt-1.5">
                       {stat.label}
                     </dt>
                   </div>
@@ -106,14 +150,37 @@ export default function HomePage() {
               </dl>
             </div>
 
-            <div className="lg:col-span-6">
-              <HeroAppComposition />
-            </div>
+            {/* Right column intentionally open on desktop so the full-screen matte-black card shines unobstructed */}
+            <div className="hidden lg:block lg:col-span-6" aria-hidden="true" />
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Vertical Card Framing (ensures black card is never cropped & text stays readable) */}
+        <div className="relative z-10 lg:hidden w-full">
+          <div className="relative mx-auto aspect-[16/10] sm:aspect-[16/9] w-full max-w-3xl overflow-hidden">
+            <Image
+              src="/images/walk-hero-bg.jpg"
+              alt="Cartão WALK preto com detalhes verdes esmeralda"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-[74%_50%] select-none"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#080C0A] to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#080C0A] to-transparent"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </section>
 
-      {/* PROPOSTA DE VALOR — Open editorial hairline grid (zero redundant card boxes) */}
+      {/* =====================================================================
+          2. SECÇÃO DE BENEFÍCIOS — Four objective real capabilities with icons
+         ===================================================================== */}
       <section
         aria-labelledby="heading-beneficios"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20"
@@ -123,7 +190,7 @@ export default function HomePage() {
             id="heading-beneficios"
             className="max-w-2xl text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#141716]"
           >
-            Funcionalidades reais pensadas para controlo diário.
+            O essencial da tua vida financeira, sem complicações.
           </h2>
           <Link
             href="/produto"
@@ -136,23 +203,30 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:gap-x-8 sm:gap-y-10 pt-10">
           {[
             {
-              title: "Gestão financeira num só lugar",
+              icon: Wallet,
+              title: "Gestão financeira digital",
               desc: "Quatro contas (EUR, USD, GBP e MZN) com saldos derivados do ledger em cêntimos inteiros, sem aproximações decimais.",
             },
             {
+              icon: CreditCard,
               title: "Controlo dos cartões",
-              desc: "Cria cartões virtuais ou físicos em demo, congela num toque, define limites e ativa canais online ou contactless.",
+              desc: "Cria cartões virtuais ou físicos em modo demo, congela num toque, ajusta limites e ativa canais online ou contactless.",
             },
             {
-              title: "Acompanhamento de movimentos",
-              desc: "Filtros por moeda, categoria e período, detalhe de dupla entrada por operação, comprovativos e exportação CSV/JSON.",
+              icon: Activity,
+              title: "Consulta de movimentos",
+              desc: "Filtros por moeda, categoria e período, detalhe de dupla entrada por lançamento, comprovativos e exportação CSV/JSON.",
             },
             {
-              title: "Transferências e câmbio claro",
-              desc: "Transferências com chave de idempotência anti-duplicação, beneficiários guardados e conversão com cotações de 60 segundos.",
+              icon: ArrowLeftRight,
+              title: "Transferências e pagamentos",
+              desc: "Transferências com proteção idempotente anti-duplicação, beneficiários guardados, pagamentos e câmbio com cotações de 60s.",
             },
           ].map((item) => (
-            <div key={item.title} className="py-5 sm:py-0 space-y-2.5">
+            <div key={item.title} className="py-6 sm:py-0 space-y-3">
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE2DF] bg-[#EEF1EF] text-[#003328]">
+                <item.icon className="h-5 w-5" aria-hidden="true" />
+              </div>
               <h3 className="text-base sm:text-lg font-bold leading-snug text-[#141716]">
                 {item.title}
               </h3>
@@ -164,52 +238,367 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CONTAS E CARTÕES (#cartoes) */}
+      {/* =====================================================================
+          3. CARTÕES WALK (#cartoes) — Interactive real card lineup & controls
+         ===================================================================== */}
       <section
         id="cartoes"
         aria-labelledby="heading-cartoes"
         className="scroll-mt-24 border-y border-[#DCE2DF] bg-[#EEF1EF] py-16 sm:py-24"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2.5">
               <h2
                 id="heading-cartoes"
                 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#141716]"
               >
-                Quatro acabamentos configuráveis. Controlo imediato em cada um.
+                Cartões WALK desenhados para controlo imediato.
               </h2>
               <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-                Escolhe o acabamento visual dentro da aplicação, associa à tua
-                conta multimoeda e gere limites e segurança sem sair do ecrã.
+                Quatro acabamentos configuráveis em verde-floresta, titânio
+                escuro, carbono e polímero claro — com estado, tipo e limites
+                geridos diretamente na área de cartões da aplicação.
               </p>
             </div>
-            <Link
-              href="/cartoes"
-              className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328] shrink-0"
-            >
-              Explorar página de Cartões
-            </Link>
+            <div className="flex flex-wrap items-center gap-4 shrink-0">
+              <Link
+                href="/cartoes"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Ver detalhes dos cartões
+              </Link>
+              <Link
+                href="/app/cartoes"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[#141716] px-5 text-xs font-semibold text-[#141716] hover:bg-[#141716] hover:text-[#F7F8F7] transition-colors"
+              >
+                Abrir área de cartões
+              </Link>
+            </div>
           </div>
 
           <FannedCardsShowcase />
+        </div>
+      </section>
 
-          {/* Multi-Currency Accounts — single unified strip instead of 4 separate cards */}
-          <div className="pt-4 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h3 className="text-lg sm:text-xl font-bold text-[#141716]">
-                  Quatro contas multimoeda disponíveis de origem
-                </h3>
-                <p className="text-xs sm:text-sm text-[#48524D]">
-                  Cada moeda mantém o seu próprio saldo e referência contabilística.
+      {/* =====================================================================
+          4. VANTAGENS & ARQUITETURA DE RECOMPENSAS (#recompensas)
+             Commercial campaign showcase inspired by the reference structure,
+             strictly honest: ZERO fabricated "3% cashback" claims!
+         ===================================================================== */}
+      <section
+        id="recompensas"
+        aria-labelledby="heading-recompensas"
+        className="scroll-mt-24 bg-[#0B120F] text-[#EEF1EF] py-20 sm:py-24 border-b border-white/10"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+            <div className="lg:col-span-7 space-y-4">
+              <h2
+                id="heading-recompensas"
+                className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight text-[#F7F8F7] leading-[1.06]"
+              >
+                Mais controlo em cada operação.{" "}
+                <span className="text-[#BFE5CE]">Sem promessas vazias.</span>
+              </h2>
+              <p className="max-w-2xl text-sm sm:text-base text-[#EEF1EF]/75 leading-relaxed">
+                Em vez de anunciar percentagens de cashback inexistentes, a WALK
+                apresenta desde já as vantagens reais operacionais na plataforma
+                — mantendo a estrutura preparada para campanhas reguladas
+                futuras com regras e limites transparentes.
+              </p>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:justify-end gap-3">
+              <Link
+                href="/registar"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[#008542] px-7 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] transition-colors shadow-walk-xs"
+              >
+                Abrir conta
+              </Link>
+              <Link
+                href="/entrar?demo=1"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] px-6 text-sm font-semibold text-[#F7F8F7] hover:bg-white/12 transition-colors"
+              >
+                Testar conta demo
+              </Link>
+            </div>
+          </div>
+
+          {/* 4 Bold High-Contrast Value Blocks */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-3xl border border-white/10 overflow-hidden">
+            {[
+              {
+                figure: "4 moedas",
+                title: "Carteiras independentes",
+                desc: "Mantém saldos separados em EUR, USD, GBP e MZN na mesma conta, cada um com referência contabilística própria.",
+              },
+              {
+                figure: "60s",
+                title: "Câmbio com taxa clara",
+                desc: "Consulta taxa de referência, taxa WALK e comissão antes de executar a conversão no servidor.",
+              },
+              {
+                figure: "1 toque",
+                title: "Proteção ativa no cartão",
+                desc: "Congela cartões, ajusta limites diários e mensais e controla pagamentos online, contactless ou ATM.",
+              },
+              {
+                figure: "2x",
+                title: "Rigor de dupla entrada",
+                desc: "Cada transferência e pagamento gera lançamentos balanceados em cêntimos inteiros com proteção idempotente.",
+              },
+            ].map((benefit) => (
+              <div
+                key={benefit.title}
+                className="bg-[#101A16] p-6 sm:p-7 flex flex-col justify-between gap-5"
+              >
+                <p className="font-mono text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#BFE5CE]">
+                  {benefit.figure}
+                </p>
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-[#F7F8F7]">
+                    {benefit.title}
+                  </h3>
+                  <p className="text-sm text-[#EEF1EF]/70 leading-relaxed">
+                    {benefit.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-xs text-[#EEF1EF]/55 max-w-3xl leading-relaxed">
+            Transparência sobre recompensas e cashback: a WALK em modo de
+            demonstração não disponibiliza atualmente programa de cashback nem
+            percentagens promocionais de retorno. Qualquer campanha futura será
+            publicada apenas quando suportada por regras contratuais, limites e
+            critérios de elegibilidade verificáveis.
+          </p>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          5. FUNCIONALIDADES DA APP (#funcionalidades)
+             Alternating editorial text + real implemented WALK app previews
+         ===================================================================== */}
+      <section
+        id="funcionalidades"
+        aria-labelledby="heading-funcionalidades"
+        className="scroll-mt-24 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 sm:py-24 space-y-20"
+      >
+        <div className="max-w-2xl space-y-2.5">
+          <h2
+            id="heading-funcionalidades"
+            className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#141716]"
+          >
+            Cada ecrã da aplicação corresponde a uma funcionalidade real.
+          </h2>
+          <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+            Explora os cinco pilares principais já operacionais na WALK — do
+            dashboard consolidado às preferências de privacidade.
+          </p>
+        </div>
+
+        {/* Bloco 1: Dashboard e Saldo */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
+              Dashboard e saldo consolidado em tempo real.
+            </h3>
+            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+              Vê o teu saldo consolidado na moeda preferida sem alterar os
+              saldos contabilísticos reais de cada carteira. Oculta valores num
+              toque quando precisares de privacidade em público.
+            </p>
+            <ul className="space-y-2 text-sm text-[#48524D]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Saldos calculados pelo servidor a partir do ledger real
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Atalhos diretos para transferir, converter e gerir cartões
+              </li>
+            </ul>
+            <div className="pt-1">
+              <Link
+                href="/app"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Abrir dashboard da aplicação
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <HeroAppComposition />
+          </div>
+        </div>
+
+        {/* Bloco 2: Cartões e Controlos */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <FeatureAppMockup variant="cards" />
+          </div>
+          <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
+              Cartões e respetivos controlos num único painel.
+            </h3>
+            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+              Associa cartões virtuais ou físicos à conta que escolheres, define
+              limites diários e mensais, bloqueia ou desbloqueia num instante e
+              acompanha o consumo sem expor dados sensíveis.
+            </p>
+            <ul className="space-y-2 text-sm text-[#48524D]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Controlos independentes para online, contactless, ATM e viagem
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Apenas últimos 4 dígitos visíveis — nunca armazena CVV
+              </li>
+            </ul>
+            <div className="pt-1">
+              <Link
+                href="/app/cartoes"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Gerir cartões na aplicação
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Bloco 3: Movimentos Recentes */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
+              Movimentos recentes com detalhe contabilístico e exportação.
+            </h3>
+            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+              Pesquisa e filtra por conta, categoria ou intervalo de datas,
+              consulta os comprovativos de cada operação e exporta extratos
+              completos em CSV ou JSON sempre que precisares.
+            </p>
+            <ul className="space-y-2 text-sm text-[#48524D]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Comprovativo detalhado e reconciliação de movimentos pendentes
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
+                Ocultação instantânea de valores em toda a listagem
+              </li>
+            </ul>
+            <div className="pt-1">
+              <Link
+                href="/app/movimentos"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Consultar movimentos na aplicação
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <FeatureAppMockup variant="movements" />
+          </div>
+        </div>
+
+        {/* Bloco 4: Transferências e Simulador FX Real */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <PublicFxSimulator />
+          </div>
+          <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
+              Transferências e câmbio transparente sem surpresas.
+            </h3>
+            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+              Experimenta o simulador ligado à API real da WALK: separa taxa de
+              referência, taxa WALK, comissão e valor a receber. Dentro da app,
+              as transferências seguem um fluxo em quatro passos com chave de
+              idempotência.
+            </p>
+            <div className="pt-1 flex flex-wrap gap-5">
+              <Link
+                href="/pagamentos"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Conhecer pagamentos
+              </Link>
+              <Link
+                href="/app/transferencias"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Abrir transferências
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Bloco 5: Estatísticas, Orçamentos e Preferências */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
+              Atividade, orçamentos e preferências sob o teu controlo.
+            </h3>
+            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+              Acompanha receitas e despesas dos últimos 6 meses excluindo
+              transferências internas para evitar dupla contagem, define
+              orçamentos por categoria e personaliza tema claro/escuro, moeda de
+              apresentação e privacidade no perfil.
+            </p>
+            <div className="pt-1 flex flex-wrap gap-5">
+              <Link
+                href="/app/estatisticas"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Ver estatísticas
+              </Link>
+              <Link
+                href="/app/perfil"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+              >
+                Preferências e perfil
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <FeatureAppMockup variant="analytics" />
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          6. CARTEIRAS MULTIMOEDA, PREVIEW MÓVEL & COMO FUNCIONA
+         ===================================================================== */}
+      <section
+        id="carteiras"
+        aria-labelledby="heading-carteiras"
+        className="scroll-mt-24 border-y border-[#DCE2DF] bg-[#EEF1EF] py-20 sm:py-24"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
+          <div className="space-y-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2">
+                <h2
+                  id="heading-carteiras"
+                  className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#141716]"
+                >
+                  Quatro carteiras nativas suportadas pelo servidor WALK.
+                </h2>
+                <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
+                  Os saldos e movimentos de cada moeda são mantidos no backend
+                  em unidades mínimas inteiras — nunca calculados de forma
+                  independente no navegador.
                 </p>
               </div>
               <Link
                 href="/contas"
-                className="text-xs sm:text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
+                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328] shrink-0"
               >
-                Saber mais sobre contas
+                Explorar contas multimoeda
               </Link>
             </div>
 
@@ -238,7 +627,7 @@ export default function HomePage() {
               ].map((cur) => (
                 <div
                   key={cur.code}
-                  className="bg-[#F9FAF9] p-4 sm:p-5 flex items-center justify-between gap-3"
+                  className="bg-[#F9FAF9] p-5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <CurrencyBadge currency={cur.code} size="md" />
@@ -258,149 +647,12 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* FUNCIONALIDADES DA APLICAÇÃO (#funcionalidades) — Zero numbered sections, zero eyebrows */}
-      <section
-        id="funcionalidades"
-        aria-labelledby="heading-funcionalidades"
-        className="scroll-mt-24 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 sm:py-24 space-y-20"
-      >
-        <div className="max-w-2xl space-y-2.5">
-          <h2
-            id="heading-funcionalidades"
-            className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#141716]"
-          >
-            Cada ecrã pensado para agir depressa e perceber tudo à primeira.
-          </h2>
-          <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-            Sem separadores escondidos nem promessas em construção: vê abaixo
-            os módulos principais já operacionais na aplicação.
-          </p>
-        </div>
-
-        {/* Saldos e Movimentos */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
-              Acompanha o teu saldo e os teus movimentos em tempo real.
-            </h3>
-            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-              Consulta o saldo consolidado na moeda de apresentação que
-              preferires sem alterar os saldos contabilísticos reais. Pesquisa
-              por categoria, abre o detalhe de dupla entrada de cada lançamento e
-              descarrega extratos auditáveis em CSV ou JSON.
-            </p>
-            <ul className="space-y-2 text-sm text-[#48524D]">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Ocultação instantânea de saldos em toda a interface
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Comprovativo detalhado por operação e reconciliação de pendentes
-              </li>
-            </ul>
-          </div>
-          <div className="lg:col-span-7">
-            <FeatureAppMockup variant="movements" />
-          </div>
-        </div>
-
-        {/* Gestão de Cartões */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 order-2 lg:order-1">
-            <FeatureAppMockup variant="cards" />
-          </div>
-          <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
-              Gere os teus cartões e as respetivas definições num segundo.
-            </h3>
-            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-              Associa cartões virtuais ou físicos à conta que escolheres, define
-              limites diários e mensais, bloqueia ou desbloqueia instantaneamente
-              e acompanha o consumo mensal sem expor dados sensíveis.
-            </p>
-            <ul className="space-y-2 text-sm text-[#48524D]">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Controlos independentes para online, contactless, ATM e viagem
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Apenas últimos 4 dígitos visíveis — nunca armazena CVV
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Atividade e Estatísticas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
-              Consulta a tua atividade financeira com gráficos limpos e honestos.
-            </h3>
-            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-              Visualiza despesas e receitas mensais nos últimos 6 meses,
-              distribuição por categoria e peso de cada moeda no teu património
-              — excluindo automaticamente transferências internas e câmbios para
-              evitar dupla contagem.
-            </p>
-            <ul className="space-y-2 text-sm text-[#48524D]">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Filtros de 7, 30 e 90 dias + seleção interativa por mês
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#003328] shrink-0" />
-                Orçamentos mensais por categoria ligados diretamente ao ledger
-              </li>
-            </ul>
-          </div>
-          <div className="lg:col-span-7">
-            <FeatureAppMockup variant="analytics" />
-          </div>
-        </div>
-
-        {/* Transferências e Simulador FX Real */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 order-2 lg:order-1">
-            <PublicFxSimulator />
-          </div>
-          <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141716]">
-              Descobre os fluxos de transferência e conversão sem surpresas.
-            </h3>
-            <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
-              Experimenta agora o simulador ligado à API real da WALK: separa de
-              forma transparente taxa de referência, taxa WALK, comissão e valor
-              a receber. Na aplicação, cada cotação é validada pelo servidor
-              durante 60 segundos antes da liquidação.
-            </p>
-            <div className="pt-1">
-              <Link
-                href="/pagamentos"
-                className="text-sm font-semibold text-[#141716] underline underline-offset-4 hover:text-[#003328]"
-              >
-                Conhecer transferências e pagamentos
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* DEMONSTRAÇÃO VISUAL MOBILE */}
-      <section
-        aria-label="Demonstração da aplicação móvel WALK"
-        className="border-y border-[#DCE2DF] bg-[#EEF1EF] py-20 sm:py-24"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <MobileAppPreviewShowcase />
         </div>
       </section>
 
-      {/* COMO FUNCIONA (#como-funciona) — Clean open columns, zero nested card clutter, zero 01/02/03 numbers */}
+      {/* COMO FUNCIONA (#como-funciona) */}
       <section
         id="como-funciona"
         aria-labelledby="heading-como-funciona"
@@ -454,7 +706,7 @@ export default function HomePage() {
           ].map((item) => (
             <div
               key={item.title}
-              className="py-8 md:py-8 md:px-8 first:md:pl-0 last:md:pr-0 space-y-4"
+              className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 space-y-4"
             >
               <p className="font-mono text-xs text-[#69746E]">{item.route}</p>
               <h3 className="text-xl font-bold text-[#141716]">{item.title}</h3>
@@ -475,24 +727,11 @@ export default function HomePage() {
             </div>
           ))}
         </div>
-
-        <div className="mt-10 flex flex-wrap items-center gap-3.5">
-          <Link
-            href="/registar"
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#008542] px-7 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] transition-colors shadow-walk-xs"
-          >
-            Abrir conta hoje
-          </Link>
-          <Link
-            href="/entrar?demo=1"
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[#C4CEC9] bg-[#F9FAF9] px-6 text-sm font-semibold text-[#141716] hover:bg-[#EEF1EF] transition-colors"
-          >
-            Testar conta de demonstração
-          </Link>
-        </div>
       </section>
 
-      {/* SEGURANÇA E CONFIANÇA (#seguranca) — Solid Deep Forest Band */}
+      {/* =====================================================================
+          7. SEGURANÇA E CONFIANÇA (#seguranca) — Only verified codebase measures
+         ===================================================================== */}
       <section
         id="seguranca"
         aria-labelledby="heading-seguranca"
@@ -506,12 +745,13 @@ export default function HomePage() {
                   id="heading-seguranca"
                   className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight leading-[1.08]"
                 >
-                  Segurança e transparência em que podes confiar.
+                  Segurança e transparência verificáveis no código.
                 </h2>
                 <p className="text-sm sm:text-base text-[#EEF1EF]/75 leading-relaxed">
-                  Todas as proteções listadas ao lado existem efetivamente no
-                  código do servidor WALK — sem certificados inventados nem
-                  promessas bancárias fora do âmbito atual de demonstração.
+                  Só apresentamos proteções efetivamente implementadas na
+                  arquitetura do servidor WALK — sem licenças bancárias
+                  inventadas, seguros fictícios nem garantias de depósitos fora
+                  do âmbito de demonstração.
                 </p>
               </div>
 
@@ -539,7 +779,7 @@ export default function HomePage() {
                 },
                 {
                   icon: CheckCircle2,
-                  title: "Distinção clara de protótipo / demonstração",
+                  title: "Distinção clara de ambiente de demonstração",
                   desc: "Esta instância opera em modo de demonstração técnica com dados sintéticos isolados. A WALK não se apresenta aqui como banco licenciado nem afirma cobertura de seguro de depósitos.",
                 },
               ].map((pillar) => (
@@ -581,7 +821,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* PERGUNTAS FREQUENTES (FAQ) */}
+      {/* =====================================================================
+          PERGUNTAS FREQUENTES (#faq)
+         ===================================================================== */}
       <section
         id="faq"
         aria-labelledby="heading-faq"
@@ -621,23 +863,25 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA FINAL — Solid Deep Forest Block, zero glow, accent only on primary button */}
+      {/* =====================================================================
+          8. CTA FINAL — Bold Obsidian/Forest Conversion Block
+         ===================================================================== */}
       <section
         aria-labelledby="heading-cta-final"
         className="border-t border-[#DCE2DF] bg-[#EEF1EF] py-16 sm:py-20"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="walk-balance-hero rounded-[2rem] border border-white/10 p-8 sm:p-12 lg:p-14 text-center text-[#EEF1EF] space-y-6">
+          <div className="rounded-[2rem] border border-white/10 bg-[#0B120F] p-8 sm:p-12 lg:p-16 text-center text-[#EEF1EF] space-y-6">
             <h2
               id="heading-cta-final"
-              className="mx-auto max-w-2xl text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight"
+              className="mx-auto max-w-2xl text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#F7F8F7] leading-[1.06]"
             >
-              O próximo passo da tua vida financeira começa aqui.
+              Move-te com a WALK.
             </h2>
             <p className="mx-auto max-w-xl text-sm sm:text-base text-[#EEF1EF]/75 leading-relaxed">
-              Ao clicar em «Abrir conta», segues para o registo e onboarding em
-              6 passos a partir de saldo zero. Se preferires explorar de imediato
-              com contas EUR, USD, GBP e MZN preenchidas, entra na conta demo.
+              Descobre uma forma mais simples de acompanhar o teu dinheiro —
+              abre a tua conta com onboarding guiado ou explora de imediato a
+              conta de demonstração com EUR, USD, GBP e MZN.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link
@@ -647,12 +891,21 @@ export default function HomePage() {
                 Abrir conta
               </Link>
               <Link
+                href="/entrar"
+                className="inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full border border-white/20 bg-white/[0.06] px-8 text-sm font-semibold text-[#F7F8F7] hover:bg-white/12 transition-colors"
+              >
+                Entrar na minha conta
+              </Link>
+            </div>
+            <p className="text-xs text-[#EEF1EF]/55 pt-1">
+              Preferes ver já em ação?{" "}
+              <Link
                 href="/entrar?demo=1"
-                className="inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full border border-white/25 bg-white/10 px-8 text-sm font-semibold text-[#EEF1EF] hover:bg-white/20 transition-colors"
+                className="font-semibold text-[#EEF1EF]/90 underline underline-offset-4 hover:text-[#BFE5CE]"
               >
                 Explorar conta demo
               </Link>
-            </div>
+            </p>
           </div>
         </div>
       </section>
