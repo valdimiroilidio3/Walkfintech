@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  extractQuickAccessToken,
   getClientMeta,
   guardCsrfAndRateLimit,
   isIframeBearerFallbackEnabled,
@@ -8,6 +9,7 @@ import {
   setSessionCookie,
 } from "@/lib/api-helpers";
 import { authenticateUser } from "@/lib/services/auth.service";
+import { getQuickAccessContext } from "@/lib/services/pin.service";
 import { loginSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -26,7 +28,7 @@ export async function POST(request: NextRequest) {
 
     const { ipAddress, userAgent } = getClientMeta(request);
     const result = authenticateUser({
-      email: parsed.data.email,
+      email: parsed.data.identifier,
       password: parsed.data.password,
       rememberMe: parsed.data.rememberMe,
       ipAddress,
@@ -36,11 +38,17 @@ export async function POST(request: NextRequest) {
     // Strict session rotation: revoke any prior session cookie carried by the browser
     revokeExistingRequestSession(request);
 
+    const existingQuick = getQuickAccessContext(extractQuickAccessToken(request));
+    const hasQuickPin = Boolean(
+      existingQuick && existingQuick.userId === result.user.id
+    );
+
     const allowFallback =
       Boolean(body?.iframeFallback) && isIframeBearerFallbackEnabled();
 
     const response = NextResponse.json({
       user: result.user,
+      hasQuickPin,
       ...(allowFallback ? { fallbackSessionToken: result.sessionToken } : {}),
     });
     setSessionCookie(response, result.sessionToken, result.expiresAt, request);

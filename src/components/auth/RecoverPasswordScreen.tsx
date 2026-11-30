@@ -3,12 +3,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, KeyRound } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, User } from "lucide-react";
+import { WalkLogo } from "@/components/brand/WalkLogo";
 import {
   evaluatePasswordStrength,
-  validateEmailClient,
+  validateIdentifierClient,
 } from "./auth-helpers";
 import {
+  AuthBackButton,
   AuthButton,
   AuthCardTransition,
   AuthFeedback,
@@ -21,13 +23,13 @@ export function RecoverPasswordScreen({
 }: {
   initialToken?: string;
 }) {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [token, setToken] = useState(initialToken);
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -42,9 +44,9 @@ export function RecoverPasswordScreen({
     e.preventDefault();
     if (submittingRef.current) return;
 
-    const mailErr = validateEmailClient(email);
-    setEmailError(mailErr);
-    if (mailErr) return;
+    const idErr = validateIdentifierClient(identifier);
+    setIdentifierError(idErr);
+    if (idErr) return;
 
     submittingRef.current = true;
     setLoading(true);
@@ -56,11 +58,17 @@ export function RecoverPasswordScreen({
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          email: identifier.trim(),
+        }),
       });
 
-      let data: { error?: string; message?: string; devResetToken?: string } | null =
-        null;
+      let data: {
+        error?: string;
+        message?: string;
+        devResetToken?: string;
+      } | null = null;
       try {
         data = await res.json();
       } catch {
@@ -77,7 +85,7 @@ export function RecoverPasswordScreen({
       // Always display a neutral message so account existence is never leaked
       setMessage(
         data?.message ||
-          "Se existir uma conta associada a este e-mail, enviámos instruções de recuperação."
+          "Se existir uma conta associada a estes dados, enviámos instruções de recuperação."
       );
       if (data?.devResetToken) {
         setDevResetToken(data.devResetToken);
@@ -97,7 +105,9 @@ export function RecoverPasswordScreen({
     if (submittingRef.current) return;
 
     const tokErr =
-      token.trim().length < 16 ? "Introduz um token de recuperação válido." : null;
+      token.trim().length < 16
+        ? "Introduz um token de recuperação válido."
+        : null;
     const passErr = !strength.isValid
       ? "Cumpre todos os requisitos mínimos da nova palavra-passe."
       : null;
@@ -134,7 +144,7 @@ export function RecoverPasswordScreen({
 
       setMessage(
         data?.message ||
-          "Palavra-passe redefinida com sucesso. Inicia sessão novamente."
+          "Palavra-passe redefinida com sucesso. Todas as sessões e PINs anteriores foram encerrados."
       );
       setResetDone(true);
       setToken("");
@@ -150,19 +160,24 @@ export function RecoverPasswordScreen({
   }
 
   return (
-    <div className="w-full max-w-[460px] mx-auto">
+    <div className="mx-auto w-full max-w-[440px]">
       <AuthCardTransition className="space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#21F58A]/25 bg-[#008542]/20 text-[#21F58A]">
+        <div className="flex items-center justify-between">
+          <AuthBackButton href="/entrar" label="Voltar ao início de sessão" />
+          <WalkLogo variant="dark" size="sm" />
+        </div>
+
+        <div className="space-y-2.5 text-center">
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#CBE7D7] bg-[#EEF8F2] text-[#075B3C]">
             <KeyRound className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-[1.65rem] font-bold tracking-[-0.025em] text-[#050807] sm:text-[1.8rem]">
             Recuperar palavra-passe
           </h1>
-          <p className="text-sm text-white/65 leading-relaxed">
+          <p className="text-sm leading-relaxed text-[#5B6660]">
             {token
-              ? "Define uma nova palavra-passe segura. Todas as sessões anteriores serão encerradas automaticamente."
-              : "Introduz o teu e-mail para receberes instruções de recuperação da tua conta."}
+              ? "Define uma nova palavra-passe segura. Todas as sessões e acessos rápidos por PIN serão encerrados automaticamente."
+              : "Introduz o teu e-mail ou número de telefone associado para receberes instruções de recuperação."}
           </p>
         </div>
 
@@ -184,7 +199,7 @@ export function RecoverPasswordScreen({
               <div className="pt-2.5">
                 <Link
                   href="/entrar"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#008542] px-5 text-sm font-semibold text-white hover:bg-[#00994C] transition-colors"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[#075B3C] px-5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#087A4B]"
                 >
                   Entrar na WALK
                 </Link>
@@ -194,11 +209,11 @@ export function RecoverPasswordScreen({
         )}
 
         {devResetToken && !resetDone && (
-          <div className="rounded-2xl border border-[#21F58A]/25 bg-[#008542]/15 p-4 space-y-3 text-xs text-white/85">
-            <p className="font-semibold text-[#21F58A]">
+          <div className="space-y-3 rounded-2xl border border-[#CBE7D7] bg-[#F2FBF6] p-4 text-xs text-[#38433E]">
+            <p className="font-semibold text-[#075B3C]">
               Ambiente de demonstração (sem SMTP externo)
             </p>
-            <p className="leading-relaxed text-white/75">
+            <p className="leading-relaxed">
               Foi gerado um token de recuperação de uso único válido por 30
               minutos para testares o fluxo completo de redefinição.
             </p>
@@ -218,91 +233,102 @@ export function RecoverPasswordScreen({
           </div>
         )}
 
-        {!resetDone && (!token ? (
-          <form onSubmit={handleRequestReset} noValidate className="space-y-4">
-            <AuthField
-              id="recover-email"
-              label="E-mail da conta"
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              required
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (emailError) setEmailError(null);
-                if (formError) setFormError(null);
-              }}
-              error={emailError}
-              placeholder="nome@exemplo.com"
-            />
-            <AuthButton type="submit" loading={loading}>
-              Solicitar recuperação
-            </AuthButton>
-          </form>
-        ) : (
-          <form onSubmit={handleCompleteReset} noValidate className="space-y-4">
-            <AuthField
-              id="recover-token"
-              label="Token de recuperação"
-              name="token"
-              required
-              value={token}
-              onChange={(e) => {
-                setToken(e.target.value);
-                if (tokenError) setTokenError(null);
-              }}
-              error={tokenError}
-              placeholder="Token recebido"
-            />
-            <div className="space-y-2">
+        {!resetDone &&
+          (!token ? (
+            <form
+              onSubmit={handleRequestReset}
+              noValidate
+              className="space-y-4"
+            >
               <AuthField
-                id="recover-new-password"
-                label="Nova palavra-passe"
-                type={showNewPassword ? "text" : "password"}
-                name="newPassword"
-                autoComplete="new-password"
+                id="recover-email"
+                label="E-mail ou número de telefone"
+                type="text"
+                name="identifier"
+                autoComplete="username"
+                inputMode="email"
                 required
-                value={newPassword}
+                leftIcon={<User className="h-[18px] w-[18px]" />}
+                value={identifier}
                 onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  if (passwordError) setPasswordError(null);
+                  setIdentifier(e.target.value);
+                  if (identifierError) setIdentifierError(null);
+                  if (formError) setFormError(null);
                 }}
-                error={passwordError}
-                placeholder="Cria uma nova palavra-passe segura"
-                rightSlot={
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((v) => !v)}
-                    aria-label={
-                      showNewPassword
-                        ? "Ocultar nova palavra-passe"
-                        : "Mostrar nova palavra-passe"
-                    }
-                    aria-pressed={showNewPassword}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A]"
-                  >
-                    {showNewPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                }
+                error={identifierError}
+                placeholder="nome@exemplo.com ou +351 912 345 678"
               />
-              <PasswordStrengthMeter strength={strength} />
-            </div>
-            <AuthButton type="submit" loading={loading}>
-              Redefinir palavra-passe
-            </AuthButton>
-          </form>
-        ))}
+              <AuthButton type="submit" loading={loading}>
+                Solicitar recuperação
+              </AuthButton>
+            </form>
+          ) : (
+            <form
+              onSubmit={handleCompleteReset}
+              noValidate
+              className="space-y-4"
+            >
+              <AuthField
+                id="recover-token"
+                label="Token de recuperação"
+                name="token"
+                required
+                value={token}
+                onChange={(e) => {
+                  setToken(e.target.value);
+                  if (tokenError) setTokenError(null);
+                }}
+                error={tokenError}
+                placeholder="Token recebido"
+              />
+              <div className="space-y-2">
+                <AuthField
+                  id="recover-new-password"
+                  label="Nova palavra-passe"
+                  type={showNewPassword ? "text" : "password"}
+                  name="newPassword"
+                  autoComplete="new-password"
+                  required
+                  leftIcon={<Lock className="h-[18px] w-[18px]" />}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
+                  }}
+                  error={passwordError}
+                  placeholder="Cria uma nova palavra-passe segura"
+                  rightSlot={
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      aria-label={
+                        showNewPassword
+                          ? "Ocultar nova palavra-passe"
+                          : "Mostrar nova palavra-passe"
+                      }
+                      aria-pressed={showNewPassword}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#6B7670] transition-colors hover:bg-[#F3F6F4] hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
+                    >
+                      {showNewPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  }
+                />
+                <PasswordStrengthMeter strength={strength} />
+              </div>
+              <AuthButton type="submit" loading={loading}>
+                Redefinir palavra-passe
+              </AuthButton>
+            </form>
+          ))}
 
         <div className="pt-1 text-center">
           <Link
             href="/entrar"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-[#21F58A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5B6660] transition-colors hover:text-[#075B3C]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Voltar ao início de sessão

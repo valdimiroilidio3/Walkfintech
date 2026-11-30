@@ -118,14 +118,14 @@ export function OtpCodeInput({
           onFocus={(e) => e.currentTarget.select()}
           className={cn(
             "h-14 w-11 sm:h-16 sm:w-12 rounded-2xl border text-center text-xl sm:text-2xl font-bold tracking-wider transition-all",
-            "bg-[#111713] text-[#FFFFFF] caret-[#21F58A]",
-            "focus:outline-none focus:ring-2 focus:ring-[#21F58A]/35",
+            "bg-[#FFFFFF] text-[#050807] caret-[#075B3C]",
+            "focus:outline-none focus:ring-2 focus:ring-[#075B3C]/20",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             hasError
-              ? "border-[#F87171]/80 focus:border-[#F87171]"
+              ? "border-[#DC2626] focus:border-[#DC2626]"
               : digit
-                ? "border-[#21F58A]/70 bg-[#003328]/45"
-                : "border-white/15 hover:border-white/30 focus:border-[#21F58A]"
+                ? "border-[#075B3C] bg-[#F2FBF6]"
+                : "border-[#DCE2DF] hover:border-[#B9C5BF] focus:border-[#075B3C]"
           )}
         />
       ))}

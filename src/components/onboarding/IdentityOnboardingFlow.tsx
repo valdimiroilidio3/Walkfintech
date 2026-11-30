@@ -551,7 +551,9 @@ export function IdentityOnboardingFlow({
     }
   }
 
-  async function handleContinueToApp() {
+  async function handleContinueToApp(
+    destination: "/app" | "/configurar-pin" = "/app"
+  ) {
     if (finishingOnboarding) return;
     setFinishingOnboarding(true);
     setGlobalError(null);
@@ -575,7 +577,7 @@ export function IdentityOnboardingFlow({
         setGlobalError(data.error || "Não foi possível abrir o dashboard.");
         return;
       }
-      window.location.assign("/app");
+      window.location.assign(destination);
     } catch {
       setGlobalError("Falha de rede ao concluir o onboarding.");
     } finally {
@@ -1552,9 +1554,18 @@ export function IdentityOnboardingFlow({
                             }
                             loading={finishingOnboarding}
                             disabled={!emailVerified || kycStatus === "rejected"}
-                            onClick={() => void handleContinueToApp()}
+                            onClick={() => void handleContinueToApp("/app")}
                           >
                             Continuar para a aplicação WALK
+                          </AuthButton>
+                          <AuthButton
+                            type="button"
+                            variant="secondary"
+                            loading={finishingOnboarding}
+                            disabled={!emailVerified || kycStatus === "rejected"}
+                            onClick={() => void handleContinueToApp("/configurar-pin")}
+                          >
+                            Configurar PIN de 4 dígitos
                           </AuthButton>
                         </div>
                       </div>

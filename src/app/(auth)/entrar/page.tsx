@@ -7,13 +7,14 @@ import {
 } from "@/components/auth/LoginScreen";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import { getAuthProvidersStatus } from "@/lib/services/oauth.service";
+import { getServerQuickAccessContext } from "@/lib/services/pin.service";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Entrar na WALK — WALK Fintech",
   description:
-    "Inicia sessão na tua conta WALK com Google, Apple ou e-mail e palavra-passe para gerir contas multimoeda, cartões e movimentos.",
+    "Inicia sessão na tua conta WALK com e-mail, número de telefone ou PIN de acesso rápido.",
 };
 
 export default async function EntrarPage({
@@ -23,6 +24,7 @@ export default async function EntrarPage({
     expired?: string;
     demo?: string;
     next?: string;
+    reset_pin?: string;
     oauth_error?: string;
     provider?: string;
     link?: string;
@@ -32,6 +34,7 @@ export default async function EntrarPage({
   const params = await searchParams;
   const expired = params?.expired === "1";
   const demo = params?.demo === "1";
+  const resetPin = params?.reset_pin === "1";
   const safeNext = getSafeNextPath(params?.next);
   const oauthError = params?.oauth_error || null;
   const oauthProvider = params?.provider || null;
@@ -45,7 +48,7 @@ export default async function EntrarPage({
       ? { provider: oauthProvider, maskedEmail: linkEmail }
       : null;
 
-  if (!expired && !demo && !linkPending && !oauthError) {
+  if (!expired && !demo && !linkPending && !oauthError && !resetPin) {
     const ctx = await getAuthenticatedContext();
     if (ctx) {
       redirect(
@@ -55,15 +58,18 @@ export default async function EntrarPage({
   }
 
   const providers = getAuthProvidersStatus();
+  const quickCtx = await getServerQuickAccessContext();
 
   return (
     <LoginScreen
       initialExpired={expired}
       initialWantDemo={demo}
+      initialResetPin={resetPin}
       initialNext={safeNext}
       initialOAuthError={oauthError}
       initialOAuthProvider={oauthProvider}
       initialLinkPending={linkPending}
+      initialHasQuickPin={Boolean(quickCtx)}
       providers={{
         google: { configured: providers.google.configured },
         apple: { configured: providers.apple.configured },

@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     const result = registerUser({
       fullName: parsed.data.fullName,
       email: parsed.data.email,
+      phone: parsed.data.phone,
       password: parsed.data.password,
       country: parsed.data.country,
       ipAddress,

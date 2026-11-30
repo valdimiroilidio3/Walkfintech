@@ -62,11 +62,12 @@ describe("Parte 1 — Experiência de Autenticação WALK (sem abas, autenticaç
     expect(html).not.toContain('role="tab"');
     expect(html).not.toContain('role="tablist"');
 
-    // Honest email-only auth when no OAuth provider is configured on the server
+    // Honest email/phone auth when no OAuth provider is configured on the server
     expect(html).not.toContain("Continuar com Apple");
     expect(html).not.toContain("Continuar com Google");
+    expect(html).toContain("Bem-vindo de volta");
     expect(html).toContain("Entrar na WALK");
-    expect(html).toContain('type="email"');
+    expect(html).toContain('id="login-email"');
     expect(html).toContain('type="password"');
     expect(html).toContain('href="/recuperar-password"');
 

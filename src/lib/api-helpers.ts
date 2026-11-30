@@ -11,6 +11,7 @@ import {
   OAUTH_LINK_COOKIE_NAME,
   OAUTH_TX_COOKIE_NAME,
 } from "./services/oauth.service";
+import { QUICK_ACCESS_COOKIE_NAME } from "./services/pin.service";
 import type { UserProfile } from "./types";
 
 export function getClientMeta(request: NextRequest): {
@@ -308,6 +309,64 @@ export function clearOAuthLinkCookie(
     sameSite: secureContext ? "none" : "lax",
     secure: secureContext,
     path: "/api/auth/oauth",
+    maxAge: 0,
+  });
+}
+
+export function extractQuickAccessToken(request: NextRequest): string | undefined {
+  return request.cookies.get(QUICK_ACCESS_COOKIE_NAME)?.value;
+}
+
+export function setQuickAccessCookie(
+  response: NextResponse,
+  rawDeviceToken: string,
+  expiresAtIso: string,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  if (secureContext) {
+    response.cookies.set(QUICK_ACCESS_COOKIE_NAME, rawDeviceToken, {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      expires: new Date(expiresAtIso),
+    });
+    return;
+  }
+
+  response.cookies.set(QUICK_ACCESS_COOKIE_NAME, rawDeviceToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false,
+    path: "/",
+    expires: new Date(expiresAtIso),
+  });
+}
+
+export function clearQuickAccessCookie(
+  response: NextResponse,
+  request?: NextRequest
+): void {
+  const secureContext = isHttpsRequest(request);
+  if (secureContext) {
+    response.cookies.set(QUICK_ACCESS_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      maxAge: 0,
+    });
+    return;
+  }
+
+  response.cookies.set(QUICK_ACCESS_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false,
+    path: "/",
     maxAge: 0,
   });
 }
