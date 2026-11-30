@@ -1,19 +1,17 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { TrendingDown } from "lucide-react";
 import {
   DEMO_EXPENSE_SERIES,
   DEMO_TRANSACTIONS_PREVIEW,
-  WALK_LANDING_TRANSITIONS,
 } from "./landing-tokens";
+import { MotionSvgStroke } from "./motion/WalkMotionPrimitives";
 
 /**
- * Animated SVG financial expense curve with one-shot initial draw animation
- * (respects prefers-reduced-motion; zero continuous loops).
+ * Animated SVG financial expense curve with one-shot viewport stroke draw
+ * (visible-first in SSR, respects prefers-reduced-motion; zero continuous loops).
  */
 export function FinancialChart() {
-  const prefersReducedMotion = useReducedMotion();
 
   // Map 7 demo points onto a clean 220x84 SVG chart
   const width = 220;
@@ -86,30 +84,17 @@ export function FinancialChart() {
           strokeDasharray="3 3"
         />
 
-        {/* Area fill */}
-        <motion.path
-          d={areaPath}
-          fill="url(#walk-chart-area)"
-          initial={prefersReducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.65, delay: 0.25 }}
-        />
+        {/* Area fill (visible-first, zero opacity:0 SSR trap) */}
+        <path d={areaPath} fill="url(#walk-chart-area)" />
 
-        {/* Animated stroke curve */}
-        <motion.path
+        {/* Animated stroke curve drawn on viewport entry */}
+        <MotionSvgStroke
           d={linePath}
           fill="none"
           stroke="#00F58A"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={prefersReducedMotion ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{
-            duration: 0.9,
-            delay: 0.2,
-            ease: WALK_LANDING_TRANSITIONS.cinematicEase,
-          }}
+          strokeWidth={2.2}
+          delay={0.12}
+          duration={0.95}
         />
 
         {/* Highlight endpoint dot */}

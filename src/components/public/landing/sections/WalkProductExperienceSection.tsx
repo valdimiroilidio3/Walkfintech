@@ -13,9 +13,14 @@ import {
   Wifi,
 } from "lucide-react";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
-import { WALK_LANDING_TRANSITIONS } from "../landing-tokens";
 import { DesktopParallaxLayer, EditorialReveal } from "./WalkBelowHeroMotion";
 import { WalkSpotlightCard } from "./WalkSpotlightCard";
+import {
+  MotionInteractiveCard3DStage,
+  MotionMaskText,
+  MotionScrollDepthStage,
+} from "../motion/WalkMotionPrimitives";
+import { WALK_MOTION } from "../motion/walk-motion-system";
 
 type CardFormatId = "virtual" | "physical" | "disposable";
 
@@ -123,9 +128,8 @@ export function WalkProductExperienceSection() {
               id="walk-experience-heading"
               className="mt-4 text-[clamp(1.9rem,4.4vw,3rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[#111413]"
             >
-              O teu cartão.
-              <br />
-              O teu controlo.
+              <MotionMaskText>O teu cartão.</MotionMaskText>
+              <MotionMaskText delay={0.08}>O teu controlo.</MotionMaskText>
             </h2>
 
             <p className="mt-4 text-[15px] sm:text-[16px] leading-[1.62] text-[#4E5953]">
@@ -173,7 +177,11 @@ export function WalkProductExperienceSection() {
           </EditorialReveal>
 
           {/* Right Commanding Full-Width Dark Obsidian WALK Card Management Studio */}
-          <div className="lg:col-span-7">
+          <MotionScrollDepthStage
+            targetRef={sectionRef}
+            yOffset={14}
+            className="lg:col-span-7"
+          >
             <WalkSpotlightCard
               as="div"
               spotlightTone="lime"
@@ -239,36 +247,37 @@ export function WalkProductExperienceSection() {
 
               {/* Studio Body: Generous WALK Card Plane + Live Control Deck */}
               <div className="relative z-10 mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
-                {/* Large Prominent WALK Card with subtle desktop scroll parallax */}
+                {/* Large Prominent WALK Card with subtle desktop scroll parallax + cursor-reactive 3D stage */}
                 <DesktopParallaxLayer
                   targetRef={sectionRef}
                   offset={8}
                   className="sm:col-span-7"
                 >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeCard.id}
-                      initial={
-                        prefersReducedMotion
-                          ? false
-                          : { opacity: 0.85, y: 6, scale: 0.99 }
-                      }
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={
-                        prefersReducedMotion
-                          ? undefined
-                          : { opacity: 0.85, y: -4, scale: 0.99 }
-                      }
-                      transition={{
-                        duration: 0.24,
-                        ease: WALK_LANDING_TRANSITIONS.cinematicEase,
-                      }}
-                      className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between shadow-[0_26px_60px_rgba(0,0,0,0.58)]"
-                      style={{
-                        background: activeCard.surfaceBg,
-                        border: activeCard.border,
-                      }}
-                    >
+                  <MotionInteractiveCard3DStage
+                    maxTiltDeg={6.5}
+                    testId="walk-studio-3d-card-stage"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={activeCard.id}
+                        initial={
+                          prefersReducedMotion
+                            ? false
+                            : { rotateY: -10, y: 6, scale: 0.97 }
+                        }
+                        animate={{ rotateY: 0, y: 0, scale: 1 }}
+                        exit={
+                          prefersReducedMotion
+                            ? undefined
+                            : { rotateY: 10, y: -4, scale: 0.97 }
+                        }
+                        transition={WALK_MOTION.spring.card3D}
+                        className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between shadow-[0_26px_60px_rgba(0,0,0,0.58)]"
+                        style={{
+                          background: activeCard.surfaceBg,
+                          border: activeCard.border,
+                        }}
+                      >
                       {/* Watermark emblem */}
                       <svg
                         aria-hidden="true"
@@ -393,6 +402,7 @@ export function WalkProductExperienceSection() {
                       )}
                     </motion.div>
                   </AnimatePresence>
+                  </MotionInteractiveCard3DStage>
                 </DesktopParallaxLayer>
 
                 {/* Live Interactive Control Deck */}
@@ -523,7 +533,7 @@ export function WalkProductExperienceSection() {
                 </div>
               </div>
             </WalkSpotlightCard>
-          </div>
+          </MotionScrollDepthStage>
         </div>
       </div>
     </section>

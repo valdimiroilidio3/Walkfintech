@@ -7,6 +7,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
 import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
 import { WalkInteractiveCard3D } from "@/components/public/landing/WalkInteractiveCard3D";
+import { WALK_MOTION } from "@/components/public/landing/motion/walk-motion-system";
 import {
   DEMO_EXPENSE_SERIES,
   DEMO_TRANSACTIONS_PREVIEW,
@@ -287,6 +288,42 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     // Zero browser motion-sensor permission prompts
     expect(benefitsHtml).not.toContain("DeviceOrientationEvent");
     expect(benefitsHtml).not.toContain("requestPermission");
+  });
+
+  it("enforces WALK Master Motion System tokens, visible-first SSR across Hero + all sections, 3D card & app stages, and SVG stroke-draw choreography", () => {
+    mockUsePathname.mockReturnValue("/");
+
+    // Motion tokens define custom non-linear curves & bounded viewport cadence
+    expect(WALK_MOTION.ease.cinematic).toHaveLength(4);
+    expect(WALK_MOTION.ease.maskReveal).toHaveLength(4);
+    expect(WALK_MOTION.viewport.once).toBe(true);
+
+    const html = renderToStaticMarkup(<HomePage />);
+    const footerHtml = renderToStaticMarkup(<PublicFooter />);
+
+    // Global top scroll progress hairline
+    expect(html).toContain('data-testid="walk-scroll-progress-rail"');
+
+    // Visible-first invariant across the ENTIRE landing page (including Hero) and Footer:
+    // content stays readable even if client JS/animation hydration fails
+    expect(html).not.toMatch(/opacity\s*:\s*0(?:\s|;|"|'|$)/i);
+    expect(footerHtml).not.toMatch(/opacity\s*:\s*0(?:\s|;|"|'|$)/i);
+
+    // 3D interactive Card Studio stage (#cartoes)
+    expect(html).toContain('data-testid="walk-studio-3d-card-stage"');
+    expect(html).toContain('data-walk-3d-stage="active"');
+
+    // Interactive WALK App 3D Demonstration Stage (#como-funciona) clearly marked as Demo
+    expect(html).toContain('data-testid="walk-app-interactive-stage"');
+    expect(html).toContain('data-testid="walk-app-3d-phone-stage"');
+    expect(html).toContain("WALK App · Demonstração interativa");
+    expect(html).toContain("Valores ilustrativos · Sem dados reais");
+    expect(html).toContain("Carteira &amp; Moedas");
+    expect(html).toContain("Análise &amp; Movimentos");
+
+    // SVG stroke-draw choreography active on security shields, closing horizon & footer hairline
+    expect(html).toContain('pathLength="1"');
+    expect(footerHtml).toContain('pathLength="1"');
   });
 
   it("renders WalkHeroSection and WalkInteractiveCard3D with accessible heading landmark and zero fake card numbers", () => {

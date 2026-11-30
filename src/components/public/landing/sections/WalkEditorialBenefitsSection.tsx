@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -11,8 +12,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
-import { EditorialReveal, FloatingAmbient } from "./WalkBelowHeroMotion";
+import {
+  DesktopParallaxLayer,
+  EditorialReveal,
+  FloatingAmbient,
+} from "./WalkBelowHeroMotion";
 import { WalkSpotlightCard } from "./WalkSpotlightCard";
+import { MotionMaskText, MotionSvgStroke } from "../motion/WalkMotionPrimitives";
 
 const REAL_ACCOUNT_MODULES = [
   { href: "/contas", label: "Contas multimoeda", icon: Globe },
@@ -42,13 +48,15 @@ const REAL_SECURITY_PILLS = [
  */
 export function WalkEditorialBenefitsSection() {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   return (
     <section
+      ref={sectionRef}
       id="funcionalidades"
       aria-labelledby="walk-benefits-heading"
       data-testid="walk-section-benefits"
-      className="scroll-mt-20 w-full max-w-full overflow-x-clip bg-[#F4F6F5] text-[#141716]"
+      className="relative scroll-mt-20 w-full max-w-full overflow-x-clip bg-[#F4F6F5] text-[#141716]"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
         {/* Editorial Section Header */}
@@ -61,7 +69,7 @@ export function WalkEditorialBenefitsSection() {
               id="walk-benefits-heading"
               className="mt-3.5 text-[clamp(2rem,4.6vw,3.15rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#080A08]"
             >
-              Por que escolher a WALK?
+              <MotionMaskText>Por que escolher a WALK?</MotionMaskText>
             </h2>
           </div>
           <p className="max-w-md text-[15px] sm:text-[16px] leading-[1.6] text-[#4E5953]">
@@ -154,11 +162,16 @@ export function WalkEditorialBenefitsSection() {
                   </span>
                 </div>
 
-                <FloatingAmbient
-                  amplitude={4}
-                  duration={5.8}
-                  className="mx-auto sm:ml-auto sm:mr-0 w-full max-w-[356px] px-1.5 py-2 sm:px-0"
+                <DesktopParallaxLayer
+                  targetRef={sectionRef}
+                  offset={8}
+                  className="mx-auto sm:ml-auto sm:mr-0 w-full max-w-[356px]"
                 >
+                  <FloatingAmbient
+                    amplitude={4}
+                    duration={5.8}
+                    className="w-full px-1.5 py-2 sm:px-0"
+                  >
                   <div className="relative" style={{ perspective: "1000px" }}>
                     {/* Sculpted back-layer shadow card for genuine 3D parallax depth */}
                     <div
@@ -267,7 +280,8 @@ export function WalkEditorialBenefitsSection() {
                       </div>
                     </div>
                   </div>
-                </FloatingAmbient>
+                  </FloatingAmbient>
+                </DesktopParallaxLayer>
               </div>
             </WalkSpotlightCard>
           </EditorialReveal>
@@ -650,19 +664,24 @@ export function WalkEditorialBenefitsSection() {
                       style={{ transformOrigin: "90px 90px" }}
                     />
 
-                    {/* Sculpted Volumetric Outer Shield */}
+                    {/* Sculpted Volumetric Outer Shield (body + SVG stroke draw on viewport entry) */}
                     <path
                       d="M90 28 L138 46 V88 C138 119 117 141 90 153 C63 141 42 119 42 88 V46 L90 28 Z"
                       fill="url(#walk-card3-shield-fill)"
+                    />
+                    <MotionSvgStroke
+                      d="M90 28 L138 46 V88 C138 119 117 141 90 153 C63 141 42 119 42 88 V46 L90 28 Z"
                       stroke="url(#walk-card3-shield-rim)"
-                      strokeWidth="2.2"
+                      strokeWidth={2.2}
+                      duration={1.05}
                     />
                     {/* Inner Bevel Depth Layer */}
-                    <path
+                    <MotionSvgStroke
                       d="M90 38 L129 53 V88 C129 113 112 132 90 142 C68 132 51 113 51 88 V53 L90 38 Z"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.12"
-                      strokeWidth="1"
+                      stroke="rgba(255, 255, 255, 0.16)"
+                      strokeWidth={1.1}
+                      delay={0.18}
+                      duration={0.95}
                     />
 
                     {/* Official WALK Emblem inside shield */}

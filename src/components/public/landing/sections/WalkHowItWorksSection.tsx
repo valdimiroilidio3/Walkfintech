@@ -1,7 +1,26 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, SlidersHorizontal, UserPlus, Wallet } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  BarChart3,
+  SlidersHorizontal,
+  Smartphone,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
+import { AnalyticsPhoneContent } from "../AnalyticsPhoneContent";
+import { PhoneMockup } from "../PhoneMockup";
+import { WalletPhoneContent } from "../WalletPhoneContent";
+import type { DemoCurrencyCode } from "../landing-tokens";
+import {
+  MotionInteractiveCard3DStage,
+  MotionMaskText,
+  MotionScrollDepthStage,
+} from "../motion/WalkMotionPrimitives";
+import { WALK_MOTION, WALK_VARIANTS } from "../motion/walk-motion-system";
 import { EditorialReveal, ScrollProgressLine } from "./WalkBelowHeroMotion";
 import { WalkSpotlightCard } from "./WalkSpotlightCard";
 
@@ -32,18 +51,46 @@ const REAL_ONBOARDING_FLOW = [
   },
 ] as const;
 
+type AppScreenId = "wallet" | "analytics";
+
+const APP_DEMO_SCREENS: readonly {
+  id: AppScreenId;
+  label: string;
+  caption: string;
+  icon: typeof Wallet;
+}[] = [
+  {
+    id: "wallet",
+    label: "Carteira & Moedas",
+    caption: "Alterna entre EUR, USD, GBP e MZN com saldo e cartão demonstrativos.",
+    icon: Wallet,
+  },
+  {
+    id: "analytics",
+    label: "Análise & Movimentos",
+    caption: "Visualiza evolução de despesas e movimentos ilustrativos do ledger.",
+    icon: BarChart3,
+  },
+] as const;
+
 /**
- * Section D — Connected 3-Step Real Product Flow (#como-funciona).
- * Architectural editorial progression with an animated horizontal connecting
- * track on desktop and clean vertical rhythm on mobile.
+ * Section D — Connected 3-Step Real Product Flow & Interactive WALK App Stage (#como-funciona).
+ * Architectural editorial progression with an animated scroll-linked track,
+ * paired with a 3D interactive smartphone demo powered by WALK's real preview components.
  */
 export function WalkHowItWorksSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [activeScreen, setActiveScreen] = useState<AppScreenId>("wallet");
+  const [demoCurrency, setDemoCurrency] = useState<DemoCurrencyCode>("EUR");
+
   return (
     <section
+      ref={sectionRef}
       id="como-funciona"
       aria-labelledby="como-funciona-heading"
       data-testid="walk-section-how-it-works"
-      className="scroll-mt-20 w-full max-w-full overflow-x-clip border-t border-[#E3E8E5] bg-[#FAFBF9] text-[#141716]"
+      className="relative scroll-mt-20 w-full max-w-full overflow-x-clip border-t border-[#E3E8E5] bg-[#FAFBF9] text-[#141716]"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <EditorialReveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -55,7 +102,7 @@ export function WalkHowItWorksSection() {
               id="como-funciona-heading"
               className="mt-4 text-[clamp(1.9rem,4.6vw,2.95rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#111413]"
             >
-              Como funciona o cartão WALK
+              <MotionMaskText>Como funciona o cartão WALK</MotionMaskText>
             </h2>
             <p className="mt-3 max-w-xl text-[15px] sm:text-[16px] leading-[1.6] text-[#525E58]">
               Da abertura da conta ao acompanhamento diário das tuas operações —
@@ -142,6 +189,178 @@ export function WalkHowItWorksSection() {
             })}
           </ol>
         </div>
+
+        {/* WALK App Interactive 3D Demonstration Stage (clearly labeled Demo) */}
+        <MotionScrollDepthStage
+          targetRef={sectionRef}
+          yOffset={14}
+          className="mt-12 lg:mt-16"
+        >
+          <WalkSpotlightCard
+            as="div"
+            testId="walk-app-interactive-stage"
+            spotlightTone="emerald"
+            className="rounded-[28px] border border-white/[0.10] bg-[#070B09] p-6 sm:p-8 lg:p-10 text-[#F5F7F6] shadow-[0_28px_72px_rgba(5,12,8,0.22)] hover:border-[#00F58A]/30"
+          >
+            {/* Architectural SVG Luminous Ring Backdrop (crisp SVG, zero CSS blur halos) */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1120 460"
+              fill="none"
+              preserveAspectRatio="xMaxYMid slice"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none"
+            >
+              <defs>
+                <radialGradient id="walk-app-stage-ring" cx="76%" cy="50%" r="42%">
+                  <stop offset="0%" stopColor="#00F58A" stopOpacity="0.22" />
+                  <stop offset="48%" stopColor="#B9FF00" stopOpacity="0.09" />
+                  <stop offset="100%" stopColor="#070B09" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="walk-app-orbit-arc" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.65" />
+                  <stop offset="50%" stopColor="#00F58A" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#070B09" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <rect width="1120" height="460" fill="url(#walk-app-stage-ring)" />
+              <circle
+                cx="840"
+                cy="230"
+                r="184"
+                stroke="url(#walk-app-orbit-arc)"
+                strokeWidth="1.6"
+              />
+              <circle
+                cx="840"
+                cy="230"
+                r="224"
+                stroke="#00F58A"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+                strokeDasharray="6 8"
+              />
+            </svg>
+
+            <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+              {/* Left Narrative + Screen Switcher */}
+              <div className="lg:col-span-6 space-y-5">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#00F58A]/25 bg-[#0D1A14] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#00F58A]">
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>WALK App · Demonstração interativa</span>
+                </div>
+
+                <h3 className="text-2xl sm:text-[2rem] font-bold leading-[1.1] tracking-[-0.028em] text-[#F5F7F6]">
+                  Explora a experiência real da aplicação antes de entrar.
+                </h3>
+
+                <p className="max-w-lg text-sm sm:text-[15px] leading-[1.65] text-[#9EA9A3]">
+                  Alterna entre a carteira multimoeda e a análise semanal
+                  demonstrativa. Todos os saldos e movimentos apresentados no
+                  ecrã ao lado são meramente ilustrativos.
+                </p>
+
+                {/* Interactive Screen Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Ecrãs demonstrativos da WALK App"
+                  className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 pt-1"
+                >
+                  {APP_DEMO_SCREENS.map((screen) => {
+                    const Icon = screen.icon;
+                    const active = activeScreen === screen.id;
+                    return (
+                      <button
+                        key={screen.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveScreen(screen.id)}
+                        className={`group/tab flex flex-col items-start rounded-2xl border p-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] ${
+                          active
+                            ? "border-[#B9FF00]/55 bg-[#121D16] shadow-[0_12px_32px_rgba(185,255,0,0.08)]"
+                            : "border-white/[0.09] bg-[#0C110E] hover:border-white/[0.22]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
+                              active
+                                ? "bg-[#B9FF00] text-[#080A08]"
+                                : "bg-white/[0.07] text-[#A2ABA6] group-hover/tab:text-[#F5F7F6]"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <Icon className="h-4 w-4" strokeWidth={2.1} />
+                          </span>
+                          <span className="text-sm font-bold text-[#F5F7F6]">
+                            {screen.label}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed text-[#94A09A]">
+                          {screen.caption}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/entrar?demo=1"
+                    className="group/demo inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#B9FF00] px-6 text-sm font-bold text-[#080A08] transition-all hover:bg-[#CAFF42] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF70]"
+                  >
+                    <span>Abrir conta demo completa</span>
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover/demo:translate-x-0.5"
+                      strokeWidth={2.4}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <span className="text-[11.5px] font-medium text-[#7F8B85]">
+                    Valores ilustrativos · Sem dados reais
+                  </span>
+                </div>
+              </div>
+
+              {/* Right 3D Smartphone Stage with Screen Transitions */}
+              <div className="lg:col-span-6 flex justify-center">
+                <MotionInteractiveCard3DStage
+                  maxTiltDeg={4.2}
+                  testId="walk-app-3d-phone-stage"
+                  className="w-full max-w-[306px]"
+                >
+                  <PhoneMockup
+                    elevation="front"
+                    ariaLabel="Demonstração interativa da aplicação móvel WALK"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={activeScreen}
+                        variants={WALK_VARIANTS.appScreen}
+                        initial={prefersReducedMotion ? false : "enter"}
+                        animate="center"
+                        exit={prefersReducedMotion ? undefined : "exit"}
+                        transition={{
+                          duration: WALK_MOTION.duration.fast,
+                          ease: WALK_MOTION.ease.cinematic,
+                        }}
+                      >
+                        {activeScreen === "wallet" ? (
+                          <WalletPhoneContent
+                            selectedCurrency={demoCurrency}
+                            onSelectCurrency={setDemoCurrency}
+                          />
+                        ) : (
+                          <AnalyticsPhoneContent />
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </PhoneMockup>
+                </MotionInteractiveCard3DStage>
+              </div>
+            </div>
+          </WalkSpotlightCard>
+        </MotionScrollDepthStage>
       </div>
     </section>
   );
