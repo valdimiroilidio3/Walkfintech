@@ -115,7 +115,7 @@ export function WalkCard({
   });
 
   const canTilt = interactive && !prefersReducedMotion;
-  const isLivingIdle = Boolean(showcase && canTilt && !hovered && !flipped);
+  const isHoverActive = Boolean(canTilt && hovered && !flipped);
   const isMutedCard =
     status === "frozen" || status === "cancelled" || isExpired;
 
@@ -128,9 +128,10 @@ export function WalkCard({
     const centeredX = nx - 0.5;
     const centeredY = ny - 0.5;
 
-    const maxRx = showcase ? 10 : WALK_BRAND_TOKENS.depth3d.maxTiltXDeg;
-    const maxRy = showcase ? 14 : WALK_BRAND_TOKENS.depth3d.maxTiltYDeg;
-    const parallaxScale = showcase ? 1.45 : 1;
+    // Restrained, precision 3D hover tilt that preserves 100% number legibility
+    const maxRx = showcase ? 4.5 : WALK_BRAND_TOKENS.depth3d.maxTiltXDeg;
+    const maxRy = showcase ? 6 : WALK_BRAND_TOKENS.depth3d.maxTiltYDeg;
+    const parallaxScale = showcase ? 0.7 : 1;
 
     setHovered(true);
     setTilt({
@@ -169,19 +170,19 @@ export function WalkCard({
 
   const liftY =
     canTilt && hovered
-      ? -(showcase ? WALK_BRAND_TOKENS.depth3d.hoverLiftPx + 3 : WALK_BRAND_TOKENS.depth3d.hoverLiftPx)
+      ? -(showcase ? 4 : WALK_BRAND_TOKENS.depth3d.hoverLiftPx)
       : 0;
   const rotateY = (canTilt ? tilt.ry : 0) + (flipped ? 180 : 0);
   const rotateX = canTilt ? tilt.rx : 0;
 
   const cardShadow = isLightSurface
     ? hovered && canTilt
-      ? "0 38px 72px -18px rgba(0, 35, 24, 0.34), 0 14px 28px -8px rgba(0, 35, 24, 0.2)"
+      ? "0 32px 62px -18px rgba(0, 35, 24, 0.28), 0 12px 24px -8px rgba(0, 35, 24, 0.16)"
       : WALK_BRAND_TOKENS.shadows.cardLight
     : hovered && canTilt
-      ? "0 44px 86px -18px rgba(0, 0, 0, 0.78), 0 18px 34px -10px rgba(0, 0, 0, 0.56)"
+      ? "0 38px 74px -18px rgba(0, 0, 0, 0.72), 0 14px 28px -10px rgba(0, 0, 0, 0.48)"
       : showcase
-        ? "0 34px 68px -18px rgba(0, 0, 0, 0.72), 0 12px 24px -8px rgba(0, 0, 0, 0.48)"
+        ? "0 30px 60px -18px rgba(0, 0, 0, 0.68), 0 10px 22px -8px rgba(0, 0, 0, 0.44)"
         : WALK_BRAND_TOKENS.shadows.cardDark;
 
   const thicknessSlices = showcase
@@ -198,7 +199,6 @@ export function WalkCard({
       data-walk-card="true"
       data-variant={spec.id}
       data-showcase={showcase ? "true" : "false"}
-      data-living={isLivingIdle ? "true" : "false"}
       data-flipped={flipped ? "true" : "false"}
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className={cn(
@@ -213,56 +213,46 @@ export function WalkCard({
         className
       )}
       style={{
-        perspective: `${showcase ? 1100 : WALK_BRAND_TOKENS.depth3d.perspectivePx}px`,
+        perspective: `${showcase ? 1200 : WALK_BRAND_TOKENS.depth3d.perspectivePx}px`,
       }}
       onPointerMove={handlePointerMove}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerLeave}
     >
-      {/* Dynamic projected floor contact shadow */}
+      {/* Grounded contact shadow */}
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-5 rounded-full",
-          showcase ? "-bottom-4 h-8" : "-bottom-2.5 h-6",
-          isLivingIdle
-            ? "walk-card-living-shadow"
-            : "transition-transform duration-200 ease-out"
+          "pointer-events-none absolute inset-x-5 rounded-full transition-transform duration-200 ease-out",
+          showcase ? "-bottom-4 h-7" : "-bottom-2.5 h-6"
         )}
         style={{
           background: isLightSurface
-            ? "radial-gradient(ellipse at center, rgba(0, 32, 22, 0.28) 0%, rgba(0, 32, 22, 0.08) 58%, transparent 80%)"
-            : "radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 52%, transparent 78%)",
+            ? "radial-gradient(ellipse at center, rgba(0, 32, 22, 0.25) 0%, rgba(0, 32, 22, 0.07) 58%, transparent 80%)"
+            : "radial-gradient(ellipse at center, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.30) 52%, transparent 78%)",
           filter: showcase ? "blur(14px)" : "blur(10px)",
-          transform: isLivingIdle
-            ? undefined
-            : `translate3d(${-tilt.ry * 0.95}px, ${
-                (hovered && canTilt ? 7 : 0) + tilt.rx * 0.45
-              }px, 0) scaleX(${hovered && canTilt ? 0.91 : 0.96})`,
+          transform: `translate3d(${-tilt.ry * 0.7}px, ${
+            (hovered && canTilt ? 5 : 0) + tilt.rx * 0.35
+          }px, 0) scaleX(${hovered && canTilt ? 0.94 : 0.97})`,
         }}
       />
 
-      {/* Ambient surface-tinted floor bounce reflection */}
+      {/* Subtle surface-tinted ambient floor bounce */}
       {showcase && (
         <div
           aria-hidden="true"
           data-testid="walk-card-ambient-reflection"
-          className="pointer-events-none absolute -inset-x-4 -bottom-6 h-10 rounded-full opacity-55"
+          className="pointer-events-none absolute -inset-x-4 -bottom-5 h-9 rounded-full opacity-40"
           style={{
             background: `radial-gradient(ellipse at ${tilt.gx}% 50%, ${edgeCoreColor} 0%, transparent 72%)`,
-            filter: "blur(22px)",
+            filter: "blur(20px)",
           }}
         />
       )}
 
-      {/* Living 3D idle motion wrapper (smoothly yields to pointer tilt when hovered/flipped) */}
-      <div
-        className={cn(
-          "w-full [transform-style:preserve-3d]",
-          isLivingIdle && "walk-card-living-float"
-        )}
-      >
+      {/* 3D Physical Card Container (steady at rest, subtle tilt on hover only) */}
+      <div className="w-full [transform-style:preserve-3d]">
         {/* 3D Rotating Physical Card Assembly */}
         <div
           className={cn(
@@ -271,7 +261,7 @@ export function WalkCard({
               ? "transition-none"
               : hovered
                 ? "transition-transform duration-150 ease-out"
-                : "transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                : "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
             isMutedCard && "saturate-50 opacity-85"
           )}
           style={{
@@ -325,7 +315,7 @@ export function WalkCard({
             compact={compact}
             showcase={showcase}
             hideLabel={showcase || studioMode}
-            living={isLivingIdle}
+            living={isHoverActive}
             interactive={canTilt}
             specularX={tilt.gx}
             specularY={tilt.gy}

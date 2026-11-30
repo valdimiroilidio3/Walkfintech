@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { RefreshCw, Smartphone } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkIcon } from "@/components/brand/WalkIcon";
@@ -41,20 +41,29 @@ export function WalkWalletCardSelector({
   now,
   ariaLabel = "Cartões na carteira digital WALK",
 }: WalkWalletCardSelectorProps) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function selectAndFocus(nextIndex: number) {
+    const nextCard = cards[nextIndex];
+    if (!nextCard) return;
+    onSelect(nextCard.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
   function handleKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (cards.length < 2) return;
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      onSelect(cards[(index + 1) % cards.length].id);
+      selectAndFocus((index + 1) % cards.length);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      onSelect(cards[(index - 1 + cards.length) % cards.length].id);
+      selectAndFocus((index - 1 + cards.length) % cards.length);
     } else if (e.key === "Home") {
       e.preventDefault();
-      onSelect(cards[0].id);
+      selectAndFocus(0);
     } else if (e.key === "End") {
       e.preventDefault();
-      onSelect(cards[cards.length - 1].id);
+      selectAndFocus(cards.length - 1);
     }
   }
 
@@ -102,6 +111,9 @@ export function WalkWalletCardSelector({
         return (
           <button
             key={card.id}
+            ref={(el) => {
+              tabRefs.current[index] = el;
+            }}
             type="button"
             role="tab"
             data-testid={`selector-card-${card.id}`}
@@ -110,13 +122,13 @@ export function WalkWalletCardSelector({
             onClick={() => onSelect(card.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              "group relative flex shrink-0 snap-start items-center gap-3.5 rounded-2xl border px-3.5 py-3 min-h-[68px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+              "group relative flex shrink-0 snap-start items-center gap-3.5 rounded-2xl border px-3.5 py-3 min-h-[70px] text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
               useDesktopGrid
                 ? "w-[82%] min-w-[244px] max-w-[300px] md:w-full md:min-w-0 md:max-w-none"
                 : "w-[82%] min-w-[244px] max-w-[290px] sm:w-[262px]",
               isSelected
-                ? "border-walk-green bg-walk-surface shadow-walk-sm ring-2 ring-walk-green/25"
-                : "border-walk-border bg-walk-surface/80 hover:border-walk-border-strong hover:bg-walk-surface"
+                ? "border-walk-green bg-walk-green-soft/30 shadow-walk-sm ring-2 ring-walk-green/25"
+                : "border-walk-border bg-walk-surface/85 hover:border-walk-border-strong hover:bg-walk-surface"
             )}
           >
             {/* Miniature edition-faithful card swatch */}
