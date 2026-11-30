@@ -241,6 +241,7 @@ export function WalkCardFace({
             <WalkLogo
               variant={spec.isLightSurface ? "dark" : "light"}
               size="sm"
+              showMark={false}
               className={compact ? "h-4" : "h-[18px]"}
             />
           </div>

@@ -70,15 +70,15 @@ export function WalkBrandCatalog() {
           </div>
           <div className="inline-flex items-center gap-3 rounded-2xl border border-[#DCE2DF] bg-white px-4 py-2.5 shadow-walk-xs">
             <WalkBrandMark variant="primary" size="sm" decorative />
-            <WalkLogo variant="dark" size="sm" />
+            <WalkLogo variant="dark" size="sm" showMark={false} />
           </div>
         </div>
 
         <p className="max-w-3xl text-sm text-[#48524D] leading-relaxed">
-          Construído sobre uma grelha arquitetónica de 32×32, o símbolo WALK
-          combina dois vetores cinéticos interligados por um nó de circulação
-          comum — comunicando movimento, ligação internacional e fluidez
-          financeira mesmo sem o logótipo completo.
+          O emblema oficial WALK combina uma silhueta distinta em verde menta
+          sobre base escura com adaptações vetoriais para ícone da aplicação,
+          favicon, versão negativa, monocromática, compacta e gravação ótica em
+          cartões 3D.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

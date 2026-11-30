@@ -102,10 +102,14 @@ export function PublicHeader() {
         >
           <WalkBrandMark
             variant={isHome ? "avatar" : "primary"}
-            size={isHome ? 28 : 26}
+            size={isHome ? 30 : 28}
             decorative
           />
-          <WalkLogo variant={isHome ? "light" : "dark"} size={isHome ? "sm" : "md"} />
+          <WalkLogo
+            variant={isHome ? "light" : "dark"}
+            size={isHome ? "sm" : "md"}
+            showMark={false}
+          />
           {isHome && (
             <span className="hidden sm:inline-block text-[10px] font-semibold tracking-[0.2em] uppercase text-[#A8B6AC]">
               FINTECH

@@ -11,13 +11,64 @@ import { MotionProvider } from "@/components/providers/MotionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
+function resolveMetadataBase(): URL {
+  const configured =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.WALK_APP_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+      : undefined);
+
+  if (configured) {
+    try {
+      return new URL(configured);
+    } catch {
+      // Fallback below
+    }
+  }
+  return new URL("https://walkfintech.vercel.app");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "WALK — Fintech Multimoeda",
     template: "%s · WALK",
   },
   description:
     "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões num só lugar.",
+  applicationName: "WALK Fintech",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/walk-icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  openGraph: {
+    siteName: "WALK Fintech",
+    images: [
+      {
+        url: "/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "WALK Fintech",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "WALK — Fintech Multimoeda",
+    description:
+      "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões num só lugar.",
+    images: ["/icon-512.png"],
+  },
   keywords: [
     "WALK",
     "fintech",

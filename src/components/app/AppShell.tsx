@@ -161,8 +161,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="WALK Dashboard"
             className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-md"
           >
-            <WalkBrandMark variant="avatar" size={26} decorative />
-            <WalkLogo variant="auto" size="md" />
+            <WalkBrandMark variant="avatar" size={28} decorative />
+            <WalkLogo variant="auto" size="md" showMark={false} />
           </Link>
           <span className="rounded-md bg-walk-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-walk-ink-secondary">
             Demo
@@ -271,8 +271,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="lg:hidden flex items-center gap-2"
               aria-label="WALK Início"
             >
-              <WalkBrandMark variant="avatar" size={22} decorative />
-              <WalkLogo variant="auto" size="sm" />
+              <WalkBrandMark variant="avatar" size={24} decorative />
+              <WalkLogo variant="auto" size="sm" showMark={false} />
             </Link>
             <span
               className={cn(

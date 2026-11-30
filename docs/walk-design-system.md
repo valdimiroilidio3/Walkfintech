@@ -9,18 +9,20 @@
 | `forest` | `#003328` | Deep institutional surface, Forest edition, dark badge backdrops |
 | `obsidian` | `#0F0F0F` | Deep neutral ink, Obsidian card body, high-contrast UI anchors |
 
-## 2. Original WALK Brand Mark (`src/components/brand/WalkBrandMark.tsx`)
+## 2. Official WALK Brand Mark, Logo & Favicon Assets (`src/components/brand/WalkBrandMark.tsx`)
 
-Built on a `32×32` architectural grid with balanced optical weight (`3.2px` primary stroke) and a shared upper circulation node uniting two forward-angled kinetic strides.
+Derived directly from the official WALK Fintech emblem (mint `#56F1A3` silhouette on black `#000000` tile) with pixel-accurate vector geometry (`400×400` grid, `fillRule="evenodd"` eye cutouts) and multi-resolution raster/ICO assets:
+
+- **Favicon & App Icons:** `src/app/favicon.ico`, `src/app/icon.png`, `src/app/apple-icon.png`, `public/favicon.ico`, `public/walk-icon.svg`, `public/walk-logo.png`, `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`, `public/manifest.webmanifest`.
 
 | Variant | Usage |
 | --- | --- |
-| `primary` | Dual-tone Forest (`#003328`) + WALK Green (`#008542`) for light surfaces |
-| `negative` | High-contrast white + luminous green for dark/forest backdrops |
-| `avatar` | Rounded squircle container (`#003328`) for app icons, avatars, and badges |
-| `mono` | Single-color `currentColor` mark for embossing, print, and receipts |
-| `compact` | Simplified bold geometry (`24×24`) tuned for `16px–20px` micro contexts |
-| `card` | Precision etched mark tuned for 3D card surfaces and metallic EMV chips |
+| `primary` | Rounded dark tile (`#000000`) with vivid mint emblem (`#56F1A3`) for light headers and surfaces |
+| `negative` | High-contrast vivid mint (`#56F1A3`) silhouette directly over deep forest/dark backdrops |
+| `avatar` | Official app icon / squircle badge (`#000000` + `#56F1A3`) for headers, sidebar, and avatars |
+| `mono` | Single-color `currentColor` mark with cutout eyes for embossing, print, and receipts |
+| `compact` | Tightly framed silhouette tuned for `16px–20px` micro contexts |
+| `card` | Precision etched silhouette tuned for 3D card surfaces and metallic EMV chips |
 
 ## 3. Functional Icon Family (`src/components/brand/WalkIcon.tsx`)
 
