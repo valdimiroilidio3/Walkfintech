@@ -1,23 +1,37 @@
 {
-  "name": "WALK — Fintech Multimoeda",
+  "id": "/",
+  "name": "WALK Fintech",
   "short_name": "WALK",
   "description": "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões num só lugar.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#003328",
+  "background_color": "#050706",
+  "theme_color": "#050706",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/walk-icon.svg",
