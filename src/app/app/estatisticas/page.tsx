@@ -25,6 +25,7 @@ import {
   Button,
   Card,
   EmptyState,
+  PageHeader,
   Skeleton,
 } from "@/components/ui/primitives";
 import { formatMinorMoney } from "@/lib/money";
@@ -92,53 +93,48 @@ export default function EstatisticasPage() {
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
-            Estatísticas financeiras
-          </h1>
-          <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Receitas, despesas e tendências calculadas a partir do teu ledger.
-          </p>
-        </div>
+      <PageHeader
+        title="Estatísticas financeiras"
+        description="Receitas, despesas e tendências calculadas a partir do teu ledger."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex h-10 items-center rounded-xl border border-walk-border bg-walk-surface p-1 shadow-walk-xs"
+              role="group"
+              aria-label="Período"
+            >
+              {[7, 30, 90].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDays(d)}
+                  aria-pressed={days === d}
+                  className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    days === d
+                      ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
+                      : "text-walk-ink-secondary hover:text-walk-ink"
+                  }`}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex rounded-xl border border-walk-border bg-walk-surface p-1 shadow-walk-xs"
-            role="group"
-            aria-label="Período"
-          >
-            {[7, 30, 90].map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDays(d)}
-                aria-pressed={days === d}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  days === d
-                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
-                    : "text-walk-ink-secondary hover:text-walk-ink"
-                }`}
-              >
-                {d}d
-              </button>
-            ))}
+            <select
+              aria-label="Moeda das estatísticas"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              className="h-10 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-green focus:outline-none"
+            >
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
-
-          <select
-            aria-label="Moeda das estatísticas"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            className="h-9 rounded-xl border border-walk-border bg-walk-surface px-3 text-xs font-bold text-walk-ink shadow-walk-xs focus:border-walk-green focus:outline-none"
-          >
-            {SUPPORTED_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        }
+      />
 
       {error && (
         <AlertBanner

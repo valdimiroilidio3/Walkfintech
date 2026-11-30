@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/app/AppShell";
+import { CardWalletDeck } from "@/components/app/CardWalletDeck";
 import { DashboardCardsStrip } from "@/components/app/DashboardCardsStrip";
 import { ExpensesDonutChart } from "@/components/app/DashboardCharts";
 import { TransactionListItem } from "@/components/app/TransactionListItem";
+import { WalkCard } from "@/components/cards/WalkCard";
 import {
   Card,
   PageHeader,
@@ -220,6 +222,135 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(html).toContain("sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2");
     expect(html).toContain("Alimentação");
     expect(html).toContain("Transportes");
+  });
+
+  it("renders Swissquote desktop 2-column & Opay mobile circular actions + carousel dots in CardWalletDeck", () => {
+    const secondCard: CardRecord = {
+      ...SAMPLE_CARD,
+      id: "card_2",
+      label: "WALK Viagens",
+      last4: "9047",
+    };
+
+    const html = renderToStaticMarkup(
+      <CardWalletDeck
+        cards={[SAMPLE_CARD, secondCard]}
+        accounts={[SAMPLE_ACCOUNT]}
+        selectedId={SAMPLE_CARD.id}
+        onSelect={() => {}}
+        onChangeStatus={() => {}}
+        secondaryColumn={<div data-testid="mock-overview">Resumo</div>}
+      />
+    );
+
+    expect(html).toContain('data-testid="cartoes-swissquote-grid"');
+    expect(html).toContain("lg:col-span-6 xl:col-span-5");
+    expect(html).toContain("lg:col-span-6 xl:col-span-7");
+    expect(html).toContain('data-testid="walk-card-control-column"');
+    expect(html).toContain('data-testid="walk-card-linked-account"');
+    expect(html).toContain('data-testid="walk-card-monthly-meter"');
+    expect(html).toContain('data-testid="walk-card-mobile-quick-actions"');
+    expect(html).toContain('data-testid="walk-card-carousel-dots"');
+    expect(html).toContain('data-testid="walk-card-primary-actions"');
+    expect(html).toContain('data-testid="walk-card-settings-list"');
+    expect(html).toContain("Conta associada EUR");
+    expect(html).toContain("Gasto mensal");
+    expect(html).toContain("Limite mensal");
+    expect(html).toContain('data-testid="mock-overview"');
+
+    const cartoesSrc = readFileSync(
+      join(process.cwd(), "src/app/app/cartoes/page.tsx"),
+      "utf8"
+    );
+    expect(cartoesSrc).toContain("<PageHeader");
+    expect(cartoesSrc).toContain('data-testid="cartoes-overview-card"');
+    expect(cartoesSrc).toContain('data-testid="cartoes-payments-history"');
+    expect(cartoesSrc).toContain('data-testid="cartoes-limits-controls"');
+    expect(cartoesSrc).not.toContain("Virtuais Descartáveis");
+  });
+
+  it("renders minimalFace cleanly and supports authorized card number reveal vs honest Demo PCI protection", () => {
+    // 1. minimalFace removes front-face label/eyebrow/debit clutter (fixing Profile & Dashboard cards)
+    const cleanHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_emerald"
+        material="brushed_metal"
+        accent="emerald"
+        holderName="DANIEL MATOLA"
+        last4="4821"
+        expiryDisplay="09/29"
+        label="WALK Metal Principal"
+        currency="EUR"
+        kind="physical"
+        network="mastercard"
+        cardFunction="debit"
+        planTier="metal"
+        minimalFace
+      />
+    );
+    const frontOnly = cleanHtml.slice(0, cleanHtml.indexOf('data-card-side="back"'));
+    expect(frontOnly).not.toContain("METAL · FÍSICO");
+    expect(frontOnly).not.toContain("WALK Metal Principal");
+    expect(frontOnly).not.toContain("DÉBITO");
+    expect(frontOnly).toContain("DANIEL MATOLA");
+    expect(frontOnly).toContain("•••• •••• •••• 4821");
+
+    // 2. Demo reveal state never fabricates PAN/CVV and displays clear Demo protected indicator
+    const demoRevealHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_forest"
+        material="polymer"
+        accent="emerald"
+        holderName="DANIEL MATOLA"
+        last4="4821"
+        expiryDisplay="09/29"
+        isNumbersRevealed
+        showcase
+      />
+    );
+    expect(demoRevealHtml).toContain('data-testid="walk-card-demo-protected-badge"');
+    expect(demoRevealHtml).toContain("Demo · PAN protegido");
+    expect(demoRevealHtml).toContain('data-pan-revealed="false"');
+    expect(demoRevealHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+
+    // 3. When an authorized issuer supplies revealedPan & revealedCvv, WalkCard displays them only while unmasked
+    const issuerRevealedHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_forest"
+        material="polymer"
+        accent="emerald"
+        holderName="DANIEL MATOLA"
+        last4="4821"
+        expiryDisplay="09/29"
+        revealedPan="4000 0000 0000 4821"
+        revealedCvv="742"
+        isNumbersRevealed
+        showcase
+      />
+    );
+    expect(issuerRevealedHtml).toContain('data-pan-revealed="true"');
+    expect(issuerRevealedHtml).toContain("4000 0000 0000 4821");
+    expect(issuerRevealedHtml).toContain("CVV 742");
+
+    // 4. Enabling maskSensitive overrides revealedPan & revealedCvv immediately
+    const maskedHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_forest"
+        material="polymer"
+        accent="emerald"
+        holderName="DANIEL MATOLA"
+        last4="4821"
+        expiryDisplay="09/29"
+        revealedPan="4000 0000 0000 4821"
+        revealedCvv="742"
+        isNumbersRevealed
+        maskSensitive
+        showcase
+      />
+    );
+    expect(maskedHtml).not.toContain("4000 0000 0000 4821");
+    expect(maskedHtml).not.toContain("CVV 742");
+    expect(maskedHtml).toContain("•••• •••• •••• ••••");
   });
 
   it("defines editorial typography tokens in globals.css without pure black/white or radial glows", () => {

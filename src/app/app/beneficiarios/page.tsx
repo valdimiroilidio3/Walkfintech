@@ -141,7 +141,7 @@ export default function BeneficiariosPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="h-11 w-11 shrink-0 rounded-full bg-walk-green-soft text-walk-forest font-bold text-sm flex items-center justify-center">
+                  <span className="h-11 w-11 shrink-0 rounded-full bg-walk-green-soft text-walk-green-text font-bold text-sm flex items-center justify-center">
                     {getInitials(ben.name)}
                   </span>
                   <div className="min-w-0">
@@ -163,10 +163,10 @@ export default function BeneficiariosPage() {
                     type="button"
                     onClick={() => void toggleFavorite(ben.id)}
                     aria-label="Alternar favorito"
-                    className={`rounded-lg p-1.5 ${
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green ${
                       ben.isFavorite
-                        ? "text-amber-500"
-                        : "text-walk-ink-muted hover:text-walk-ink"
+                        ? "text-amber-500 hover:bg-walk-muted/60"
+                        : "text-walk-ink-muted hover:bg-walk-muted/60 hover:text-walk-ink"
                     }`}
                   >
                     <Star
@@ -178,7 +178,7 @@ export default function BeneficiariosPage() {
                     type="button"
                     onClick={() => void removeBeneficiary(ben.id)}
                     aria-label="Remover beneficiário"
-                    className="rounded-lg p-1.5 text-walk-ink-muted hover:bg-walk-danger-bg hover:text-walk-danger"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-walk-ink-muted hover:bg-walk-danger-bg hover:text-walk-danger transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-danger"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -238,7 +238,7 @@ export default function BeneficiariosPage() {
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-white px-3 text-sm"
+                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-sm text-walk-ink focus:border-walk-green focus:outline-none"
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c} value={c}>

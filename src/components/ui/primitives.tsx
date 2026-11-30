@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   type ButtonHTMLAttributes,
+  type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -130,19 +131,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 });
 
 /* ===================== CARD ===================== */
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode;
+  className?: string;
+  padding?: "none" | "sm" | "md" | "lg";
+  hover?: boolean;
+  variant?: "default" | "elevated" | "subtle";
+}
+
 export function Card({
   children,
   className,
   padding = "md",
   hover = false,
   variant = "default",
-}: {
-  children: ReactNode;
-  className?: string;
-  padding?: "none" | "sm" | "md" | "lg";
-  hover?: boolean;
-  variant?: "default" | "elevated" | "subtle";
-}) {
+  ...props
+}: CardProps) {
   const pad = {
     none: "",
     sm: "p-4 sm:p-5",
@@ -156,6 +160,7 @@ export function Card({
   };
   return (
     <div
+      {...props}
       className={cn(
         "w-full max-w-full min-w-0 rounded-2xl border",
         variantStyles[variant],

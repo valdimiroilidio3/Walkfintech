@@ -56,6 +56,11 @@ export interface WalkCardProps {
   interactive?: boolean;
   flipped?: boolean;
   maskSensitive?: boolean;
+  revealedPan?: string | null;
+  revealedCvv?: string | null;
+  isNumbersRevealed?: boolean;
+  minimalFace?: boolean;
+  sensorTilt?: { rx: number; ry: number } | null;
   compact?: boolean;
   className?: string;
 }
@@ -96,6 +101,11 @@ export function WalkCard({
   interactive = true,
   flipped = false,
   maskSensitive = false,
+  revealedPan = null,
+  revealedCvv = null,
+  isNumbersRevealed = false,
+  minimalFace,
+  sensorTilt = null,
   compact = false,
   className,
 }: WalkCardProps) {
@@ -191,12 +201,17 @@ export function WalkCard({
     liquidRevealRef.current?.clearPointer();
   }
 
+  const activeSensorRx =
+    !prefersReducedMotion && sensorTilt ? sensorTilt.rx : 0;
+  const activeSensorRy =
+    !prefersReducedMotion && sensorTilt ? sensorTilt.ry : 0;
   const liftY =
     canTilt && hovered
       ? -(showcase ? 4 : WALK_BRAND_TOKENS.depth3d.hoverLiftPx)
       : 0;
-  const rotateY = (canTilt ? tilt.ry : 0) + (flipped ? 180 : 0);
-  const rotateX = canTilt ? tilt.rx : 0;
+  const rotateY =
+    (canTilt ? tilt.ry : 0) + activeSensorRy + (flipped ? 180 : 0);
+  const rotateX = (canTilt ? tilt.rx : 0) + activeSensorRx;
 
   const cardShadow = isLightSurface
     ? hovered && canTilt
@@ -353,9 +368,13 @@ export function WalkCard({
             contactlessEnabled={contactlessEnabled}
             disposableUsesCount={disposableUsesCount}
             maskSensitive={maskSensitive}
+            revealedPan={revealedPan}
+            revealedCvv={revealedCvv}
+            isNumbersRevealed={isNumbersRevealed}
+            minimalFace={minimalFace}
             compact={compact}
             showcase={showcase}
-            hideLabel={showcase || studioMode}
+            hideLabel={showcase || studioMode || Boolean(minimalFace)}
             living={isHoverActive}
             interactive={canTilt}
             specularX={tilt.gx}
@@ -388,9 +407,13 @@ export function WalkCard({
             contactlessEnabled={contactlessEnabled}
             disposableUsesCount={disposableUsesCount}
             maskSensitive={maskSensitive}
+            revealedPan={revealedPan}
+            revealedCvv={revealedCvv}
+            isNumbersRevealed={isNumbersRevealed}
+            minimalFace={minimalFace}
             compact={compact}
             showcase={showcase}
-            hideLabel={showcase || studioMode}
+            hideLabel={showcase || studioMode || Boolean(minimalFace)}
             living={false}
             interactive={false}
           />

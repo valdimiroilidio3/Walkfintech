@@ -98,6 +98,9 @@ export default function DashboardPage() {
   }, [user.displayCurrency]);
 
   const [days, setDays] = useState<number>(30);
+  const [recentFilter, setRecentFilter] = useState<
+    "all" | "credits" | "debits" | "recurring"
+  >("all");
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [cards, setCards] = useState<CardRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,15 +220,35 @@ export default function DashboardPage() {
     return `Últimos ${days} dias`;
   }, [analytics?.periodStartDate, analytics?.periodEndDate, days]);
 
-  const groupedRecent = useMemo(() => {
+  const filteredRecentTransactions = useMemo(() => {
     const txs = analytics?.recentTransactions ?? [];
-    return txs.reduce<Record<string, TransactionRecord[]>>((acc, tx) => {
-      const label = formatRelativeGroupPt(tx.createdAt);
-      acc[label] = acc[label] || [];
-      acc[label].push(tx);
-      return acc;
-    }, {});
-  }, [analytics]);
+    if (recentFilter === "credits") {
+      return txs.filter((tx) => tx.direction === "credit");
+    }
+    if (recentFilter === "debits") {
+      return txs.filter((tx) => tx.direction === "debit");
+    }
+    if (recentFilter === "recurring") {
+      return txs.filter((tx) =>
+        /subscri|netflix|spotify|icloud|mensal|plano/i.test(
+          `${tx.category} ${tx.title}`
+        )
+      );
+    }
+    return txs;
+  }, [analytics, recentFilter]);
+
+  const groupedRecent = useMemo(() => {
+    return filteredRecentTransactions.reduce<Record<string, TransactionRecord[]>>(
+      (acc, tx) => {
+        const label = formatRelativeGroupPt(tx.createdAt);
+        acc[label] = acc[label] || [];
+        acc[label].push(tx);
+        return acc;
+      },
+      {}
+    );
+  }, [filteredRecentTransactions]);
 
   const activeCurrenciesCount = useMemo(() => {
     if (!analytics) return 0;
@@ -711,6 +734,42 @@ export default function DashboardPage() {
                 }
               />
 
+              {/* ZEN-Inspired Quick Filter Pills */}
+              {analytics && analytics.recentTransactions.length > 0 && (
+                <div
+                  data-testid="dashboard-recent-filters"
+                  role="group"
+                  aria-label="Filtrar movimentos recentes"
+                  className="flex flex-wrap items-center gap-1.5 px-4 sm:px-6 pt-3.5 pb-1"
+                >
+                  {(
+                    [
+                      { id: "all", label: "Todos" },
+                      { id: "credits", label: "Entradas" },
+                      { id: "debits", label: "Saídas" },
+                      { id: "recurring", label: "Recorrentes" },
+                    ] as const
+                  ).map((pill) => {
+                    const active = recentFilter === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setRecentFilter(pill.id)}
+                        className={`inline-flex min-h-[32px] items-center rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green ${
+                          active
+                            ? "bg-walk-green-soft text-walk-green-text border border-walk-green/25"
+                            : "bg-walk-surface-alt text-walk-ink-secondary border border-transparent hover:border-walk-border hover:text-walk-ink"
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {loading && !analytics ? (
                 <div className="p-5 sm:p-6 space-y-3">
                   {Array.from({ length: 4 }).map((_, i) => (
@@ -760,6 +819,22 @@ export default function DashboardPage() {
                       </div>
                     }
                   />
+                </div>
+              ) : filteredRecentTransactions.length === 0 ? (
+                <div className="p-6 text-center space-y-2">
+                  <p className="text-sm font-semibold text-walk-ink">
+                    Sem movimentos neste filtro
+                  </p>
+                  <p className="text-xs text-walk-ink-muted">
+                    Nenhuma operação recente corresponde ao filtro selecionado.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRecentFilter("all")}
+                    className="inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-semibold text-walk-green-text hover:bg-walk-green-soft/70 transition-colors"
+                  >
+                    Ver todos os movimentos recentes
+                  </button>
                 </div>
               ) : (
                 <div className="pb-1">

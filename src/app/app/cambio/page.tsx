@@ -12,7 +12,13 @@ import {
 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
-import { AlertBanner, Button, Card, Skeleton } from "@/components/ui/primitives";
+import {
+  AlertBanner,
+  Button,
+  Card,
+  PageHeader,
+  Skeleton,
+} from "@/components/ui/primitives";
 import {
   formatMinorMoney,
   formatScaledRate,
@@ -187,27 +193,21 @@ function CambioInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-walk-ink">
-            Câmbio multimoeda
-          </h1>
-          <p className="text-sm text-walk-ink-secondary mt-0.5">
-            Motor de conversão em precisão inteira com cotações de 60 segundos e
-            comissões discriminadas.
-          </p>
-        </div>
-
-        <label className="inline-flex items-center gap-2 rounded-xl border border-walk-border bg-white px-3.5 py-2 text-xs font-medium text-walk-ink-secondary cursor-pointer">
-          <input
-            type="checkbox"
-            checked={simulateUnavailable}
-            onChange={(e) => setSimulateUnavailable(e.target.checked)}
-            className="h-4 w-4 accent-walk-green"
-          />
-          Simular indisponibilidade de taxas
-        </label>
-      </div>
+      <PageHeader
+        title="Câmbio multimoeda"
+        description="Motor de conversão em precisão inteira com cotações de 60 segundos e comissões discriminadas."
+        actions={
+          <label className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-walk-border bg-walk-surface px-3.5 py-2 text-xs font-medium text-walk-ink-secondary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={simulateUnavailable}
+              onChange={(e) => setSimulateUnavailable(e.target.checked)}
+              className="h-4 w-4 accent-walk-green"
+            />
+            Simular indisponibilidade de taxas
+          </label>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Converter Panel */}
@@ -293,7 +293,7 @@ function CambioInner() {
                       setAmountInput(minorToPlainDecimal(val).replace(".", ","));
                       setQuote(null);
                     }}
-                    className="rounded-lg border border-walk-border bg-white px-2.5 py-1 text-[11px] font-semibold text-walk-ink-secondary hover:border-walk-green hover:text-walk-green"
+                    className="min-h-[32px] rounded-lg border border-walk-border bg-walk-surface px-2.5 py-1 text-[11px] font-semibold text-walk-ink-secondary hover:border-walk-green hover:text-walk-green-text transition-colors"
                   >
                     {pct * 100}%
                   </button>
@@ -312,14 +312,14 @@ function CambioInner() {
                 setToCurrency(fromCurrency);
                 setQuote(null);
               }}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-walk-border-strong bg-white text-walk-forest shadow-walk-sm hover:bg-walk-green-soft hover:text-walk-green transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-walk-border-strong bg-walk-surface text-walk-green-text shadow-walk-sm hover:bg-walk-green-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
             >
               <ArrowDownUp className="h-4 w-4" />
             </button>
           </div>
 
           {/* Destination Box */}
-          <div className="rounded-2xl border border-walk-border bg-white p-4 space-y-2">
+          <div className="rounded-2xl border border-walk-border bg-walk-surface-elevated p-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold uppercase tracking-wider text-walk-ink-muted">
                 Valor estimado a receber

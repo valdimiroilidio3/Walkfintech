@@ -201,8 +201,8 @@ function ContasInner() {
                 onClick={() => setSelectedCurrency(acc.currency)}
                 className={`text-left rounded-2xl border p-5 transition-all ${
                   isSelected
-                    ? "border-walk-green bg-walk-forest text-white shadow-walk-md"
-                    : "border-walk-border bg-white text-walk-ink hover:border-walk-border-strong shadow-walk-xs"
+                    ? "border-walk-green bg-walk-forest text-[#FAFBF9] shadow-walk-md"
+                    : "border-walk-border bg-walk-surface text-walk-ink hover:border-walk-border-strong shadow-walk-xs"
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -211,8 +211,8 @@ function ContasInner() {
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isSelected
-                          ? "bg-walk-green text-white"
-                          : "bg-walk-green-soft text-walk-forest"
+                          ? "bg-walk-green text-[#FAFBF9]"
+                          : "bg-walk-green-soft text-walk-green-text"
                       }`}
                     >
                       <Star className="h-2.5 w-2.5" /> Principal
@@ -292,13 +292,13 @@ function ContasInner() {
               )}
               <Link
                 href={`/app/cambio?from=${activeAccount.currency}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-walk-green px-3.5 text-xs font-semibold text-white hover:bg-walk-green-hover"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-walk-green px-3.5 text-xs font-semibold text-[#FAFBF9] hover:bg-walk-green-hover transition-colors"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" /> Converter
               </Link>
               <Link
                 href={`/app/transferencias?accountId=${activeAccount.id}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-walk-forest px-3.5 text-xs font-semibold text-white hover:bg-walk-forest-light"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-walk-forest px-3.5 text-xs font-semibold text-[#FAFBF9] hover:bg-walk-forest-light transition-colors"
               >
                 <Send className="h-3.5 w-3.5" /> Transferir
               </Link>
