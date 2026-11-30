@@ -9,6 +9,8 @@ import type {
   CardMaterial,
   CardNetwork,
   CardPlanTier,
+  CardStudioPattern,
+  CardStudioTextColor,
 } from "./types";
 
 /* -------------------------------------------------------------------------- */
@@ -742,19 +744,79 @@ export const CARD_PLAN_LIST: CardPlanSpec[] = [
 export const CARD_CUSTOM_ICONS: Array<{
   id: CardCustomIcon;
   label: string;
+  category: "brand" | "travel" | "minimal";
 }> = [
-  { id: "walk", label: "Emblema WALK" },
-  { id: "star", label: "Estrela" },
-  { id: "plane", label: "Viagem" },
-  { id: "bolt", label: "Raio" },
-  { id: "crown", label: "Coroa" },
-  { id: "compass", label: "Bússola" },
-  { id: "mountain", label: "Montanha" },
-  { id: "flame", label: "Chama" },
-  { id: "diamond", label: "Diamante" },
-  { id: "globe", label: "Globo" },
-  { id: "shield", label: "Escudo" },
-  { id: "music", label: "Música" },
+  { id: "walk", label: "Emblema WALK", category: "brand" },
+  { id: "star", label: "Estrela", category: "minimal" },
+  { id: "plane", label: "Viagem", category: "travel" },
+  { id: "bolt", label: "Raio", category: "minimal" },
+  { id: "crown", label: "Coroa", category: "brand" },
+  { id: "compass", label: "Bússola", category: "travel" },
+  { id: "mountain", label: "Montanha", category: "travel" },
+  { id: "flame", label: "Chama", category: "minimal" },
+  { id: "diamond", label: "Diamante", category: "brand" },
+  { id: "globe", label: "Globo", category: "travel" },
+  { id: "shield", label: "Escudo", category: "brand" },
+  { id: "music", label: "Música", category: "minimal" },
+  { id: "coffee", label: "Café", category: "minimal" },
+  { id: "heart", label: "Coração", category: "minimal" },
+  { id: "leaf", label: "Folha", category: "brand" },
+  { id: "sparkles", label: "Brilho", category: "minimal" },
+  { id: "briefcase", label: "Trabalho", category: "minimal" },
+  { id: "camera", label: "Câmara", category: "travel" },
+  { id: "gamepad", label: "Gaming", category: "minimal" },
+  { id: "home", label: "Casa", category: "minimal" },
+];
+
+export const CARD_STUDIO_PATTERNS: Array<{
+  id: CardStudioPattern;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: "none",
+    label: "Liso minimalista",
+    description: "Superfície limpa sem padrão adicional.",
+  },
+  {
+    id: "walk_lines",
+    label: "Linhas WALK",
+    description: "Traços arquitetónicos finos em perspetiva.",
+  },
+  {
+    id: "radial_glow",
+    label: "Luz Radial",
+    description: "Aura luminosa subtil no quadrante superior.",
+  },
+  {
+    id: "geometric_grid",
+    label: "Grelha Precisão",
+    description: "Micro-grelha geométrica fintech contemporânea.",
+  },
+  {
+    id: "diagonal_sheen",
+    label: "Reflexo Diagonal",
+    description: "Faixa acetinada metálica de canto a canto.",
+  },
+  {
+    id: "topographic",
+    label: "Curvas Topográficas",
+    description: "Contornos orgânicos de inspiração cartográfica.",
+  },
+];
+
+export const CARD_STUDIO_TEXT_COLORS: Array<{
+  id: CardStudioTextColor;
+  label: string;
+  swatchHex: string;
+}> = [
+  { id: "auto", label: "Automático", swatchHex: "conic-gradient(#FFFFFF 0deg 180deg, #0F172A 180deg 360deg)" },
+  { id: "#FFFFFF", label: "Branco Puro", swatchHex: "#FFFFFF" },
+  { id: "#19D83F", label: "Verde WALK", swatchHex: "#19D83F" },
+  { id: "#003328", label: "Verde Floresta", swatchHex: "#003328" },
+  { id: "#E2E8F0", label: "Prata Suave", swatchHex: "#E2E8F0" },
+  { id: "#FDE047", label: "Ouro Champanhe", swatchHex: "#FDE047" },
+  { id: "#0F172A", label: "Obsidiana", swatchHex: "#0F172A" },
 ];
 
 export const CARD_ART_GALLERY: Array<{

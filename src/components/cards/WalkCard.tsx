@@ -18,6 +18,7 @@ import type {
   CardNetwork,
   CardPlanTier,
   CardStatus,
+  CardStudioDesign,
   CardTier,
   CurrencyCode,
 } from "@/lib/types";
@@ -45,6 +46,8 @@ export interface WalkCardProps {
   customIconPosition?: CardCustomIconPosition;
   customImageData?: string | null;
   customImageOpacity?: number;
+  studioDesign?: CardStudioDesign | null;
+  studioMode?: boolean;
   disposableUsesCount?: number;
   interactive?: boolean;
   flipped?: boolean;
@@ -81,6 +84,8 @@ export function WalkCard({
   customIconPosition = "top-right",
   customImageData,
   customImageOpacity = 85,
+  studioDesign,
+  studioMode = false,
   disposableUsesCount = 0,
   interactive = true,
   flipped = false,
@@ -89,8 +94,9 @@ export function WalkCard({
   className,
 }: WalkCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const effectiveColorPreset = studioDesign?.colorPreset ?? colorPreset;
   const spec = getCardVariantSpec(tier);
-  const preset = getCardColorPreset(colorPreset);
+  const preset = getCardColorPreset(effectiveColorPreset);
   const isLightSurface = preset ? preset.isLightSurface : spec.isLightSurface;
   const edgeCoreColor = preset ? preset.edgeCoreColor : spec.edgeCoreColor;
 
@@ -156,7 +162,11 @@ export function WalkCard({
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className={cn(
         "relative select-none mx-auto max-w-full",
-        compact ? "w-[min(100%,380px)]" : "w-[min(100%,410px)]",
+        studioMode
+          ? "w-full"
+          : compact
+            ? "w-[min(100%,380px)]"
+            : "w-[min(100%,410px)]",
         className
       )}
       style={{ perspective: `${WALK_BRAND_TOKENS.depth3d.perspectivePx}px` }}
@@ -228,6 +238,7 @@ export function WalkCard({
           customIconPosition={customIconPosition}
           customImageData={customImageData}
           customImageOpacity={customImageOpacity}
+          studioDesign={studioDesign}
           disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}
@@ -256,6 +267,7 @@ export function WalkCard({
           cardFunction={cardFunction}
           planTier={planTier}
           colorPreset={colorPreset}
+          studioDesign={studioDesign}
           disposableUsesCount={disposableUsesCount}
           maskSensitive={maskSensitive}
           compact={compact}

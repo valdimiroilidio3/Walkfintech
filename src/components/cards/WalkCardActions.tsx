@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, Eye, EyeOff, RotateCw, ShieldCheck } from "lucide-react";
+import { Ban, Eye, EyeOff, Palette, RotateCw, ShieldCheck } from "lucide-react";
 import { WalkIcon } from "@/components/brand/WalkIcon";
 import type { CurrencyCode } from "@/lib/types";
 import type { EffectiveCardStatus } from "@/lib/wallet-helpers";
@@ -16,6 +16,8 @@ export interface WalkCardActionsProps {
   onToggleSensitive: () => void;
   detailsOpen: boolean;
   onToggleDetails: () => void;
+  customizeHref?: string;
+  hasDraft?: boolean;
   saving?: boolean;
   onRequestFreezeToggle?: () => void;
   onRequestCancel?: () => void;
@@ -36,6 +38,8 @@ export function WalkCardActions({
   onToggleSensitive,
   detailsOpen,
   onToggleDetails,
+  customizeHref,
+  hasDraft = false,
   saving = false,
   onRequestFreezeToggle,
   onRequestCancel,
@@ -46,6 +50,17 @@ export function WalkCardActions({
 
   return (
     <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 pt-1">
+      {customizeHref && canCancel && (
+        <Link
+          href={customizeHref}
+          data-testid="wallet-deck-customize-link"
+          className="col-span-2 sm:col-span-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#008542] px-4 text-xs font-semibold text-white hover:bg-[#00994C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] transition-colors shadow-sm"
+        >
+          <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+          {hasDraft ? "Continuar rascunho" : "Personalizar cartão"}
+        </Link>
+      )}
+
       <button
         type="button"
         onClick={onToggleFlip}

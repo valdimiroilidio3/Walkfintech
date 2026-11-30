@@ -234,6 +234,7 @@ export function CardWalletDeck({
                   customIconPosition={activeCard.customIconPosition}
                   customImageData={activeCard.customImageData}
                   customImageOpacity={activeCard.customImageOpacity}
+                  studioDesign={activeCard.studioDesign}
                   disposableUsesCount={activeCard.disposableUsesCount}
                   flipped={flipped}
                   maskSensitive={maskSensitive}
@@ -325,6 +326,8 @@ export function CardWalletDeck({
             onToggleSensitive={() => setLocalMaskSensitive((v) => !v)}
             detailsOpen={detailsOpen}
             onToggleDetails={() => setDetailsOpen((v) => !v)}
+            customizeHref={`/app/cartoes/personalizar/${encodeURIComponent(activeCard.id)}`}
+            hasDraft={Boolean(activeCard.studioDraft)}
             saving={saving}
             onRequestFreezeToggle={
               onChangeStatus

@@ -8,6 +8,10 @@ import {
   calculateCardCustomizationUpdatePricing,
   calculateCardIssuancePricing,
 } from "../card-catalog";
+import {
+  deriveLegacyIconPosition,
+  sanitizeStudioDesign,
+} from "../card-studio";
 import { RATE_SCALE } from "../money";
 
 class CardServiceError extends Error {
@@ -25,6 +29,7 @@ import type {
   CardColorPreset,
   CardCustomIcon,
   CardCustomIconPosition,
+  CardDesignStatus,
   CardFunction,
   CardKind,
   CardMaterial,
@@ -34,9 +39,47 @@ import type {
   CardPlanTier,
   CardRecord,
   CardStatus,
+  CardStudioDesign,
   CardTier,
   CurrencyCode,
 } from "../types";
+
+function parseStudioDesignColumn(raw: unknown): CardStudioDesign | null {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw) as CardStudioDesign;
+    if (!parsed || typeof parsed !== "object" || parsed.version !== 1) {
+      return null;
+    }
+    return sanitizeStudioDesign(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function assertOwnedCard(
+  db: SqlDatabase,
+  userId: string,
+  cardId: string
+): Record<string, unknown> {
+  const row = db
+    .prepare("SELECT * FROM cards WHERE id = ?")
+    .get(cardId) as Record<string, unknown> | undefined;
+
+  if (!row) {
+    throw new CardServiceError("Cartão não encontrado.", 404, "CARD_NOT_FOUND");
+  }
+
+  if (String(row.user_id) !== userId) {
+    throw new CardServiceError(
+      "Não tens permissão para aceder ou modificar este cartão.",
+      403,
+      "CARD_FORBIDDEN"
+    );
+  }
+
+  return row;
+}
 
 function mapCardRow(
   row: Record<string, unknown>,
@@ -46,6 +89,17 @@ function mapCardRow(
   const colorPreset = (String(row.color_preset || "classic_forest") as CardColorPreset);
   const network = (String(row.network || "visa") as CardNetwork);
   const cardFunction = (String(row.card_function || "debit") as CardFunction);
+  const studioDesign = parseStudioDesignColumn(row.studio_design_json);
+  const studioDraft = parseStudioDesignColumn(row.studio_draft_json);
+  const rawDesignStatus = String(row.design_status || "default");
+  const designStatus: CardDesignStatus =
+    rawDesignStatus === "draft" || rawDesignStatus === "saved"
+      ? rawDesignStatus
+      : studioDraft
+        ? "draft"
+        : studioDesign
+          ? "saved"
+          : "default";
 
   return {
     id: String(row.id),
@@ -69,6 +123,10 @@ function mapCardRow(
       row.custom_image_opacity !== null && row.custom_image_opacity !== undefined
         ? Number(row.custom_image_opacity)
         : 85,
+    studioDesign,
+    studioDraft,
+    designStatus,
+    designUpdatedAt: row.design_updated_at ? String(row.design_updated_at) : null,
     disposableUsesCount: Number(row.disposable_uses_count ?? 0),
     issuanceFeePaidMinor: Number(row.issuance_fee_paid_minor ?? 0),
     issuanceTxId: row.issuance_tx_id ? String(row.issuance_tx_id) : null,
@@ -525,6 +583,7 @@ export interface UpdateUserCardInput {
   customIconPosition?: CardCustomIconPosition;
   customImageData?: string | null;
   customImageOpacity?: number;
+  studioDesign?: CardStudioDesign | null;
   paymentAccountId?: string;
   material?: CardMaterial;
   accent?: CardAccent;
@@ -537,19 +596,119 @@ export interface UpdateUserCardInput {
   advanceOrderDemo?: boolean;
 }
 
+export function getUserCardForStudio(
+  userId: string,
+  cardId: string
+): CardRecord {
+  const db = getDb();
+  const row = assertOwnedCard(db, userId, cardId);
+  const spent = getCardMonthlySpend(db, userId, cardId);
+  return mapCardRow(row, spent);
+}
+
+export function saveCardDesignDraft(
+  userId: string,
+  cardId: string,
+  rawDraft: CardStudioDesign
+): { card: CardRecord; savedAt: string } {
+  return runInTransaction((db) => {
+    const existing = assertOwnedCard(db, userId, cardId);
+
+    if (String(existing.status) === "cancelled") {
+      throw new CardServiceError(
+        "Um cartão cancelado não pode guardar rascunhos de personalização.",
+        400,
+        "CARD_CANCELLED"
+      );
+    }
+
+    const sanitized = sanitizeStudioDesign(rawDraft);
+    const presetSpec = CARD_COLOR_PRESETS[sanitized.colorPreset];
+    if (!presetSpec || !presetSpec.allowedPlans.includes(sanitized.planTier)) {
+      throw new CardServiceError(
+        `A cor "${presetSpec?.name ?? sanitized.colorPreset}" requer o plano ${presetSpec?.familyLabel ?? "compatível"}.`,
+        400,
+        "COLOR_NOT_IN_PLAN"
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    db.prepare(
+      `UPDATE cards
+       SET studio_draft_json = ?,
+           design_status = 'draft',
+           design_updated_at = ?
+       WHERE id = ? AND user_id = ?`
+    ).run(JSON.stringify(sanitized), nowIso, cardId, userId);
+
+    const updated = db
+      .prepare("SELECT * FROM cards WHERE id = ?")
+      .get(cardId) as Record<string, unknown>;
+    const spent = getCardMonthlySpend(db, userId, cardId);
+
+    logAuditEvent({
+      userId,
+      action: "card_design_draft_saved",
+      entityType: "card",
+      entityId: cardId,
+      status: "success",
+      details: `Rascunho guardado: plano=${sanitized.planTier}, cor=${sanitized.colorPreset}, padrão=${sanitized.pattern}`,
+    });
+
+    return {
+      card: mapCardRow(updated, spent),
+      savedAt: nowIso,
+    };
+  });
+}
+
+export function discardCardDesignDraft(
+  userId: string,
+  cardId: string
+): { card: CardRecord } {
+  return runInTransaction((db) => {
+    const existing = assertOwnedCard(db, userId, cardId);
+    const hasAppliedStudio = Boolean(existing.studio_design_json);
+    const nextDesignStatus: CardDesignStatus = hasAppliedStudio
+      ? "saved"
+      : "default";
+    const nowIso = new Date().toISOString();
+
+    db.prepare(
+      `UPDATE cards
+       SET studio_draft_json = NULL,
+           design_status = ?,
+           design_updated_at = ?
+       WHERE id = ? AND user_id = ?`
+    ).run(nextDesignStatus, nowIso, cardId, userId);
+
+    const updated = db
+      .prepare("SELECT * FROM cards WHERE id = ?")
+      .get(cardId) as Record<string, unknown>;
+    const spent = getCardMonthlySpend(db, userId, cardId);
+
+    logAuditEvent({
+      userId,
+      action: "card_design_draft_discarded",
+      entityType: "card",
+      entityId: cardId,
+      status: "success",
+      details: `Rascunho descartado (estado restaurado: ${nextDesignStatus})`,
+    });
+
+    return {
+      card: mapCardRow(updated, spent),
+    };
+  });
+}
+
 export function updateUserCardWithReceipt(
   userId: string,
   cardId: string,
   updates: UpdateUserCardInput
 ): { card: CardRecord; receipt: CardPaymentReceipt | null } {
   return runInTransaction((db) => {
-    const existing = db
-      .prepare("SELECT * FROM cards WHERE id = ? AND user_id = ?")
-      .get(cardId, userId) as Record<string, unknown> | undefined;
-
-    if (!existing) {
-      throw new CardServiceError("Cartão não encontrado.", 404, "CARD_NOT_FOUND");
-    }
+    const existing = assertOwnedCard(db, userId, cardId);
 
     if (String(existing.status) === "cancelled" && updates.status !== "cancelled") {
       throw new CardServiceError(
@@ -559,15 +718,25 @@ export function updateUserCardWithReceipt(
       );
     }
 
+    const sanitizedStudio = updates.studioDesign
+      ? sanitizeStudioDesign(updates.studioDesign)
+      : undefined;
+
     const currentPlanTier = (String(existing.plan_tier || "standard") as CardPlanTier);
-    const nextPlanTier = updates.planTier ?? currentPlanTier;
+    const nextPlanTier =
+      sanitizedStudio?.planTier ?? updates.planTier ?? currentPlanTier;
     const currentColorPreset = (String(
       existing.color_preset || "classic_forest"
     ) as CardColorPreset);
-    const nextColorPreset = updates.colorPreset ?? currentColorPreset;
+    const nextColorPreset =
+      sanitizedStudio?.colorPreset ?? updates.colorPreset ?? currentColorPreset;
     const presetSpec = CARD_COLOR_PRESETS[nextColorPreset];
 
-    if (updates.colorPreset !== undefined || updates.planTier !== undefined) {
+    if (
+      sanitizedStudio !== undefined ||
+      updates.colorPreset !== undefined ||
+      updates.planTier !== undefined
+    ) {
       if (!presetSpec.allowedPlans.includes(nextPlanTier)) {
         throw new CardServiceError(
           `A cor "${presetSpec.name}" requer o plano ${presetSpec.familyLabel}. Atualiza o plano do cartão ou escolhe uma cor do Cartão Clássico.`,
@@ -579,23 +748,31 @@ export function updateUserCardWithReceipt(
 
     const prevText = existing.custom_text ? String(existing.custom_text) : null;
     const nextText =
-      updates.customText !== undefined
-        ? updates.customText?.trim() || null
-        : prevText;
+      sanitizedStudio !== undefined
+        ? sanitizedStudio.textLayer?.content ?? null
+        : updates.customText !== undefined
+          ? updates.customText?.trim() || null
+          : prevText;
 
     const prevIcon = existing.custom_icon
       ? (String(existing.custom_icon) as CardCustomIcon)
       : null;
     const nextIcon =
-      updates.customIcon !== undefined ? updates.customIcon : prevIcon;
+      sanitizedStudio !== undefined
+        ? sanitizedStudio.iconLayer?.icon ?? null
+        : updates.customIcon !== undefined
+          ? updates.customIcon
+          : prevIcon;
 
     const prevImage = existing.custom_image_data
       ? String(existing.custom_image_data)
       : null;
     const nextImage =
-      updates.customImageData !== undefined
-        ? updates.customImageData?.trim() || null
-        : prevImage;
+      sanitizedStudio !== undefined
+        ? sanitizedStudio.imageLayer?.imageData ?? null
+        : updates.customImageData !== undefined
+          ? updates.customImageData?.trim() || null
+          : prevImage;
 
     const pricing = calculateCardCustomizationUpdatePricing({
       currentPlanTier,
@@ -626,18 +803,63 @@ export function updateUserCardWithReceipt(
     const nextHolderName = updates.holderName
       ? updates.holderName.trim().toUpperCase()
       : String(existing.holder_name);
-    const nextTier = updates.tier ?? String(existing.tier);
-    const nextNetwork = updates.network ?? String(existing.network || "visa");
+    const nextTier =
+      sanitizedStudio !== undefined
+        ? presetSpec.defaultVariant
+        : updates.tier ?? String(existing.tier);
+    const nextNetwork =
+      sanitizedStudio?.network ??
+      updates.network ??
+      String(existing.network || "visa");
     const nextCardFunction =
-      updates.cardFunction ?? String(existing.card_function || "debit");
-    const nextMaterial = updates.material ?? String(existing.material);
-    const nextAccent = updates.accent ?? String(existing.accent);
+      sanitizedStudio?.cardFunction ??
+      updates.cardFunction ??
+      String(existing.card_function || "debit");
+    const nextMaterial =
+      sanitizedStudio?.material ?? updates.material ?? String(existing.material);
+    const nextAccent =
+      sanitizedStudio !== undefined
+        ? presetSpec.defaultAccent
+        : updates.accent ?? String(existing.accent);
     const nextIconPosition =
-      updates.customIconPosition ??
-      String(existing.custom_icon_position || "top-right");
+      sanitizedStudio !== undefined
+        ? sanitizedStudio.iconLayer
+          ? deriveLegacyIconPosition(
+              sanitizedStudio.iconLayer.x,
+              sanitizedStudio.iconLayer.y
+            )
+          : "top-right"
+        : updates.customIconPosition ??
+          String(existing.custom_icon_position || "top-right");
     const nextImageOpacity =
-      updates.customImageOpacity ??
-      Number(existing.custom_image_opacity ?? 85);
+      sanitizedStudio !== undefined
+        ? sanitizedStudio.imageLayer?.opacity ?? 85
+        : updates.customImageOpacity ??
+          Number(existing.custom_image_opacity ?? 85);
+
+    const nowIso = new Date().toISOString();
+    const nextStudioDesignJson =
+      sanitizedStudio !== undefined
+        ? JSON.stringify(sanitizedStudio)
+        : existing.studio_design_json
+          ? String(existing.studio_design_json)
+          : null;
+    const nextStudioDraftJson =
+      sanitizedStudio !== undefined
+        ? null
+        : existing.studio_draft_json
+          ? String(existing.studio_draft_json)
+          : null;
+    const nextDesignStatus =
+      sanitizedStudio !== undefined
+        ? "saved"
+        : String(existing.design_status || "default");
+    const nextDesignUpdatedAt =
+      sanitizedStudio !== undefined
+        ? nowIso
+        : existing.design_updated_at
+          ? String(existing.design_updated_at)
+          : null;
     const nextMonthly =
       updates.monthlyLimitMinor ?? Number(existing.monthly_limit_minor);
     const nextDaily = updates.dailyLimitMinor ?? Number(existing.daily_limit_minor);
@@ -703,6 +925,10 @@ export function updateUserCardWithReceipt(
            custom_icon_position = ?,
            custom_image_data = ?,
            custom_image_opacity = ?,
+           studio_design_json = ?,
+           studio_draft_json = ?,
+           design_status = ?,
+           design_updated_at = ?,
            issuance_fee_paid_minor = ?,
            issuance_tx_id = ?,
            material = ?,
@@ -729,6 +955,10 @@ export function updateUserCardWithReceipt(
       nextIconPosition,
       nextImage,
       nextImageOpacity,
+      nextStudioDesignJson,
+      nextStudioDraftJson,
+      nextDesignStatus,
+      nextDesignUpdatedAt,
       nextIssuancePaid,
       nextIssuanceTxId,
       nextMaterial,

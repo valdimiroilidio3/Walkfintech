@@ -4,6 +4,10 @@ import type {
   CardCustomIconPosition,
   CardFunction,
   CardNetwork,
+  CardStudioIconLayer,
+  CardStudioPattern,
+  CardStudioTextColor,
+  CardStudioTextLayer,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -94,7 +98,7 @@ export function WalkCardNetworkBadge({
 /* 2. Engraved Custom Card Icon Overlay                                       */
 /* -------------------------------------------------------------------------- */
 
-function CustomIconGlyph({
+export function CustomIconGlyph({
   icon,
   className,
 }: {
@@ -165,6 +169,60 @@ function CustomIconGlyph({
           <circle cx="18" cy="16" r="3" />
         </>
       )}
+      {icon === "coffee" && (
+        <>
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+          <line x1="6" x2="6" y1="2" y2="4" />
+          <line x1="10" x2="10" y1="2" y2="4" />
+          <line x1="14" x2="14" y1="2" y2="4" />
+        </>
+      )}
+      {icon === "heart" && (
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+      )}
+      {icon === "leaf" && (
+        <>
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+        </>
+      )}
+      {icon === "sparkles" && (
+        <>
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+          <path d="M5 3v4" />
+          <path d="M19 17v4" />
+          <path d="M3 5h4" />
+          <path d="M17 19h4" />
+        </>
+      )}
+      {icon === "briefcase" && (
+        <>
+          <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        </>
+      )}
+      {icon === "camera" && (
+        <>
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </>
+      )}
+      {icon === "gamepad" && (
+        <>
+          <line x1="6" x2="10" y1="12" y2="12" />
+          <line x1="8" x2="8" y1="10" y2="14" />
+          <line x1="15" x2="15.01" y1="13" y2="13" />
+          <line x1="18" x2="18.01" y1="11" y2="11" />
+          <rect width="20" height="12" x="2" y="6" rx="2" />
+        </>
+      )}
+      {icon === "home" && (
+        <>
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </>
+      )}
     </svg>
   );
 }
@@ -229,13 +287,21 @@ export function WalkCardCustomIconMark({
 export function WalkCardFullImageLayer({
   imageData,
   opacity = 85,
+  scale = 1,
+  offsetX = 0,
+  offsetY = 0,
   isLightSurface = false,
 }: {
   imageData: string;
   opacity?: number;
+  scale?: number;
+  offsetX?: number;
+  offsetY?: number;
   isLightSurface?: boolean;
 }) {
   const clampedOpacity = Math.max(0.25, Math.min(1, opacity / 100));
+  const clampedScale = Math.max(1, Math.min(2, scale));
+  const transformStyle = `translate(${offsetX}%, ${offsetY}%) scale(${clampedScale})`;
 
   if (imageData.startsWith("art:")) {
     return (
@@ -246,6 +312,10 @@ export function WalkCardFullImageLayer({
         className="pointer-events-none absolute inset-0 z-[2] overflow-hidden rounded-[inherit]"
         style={{ opacity: clampedOpacity }}
       >
+        <div
+          className="h-full w-full"
+          style={{ transform: transformStyle, transformOrigin: "center" }}
+        >
         {imageData === "art:emerald_silk" && (
           <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
             <defs>
@@ -344,6 +414,8 @@ export function WalkCardFullImageLayer({
           </svg>
         )}
 
+        </div>
+
         {/* Adaptive contrast scrim so card digits & holder name stay legible */}
         <div
           className="absolute inset-0"
@@ -369,7 +441,11 @@ export function WalkCardFullImageLayer({
         src={imageData}
         alt=""
         className="h-full w-full object-cover object-center"
-        style={{ opacity: clampedOpacity }}
+        style={{
+          opacity: clampedOpacity,
+          transform: transformStyle,
+          transformOrigin: "center",
+        }}
       />
       <div
         className="absolute inset-0"
@@ -379,6 +455,185 @@ export function WalkCardFullImageLayer({
             : "linear-gradient(180deg, rgba(4,10,8,0.42) 0%, rgba(4,10,8,0.18) 45%, rgba(4,10,8,0.62) 100%)",
         }}
       />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. Card Studio Surface Pattern Layer                                       */
+/* -------------------------------------------------------------------------- */
+
+export function WalkCardStudioPatternLayer({
+  pattern,
+  isLightSurface = false,
+}: {
+  pattern: CardStudioPattern;
+  isLightSurface?: boolean;
+}) {
+  if (!pattern || pattern === "none") return null;
+
+  const strokePrimary = isLightSurface ? "#003328" : "#19D83F";
+  const strokeSubtle = isLightSurface ? "#0F172A" : "#FFFFFF";
+
+  return (
+    <div
+      data-testid="walk-card-studio-pattern"
+      data-pattern={pattern}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[3] overflow-hidden rounded-[inherit]"
+    >
+      {pattern === "walk_lines" && (
+        <svg viewBox="0 0 420 264" preserveAspectRatio="none" className="h-full w-full">
+          <g fill="none" stroke={strokePrimary} strokeOpacity={isLightSurface ? 0.16 : 0.24} strokeWidth="1.2">
+            <path d="M-20 220 C 80 140, 210 190, 440 42" />
+            <path d="M-20 242 C 95 162, 225 208, 440 66" />
+            <path d="M-20 264 C 110 184, 240 226, 440 90" />
+            <path d="M40 -10 L 430 170" stroke={strokeSubtle} strokeOpacity={isLightSurface ? 0.1 : 0.12} />
+          </g>
+        </svg>
+      )}
+
+      {pattern === "radial_glow" && (
+        <div
+          className="h-full w-full"
+          style={{
+            background: isLightSurface
+              ? "radial-gradient(circle at 78% 22%, rgba(0, 168, 89, 0.22) 0%, rgba(0, 168, 89, 0.05) 38%, transparent 72%)"
+              : "radial-gradient(circle at 78% 22%, rgba(25, 216, 63, 0.34) 0%, rgba(25, 216, 63, 0.08) 38%, transparent 72%)",
+          }}
+        />
+      )}
+
+      {pattern === "geometric_grid" && (
+        <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+          <defs>
+            <pattern id="walk-studio-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path
+                d="M 28 0 L 0 0 0 28"
+                fill="none"
+                stroke={strokeSubtle}
+                strokeOpacity={isLightSurface ? 0.12 : 0.11}
+                strokeWidth="0.9"
+              />
+              <circle cx="0" cy="0" r="1.2" fill={strokePrimary} fillOpacity={isLightSurface ? 0.22 : 0.3} />
+            </pattern>
+          </defs>
+          <rect width="420" height="264" fill="url(#walk-studio-grid)" />
+        </svg>
+      )}
+
+      {pattern === "diagonal_sheen" && (
+        <div
+          className="h-full w-full"
+          style={{
+            background: isLightSurface
+              ? "linear-gradient(124deg, transparent 22%, rgba(0, 133, 66, 0.12) 44%, rgba(255, 255, 255, 0.55) 50%, rgba(0, 133, 66, 0.06) 58%, transparent 78%)"
+              : "linear-gradient(124deg, transparent 22%, rgba(25, 216, 63, 0.14) 44%, rgba(255, 255, 255, 0.2) 50%, rgba(25, 216, 63, 0.07) 58%, transparent 78%)",
+          }}
+        />
+      )}
+
+      {pattern === "topographic" && (
+        <svg viewBox="0 0 420 264" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+          <g fill="none" stroke={strokeSubtle} strokeOpacity={isLightSurface ? 0.14 : 0.16} strokeWidth="1">
+            <path d="M-20 70 Q 85 20, 195 75 T 445 55" />
+            <path d="M-20 105 Q 95 55, 210 110 T 445 92" />
+            <path d="M-20 140 Q 105 90, 220 145 T 445 128" />
+            <path d="M-20 175 Q 115 125, 230 180 T 445 164" />
+            <path d="M-20 210 Q 125 160, 240 215 T 445 200" stroke={strokePrimary} strokeOpacity={isLightSurface ? 0.2 : 0.26} />
+          </g>
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. Normalized Positioned Studio Text & Icon Overlays                       */
+/* -------------------------------------------------------------------------- */
+
+function resolveStudioLayerColor(
+  color: CardStudioTextColor,
+  isLightSurface: boolean
+): string {
+  if (color === "auto") {
+    return isLightSurface ? "#003328" : "#FFFFFF";
+  }
+  return color;
+}
+
+export function WalkCardStudioOverlayLayers({
+  textLayer,
+  iconLayer,
+  isLightSurface = false,
+}: {
+  textLayer: CardStudioTextLayer | null;
+  iconLayer: CardStudioIconLayer | null;
+  isLightSurface?: boolean;
+}) {
+  if (!textLayer && !iconLayer) return null;
+
+  const textSizeMap = {
+    sm: "clamp(9px, 2.35cqw, 16px)",
+    md: "clamp(11px, 3.05cqw, 22px)",
+    lg: "clamp(13px, 3.85cqw, 28px)",
+  } as const;
+
+  return (
+    <div
+      data-testid="walk-card-studio-layers"
+      className="pointer-events-none absolute inset-0 z-[12] overflow-hidden rounded-[inherit]"
+    >
+      {iconLayer && (
+        <div
+          data-testid="walk-card-custom-icon"
+          data-icon={iconLayer.icon}
+          data-studio-icon="true"
+          aria-hidden="true"
+          className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full"
+          style={{
+            left: `${iconLayer.x}%`,
+            top: `${iconLayer.y}%`,
+            width: `calc(clamp(26px, 8.8cqw, 62px) * ${iconLayer.scale})`,
+            height: `calc(clamp(26px, 8.8cqw, 62px) * ${iconLayer.scale})`,
+            color: resolveStudioLayerColor(iconLayer.color, isLightSurface),
+            backgroundColor: isLightSurface
+              ? "rgba(0, 51, 40, 0.08)"
+              : "rgba(255, 255, 255, 0.11)",
+            border: isLightSurface
+              ? "1px solid rgba(0, 51, 40, 0.18)"
+              : "1px solid rgba(255, 255, 255, 0.22)",
+            backdropFilter: "blur(3px)",
+          }}
+        >
+          <CustomIconGlyph
+            icon={iconLayer.icon}
+            className="h-[58%] w-[58%]"
+          />
+        </div>
+      )}
+
+      {textLayer && textLayer.content.trim().length > 0 && (
+        <div
+          data-testid="walk-card-custom-text"
+          data-studio-text="true"
+          className="absolute -translate-x-1/2 -translate-y-1/2 max-w-[78%] px-1.5"
+          style={{
+            left: `${textLayer.x}%`,
+            top: `${textLayer.y}%`,
+            textAlign: textLayer.align,
+            color: resolveStudioLayerColor(textLayer.color, isLightSurface),
+            fontSize: textSizeMap[textLayer.size],
+            textShadow: isLightSurface
+              ? "none"
+              : "0 1px 3px rgba(0, 0, 0, 0.45)",
+          }}
+        >
+          <span className="block truncate font-mono uppercase tracking-[0.2em] font-semibold leading-tight">
+            {textLayer.content}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,8 @@ import {
   WalkCardCustomIconMark,
   WalkCardFullImageLayer,
   WalkCardNetworkBadge,
+  WalkCardStudioOverlayLayers,
+  WalkCardStudioPatternLayer,
 } from "./WalkCardCustomLayers";
 import {
   CARD_PLAN_CATALOG,
@@ -26,6 +28,7 @@ import type {
   CardNetwork,
   CardPlanTier,
   CardStatus,
+  CardStudioDesign,
   CurrencyCode,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -52,6 +55,7 @@ export interface WalkCardFaceProps {
   customIconPosition?: CardCustomIconPosition;
   customImageData?: string | null;
   customImageOpacity?: number;
+  studioDesign?: CardStudioDesign | null;
   disposableUsesCount?: number;
   maskSensitive?: boolean;
   compact?: boolean;
@@ -89,6 +93,7 @@ export function WalkCardFace({
   customIconPosition = "top-right",
   customImageData,
   customImageOpacity = 85,
+  studioDesign,
   disposableUsesCount = 0,
   maskSensitive = false,
   compact = false,
@@ -98,8 +103,26 @@ export function WalkCardFace({
   parallaxX = 0,
   parallaxY = 0,
 }: WalkCardFaceProps) {
-  const preset = getCardColorPreset(colorPreset);
-  const hasFullImage = Boolean(customImageData && customImageData.trim().length > 0);
+  const effectiveColorPreset = studioDesign?.colorPreset ?? colorPreset;
+  const effectivePlanTier = studioDesign?.planTier ?? planTier;
+  const effectiveMaterial = studioDesign?.material ?? material;
+  const effectiveNetwork = studioDesign?.network ?? network;
+  const effectiveCardFunction = studioDesign?.cardFunction ?? cardFunction;
+  const effectiveImageData =
+    studioDesign !== undefined && studioDesign !== null
+      ? studioDesign.imageLayer?.imageData ?? null
+      : customImageData;
+  const effectiveImageOpacity =
+    studioDesign?.imageLayer?.opacity ?? customImageOpacity;
+  const effectiveImageScale = studioDesign?.imageLayer?.scale ?? 1;
+  const effectiveImageOffsetX = studioDesign?.imageLayer?.offsetX ?? 0;
+  const effectiveImageOffsetY = studioDesign?.imageLayer?.offsetY ?? 0;
+
+  const preset = getCardColorPreset(effectiveColorPreset);
+  const hasFullImage = Boolean(
+    effectiveImageData && effectiveImageData.trim().length > 0
+  );
+  const useStudioOverlay = Boolean(studioDesign);
 
   // Merge colorPreset styling over the base variant spec when selected
   const effectiveIsLight = hasFullImage
@@ -129,7 +152,7 @@ export function WalkCardFace({
       ? preset.textMuted
       : spec.textMuted;
 
-  const sheenOpacity = CARD_MATERIAL_META[material]?.sheenOpacity ?? 0.72;
+  const sheenOpacity = CARD_MATERIAL_META[effectiveMaterial]?.sheenOpacity ?? 0.72;
   const visibleLast4 = maskSensitive ? "••••" : last4;
   const visibleExpiry = maskSensitive ? "••/••" : expiryDisplay;
 
@@ -140,8 +163,8 @@ export function WalkCardFace({
         ? "VIRTUAL"
         : "FÍSICO";
 
-  const planBadge = planTier
-    ? CARD_PLAN_CATALOG[planTier].name.toUpperCase()
+  const planBadge = effectivePlanTier
+    ? CARD_PLAN_CATALOG[effectivePlanTier].name.toUpperCase()
     : spec.badgeText;
 
   if (side === "back") {
@@ -260,9 +283,9 @@ export function WalkCardFace({
     <div
       data-card-side="front"
       data-card-variant={spec.id}
-      data-color-preset={colorPreset ?? undefined}
+      data-color-preset={effectiveColorPreset ?? undefined}
       className={cn(
-        "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden]",
+        "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden] [container-type:inline-size]",
         compact ? "p-4 sm:p-5" : "p-5 sm:p-6"
       )}
       style={{
@@ -274,28 +297,48 @@ export function WalkCardFace({
       {/* Integrated bespoke edition artwork + subtle material micro-texture */}
       <WalkCardArtwork
         variant={spec.id}
-        material={material}
+        material={effectiveMaterial}
         accent={accent}
         parallaxX={parallaxX}
         parallaxY={parallaxY}
       />
 
       {/* Full-card custom image or art gallery skin (when configured) */}
-      {hasFullImage && customImageData && (
+      {hasFullImage && effectiveImageData && (
         <WalkCardFullImageLayer
-          imageData={customImageData}
-          opacity={customImageOpacity}
+          imageData={effectiveImageData}
+          opacity={effectiveImageOpacity}
+          scale={effectiveImageScale}
+          offsetX={effectiveImageOffsetX}
+          offsetY={effectiveImageOffsetY}
           isLightSurface={effectiveIsLight}
         />
       )}
 
-      {/* Custom engraved icon overlay (when configured) */}
-      {customIcon && (
+      {/* Card Studio surface pattern overlay (when configured) */}
+      {studioDesign && studioDesign.pattern !== "none" && (
+        <WalkCardStudioPatternLayer
+          pattern={studioDesign.pattern}
+          isLightSurface={effectiveIsLight}
+        />
+      )}
+
+      {/* Legacy static custom icon overlay (only when studioDesign is not active) */}
+      {!useStudioOverlay && customIcon && (
         <WalkCardCustomIconMark
           icon={customIcon}
           position={customIconPosition}
           isLightSurface={effectiveIsLight}
           compact={compact}
+        />
+      )}
+
+      {/* Studio normalized positioned text & icon layers (when studioDesign is active) */}
+      {useStudioOverlay && studioDesign && (
+        <WalkCardStudioOverlayLayers
+          textLayer={studioDesign.textLayer}
+          iconLayer={studioDesign.iconLayer}
+          isLightSurface={effectiveIsLight}
         />
       )}
 
@@ -436,7 +479,7 @@ export function WalkCardFace({
           </p>
         </div>
 
-        {customText && customText.trim().length > 0 && (
+        {!useStudioOverlay && customText && customText.trim().length > 0 && (
           <p
             data-testid="walk-card-custom-text"
             className={cn(
@@ -492,10 +535,10 @@ export function WalkCardFace({
             </p>
           </div>
 
-          {network ? (
+          {effectiveNetwork ? (
             <WalkCardNetworkBadge
-              network={network}
-              cardFunction={cardFunction}
+              network={effectiveNetwork}
+              cardFunction={effectiveCardFunction}
               isLightSurface={effectiveIsLight}
               compact={compact}
             />

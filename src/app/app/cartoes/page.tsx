@@ -1,12 +1,15 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Globe2,
   Info,
   Lock,
   Package,
+  Palette,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -15,7 +18,6 @@ import {
 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { CardWalletDeck } from "@/components/app/CardWalletDeck";
-import { CardStudioPanel } from "@/components/app/cards/CardStudioPanel";
 import {
   CreateCardModal,
   type CreateCardSubmitPayload,
@@ -28,13 +30,19 @@ import {
   Button,
   Card,
   Skeleton,
+  StatusBadge,
 } from "@/components/ui/primitives";
 import {
+  CARD_COLOR_PRESETS,
   CARD_FORMAT_SPECS,
   CARD_FUNCTION_SPECS,
   CARD_NETWORK_SPECS,
-  CARD_PLAN_CATALOG,
 } from "@/lib/card-catalog";
+import {
+  buildAppliedStudioDesignFromCard,
+  buildStudioDesignSummary,
+  resolveStudioStatusDisplay,
+} from "@/lib/card-studio";
 import { formatMinorMoney } from "@/lib/money";
 import {
   fetchJsonWithTimeout,
@@ -414,24 +422,87 @@ function CartoesAppInner() {
         onRegenerateDisposable={handleRegenerateDisposable}
       />
 
-      {/* Detailed Controls + Personalization Studio for Selected Card */}
-      {!loading && !loadError && activeCard && (
+      {/* Detailed Card Management & Dedicated Studio Entry for Selected Card */}
+      {!loading && !loadError && activeCard && (() => {
+        const appliedStudio = buildAppliedStudioDesignFromCard(activeCard);
+        const designSummary = buildStudioDesignSummary(appliedStudio);
+        const hasDraft = Boolean(activeCard.studioDraft);
+        const studioStatus = resolveStudioStatusDisplay({
+          designStatus: activeCard.designStatus,
+          hasDraft,
+          isDirty: false,
+        });
+        const colorSpec =
+          CARD_COLOR_PRESETS[activeCard.colorPreset ?? "classic_forest"];
+
+        return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Full Revolut-Style Personalization Studio + Physical Order Tracker */}
-          <div className="min-w-0 w-full max-w-full lg:col-span-7 space-y-5">
-            <CardStudioPanel
-              card={activeCard}
-              accounts={accounts}
-              currency={activeCurrency}
-              saving={saving}
-              onApplyCustomization={async (cardId, payload) => {
-                await patchCard(
-                  cardId,
-                  payload,
-                  `Cartão personalizado (${CARD_PLAN_CATALOG[payload.planTier].name} · ${CARD_NETWORK_SPECS[payload.network].name} ${CARD_FUNCTION_SPECS[payload.cardFunction].label}).`
-                );
-              }}
-            />
+          {/* Left: Dedicated Card Studio Launch Card + Physical Order Tracker */}
+          <div className="min-w-0 w-full max-w-full lg:col-span-6 space-y-5">
+            <Card
+              padding="md"
+              data-testid="cartoes-studio-launch-card"
+              className="space-y-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className="h-10 w-10 rounded-2xl border border-walk-border shrink-0 shadow-inner"
+                    style={{ background: colorSpec.surfaceGradient }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-sm font-bold text-walk-ink">
+                        Personalização visual
+                      </h2>
+                      <StatusBadge tone={studioStatus.tone}>
+                        {studioStatus.label}
+                      </StatusBadge>
+                    </div>
+                    <p className="text-xs text-walk-ink-secondary mt-0.5 leading-relaxed">
+                      Personaliza cores, padrões, texto gravado, ícones e imagem num estúdio dedicado em ecrã amplo.
+                    </p>
+                  </div>
+                </div>
+
+                {activeCard.status !== "cancelled" && (
+                  <Link
+                    href={`/app/cartoes/personalizar/${encodeURIComponent(activeCard.id)}`}
+                    data-testid="cartoes-personalizar-cta"
+                    className="shrink-0"
+                  >
+                    <Button size="sm">
+                      <Palette className="h-4 w-4" />
+                      {hasDraft ? "Continuar rascunho" : "Personalizar cartão"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                )}
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                {designSummary.slice(0, 4).map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-xl border border-walk-border bg-walk-surface-alt/60 px-3 py-2"
+                  >
+                    <dt className="text-[10.5px] font-medium text-walk-ink-muted">
+                      {item.label}
+                    </dt>
+                    <dd className="text-xs font-semibold text-walk-ink truncate mt-0.5">
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              {hasDraft && (
+                <p className="text-[11px] font-medium text-walk-info">
+                  Existe um rascunho guardado para este cartão pronto a retomar no Estúdio de cartões.
+                </p>
+              )}
+            </Card>
 
             {/* Physical Card Order Tracking */}
             {activeCard.kind === "physical" && activeCard.orderStatus && (
@@ -483,7 +554,7 @@ function CartoesAppInner() {
           </div>
 
           {/* Right: Limits, Channel Controls & Card Transactions */}
-          <div className="min-w-0 w-full max-w-full lg:col-span-5 space-y-5">
+          <div className="min-w-0 w-full max-w-full lg:col-span-6 space-y-5">
             <Card padding="md" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-walk-ink flex items-center gap-2">
@@ -750,7 +821,8 @@ function CartoesAppInner() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Revolut-Inspired Create & Customize Card Modal */}
       <CreateCardModal
