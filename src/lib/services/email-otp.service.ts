@@ -63,7 +63,7 @@ export function getEmailOtpCooldownStatus(userId: string): {
       `SELECT created_at, expires_at, consumed_at, invalidated_at, attempts, max_attempts
        FROM email_otp_codes
        WHERE user_id = ?
-       ORDER BY created_at DESC
+       ORDER BY created_at DESC, rowid DESC
        LIMIT 1`
     )
     .get(userId) as
@@ -250,7 +250,7 @@ export function verifyEmailOtpCode(params: {
               expires_at, consumed_at, invalidated_at
        FROM email_otp_codes
        WHERE user_id = ?
-       ORDER BY created_at DESC
+       ORDER BY created_at DESC, rowid DESC
        LIMIT 1`
     )
     .get(params.userId) as

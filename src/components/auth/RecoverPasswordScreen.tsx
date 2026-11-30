@@ -199,7 +199,7 @@ export function RecoverPasswordScreen({
               Ambiente de demonstração (sem SMTP externo)
             </p>
             <p className="leading-relaxed text-white/75">
-              Foi gerado um token de recuperação de uso único válido por 60
+              Foi gerado um token de recuperação de uso único válido por 30
               minutos para testares o fluxo completo de redefinição.
             </p>
             <AuthButton

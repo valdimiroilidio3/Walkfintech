@@ -5,7 +5,9 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
+import { shouldExposeDevAuthTokens } from "@/lib/email/resend";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { logSecurityEvent } from "@/lib/services/auth.service";
 import { issueEmailOtpCode, OtpError } from "@/lib/services/email-otp.service";
 import { sendEmailOtpMessage } from "@/lib/services/email.service";
 
@@ -51,6 +53,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         alreadyVerified: true,
         emailDispatched: false,
+        emailDelivery: {
+          status: "unconfigured",
+          accepted: false,
+        },
         message: "O teu endereço de e-mail já está confirmado.",
       });
     }
@@ -59,18 +65,39 @@ export async function POST(request: NextRequest) {
       to: issued.email,
       fullName: issued.fullName,
       otpCode: issued.rawOtpCode!,
+      idempotencyKey: `walk-otp-send:${auth.user.id}:${issued.expiresAt}`,
     });
+
+    if (delivery.status === "failed") {
+      logSecurityEvent({
+        userId: auth.user.id,
+        eventType: "otp_email_dispatch_failed",
+        severity: "warning",
+        summary: `Falha operacional ao reenviar código OTP (${delivery.errorCode || "provider_error"}).`,
+        ipAddress,
+        userAgent,
+      });
+    }
+
+    const exposeDev = shouldExposeDevAuthTokens();
+    const message =
+      delivery.status === "accepted"
+        ? "Pedido de envio de novo código de 6 dígitos aceite. Verifica o teu e-mail."
+        : delivery.status === "failed"
+          ? "Novo código gerado, mas o fornecedor de e-mail não conseguiu aceitar o envio agora. Tenta reenviar após a contagem."
+          : "Novo código de 6 dígitos gerado no servidor. O envio automático por e-mail aguarda configuração de fornecedor neste ambiente.";
 
     return NextResponse.json({
       alreadyVerified: false,
-      emailDispatched: delivery.delivered,
+      emailDispatched: delivery.accepted,
+      emailDelivery: {
+        status: delivery.status,
+        accepted: delivery.accepted,
+      },
       cooldownSeconds: issued.cooldownSeconds,
       expiresAt: issued.expiresAt,
-      message: delivery.delivered
-        ? "Enviámos um novo código de 6 dígitos para o teu e-mail."
-        : "Novo código de 6 dígitos gerado no servidor. O envio automático por e-mail aguarda configuração de fornecedor neste ambiente.",
-      devOtpCode:
-        process.env.WALK_MODE !== "production" ? issued.rawOtpCode : undefined,
+      message,
+      devOtpCode: exposeDev ? issued.rawOtpCode : undefined,
     });
   } catch (err) {
     if (err instanceof OtpError) {

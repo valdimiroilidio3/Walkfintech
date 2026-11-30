@@ -9,16 +9,20 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Confirmar e-mail — WALK Fintech",
   description:
-    "Confirma o teu endereço de e-mail na WALK com o código de verificação de 6 dígitos.",
+    "Confirma o teu endereço de e-mail na WALK com o código de verificação ou link seguro.",
 };
 
 export default async function VerificarEmailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; email_status?: string }>;
 }) {
   const params = await searchParams;
   const token = params?.token || null;
+  const emailStatus =
+    params?.email_status === "accepted" || params?.email_status === "failed"
+      ? params.email_status
+      : undefined;
 
   if (token) {
     return <VerifyEmailScreen initialToken={token} mode="token" />;
@@ -34,6 +38,7 @@ export default async function VerificarEmailPage({
         initialEmailVerified={ctx.user.emailVerified}
         initialCooldownSeconds={cooldown.cooldownRemainingSeconds}
         transactionalEmailConfigured={isTransactionalEmailConfigured()}
+        initialEmailDispatchStatus={emailStatus}
       />
     );
   }

@@ -24,8 +24,8 @@ A WALK suporta três métodos de autenticação integrados no mesmo sistema de s
 | `APPLE_TEAM_ID` | Sign in with Apple (Team ID 10 chars) | Apple Team ID | Encrypted Env Var |
 | `APPLE_KEY_ID` | Sign in with Apple (Key ID 10 chars) | Key ID da chave `.p8` | Encrypted Env Var |
 | `APPLE_PRIVATE_KEY` | Sign in with Apple (chave `.p8` PEM) | Conteúdo PEM com `\n` | Encrypted Secret (Server-only) |
-| `RESEND_API_KEY` | Envio real de e-mails transacionais | Opcional | Encrypted Secret |
-| `EMAIL_FROM` | Remetente verificado no Resend | Opcional | Plain / Env Var |
+| `RESEND_API_KEY` | Envio real de e-mails transacionais (Resend SDK) | Opcional | Encrypted Secret |
+| `RESEND_FROM_EMAIL` | Remetente de domínio verificado na Resend | Opcional | Plain / Env Var |
 
 Gerar um novo `WALK_SESSION_SECRET`:
 ```bash
@@ -87,16 +87,19 @@ A Apple exige HTTPS real e domínio verificado (não aceita `http://localhost`).
    - Atualiza `APPLE_KEY_ID` e `APPLE_PRIVATE_KEY` na Vercel e faz redeploy.
    - Só depois de confirmar um login Apple bem-sucedido, revoga a chave antiga no portal.
 6. **Emails Privados Apple (`Hide My Email`):**
-   - Para enviar e-mails transacionais a utilizadores que escolham `@privaterelay.appleid.com`, regista o teu domínio/endereço remetente (`EMAIL_FROM`) em **Certificates, Identifiers & Profiles → Services → Sign in with Apple for Email Communication** (com SPF/DKIM válidos).
+   - Para enviar e-mails transacionais a utilizadores que escolham `@privaterelay.appleid.com`, regista o teu domínio/endereço remetente (`RESEND_FROM_EMAIL`) em **Certificates, Identifiers & Profiles → Services → Sign in with Apple for Email Communication** (com SPF/DKIM válidos).
 
 ---
 
-## 4. E-mail Transacional (Verificação e Recuperação de Palavra-passe)
+## 4. E-mail Transacional (Resend SDK — Verificação, Boas-vindas, Recuperação & Alertas)
 
-1. Cria conta em [Resend](https://resend.com) e verifica o teu domínio remetente (registos DNS SPF + DKIM).
-2. Gera uma API key com permissão de envio -> `RESEND_API_KEY`.
-3. Define `EMAIL_FROM="WALK Fintech <no-reply@teudominio.com>"`.
-4. Quando `RESEND_API_KEY` e `EMAIL_FROM` estão configurados, a WALK envia automaticamente:
-   - Link único de confirmação de e-mail (24h) no registo e no reenvio (`/api/auth/verify-email/resend`).
-   - Link único de redefinição de palavra-passe (30 min) na recuperação (`/api/auth/forgot-password`).
-5. Sem provedor configurado, a WALK **nunca** simula envio real em produção nem expõe tokens em logs de produção.
+1. Cria conta em [Resend](https://resend.com) e verifica o teu domínio remetente (registos DNS SPF + DKIM + DMARC).
+2. Gera uma API key com permissão de envio -> `RESEND_API_KEY` (server-only, nunca exposta ao cliente).
+3. Define `RESEND_FROM_EMAIL="WALK Fintech <no-reply@teudominio.com>"` (o servidor aceita também `EMAIL_FROM` apenas por retrocompatibilidade).
+4. Define `NEXT_PUBLIC_APP_URL="https://walkfintech.vercel.app"` (obrigatório HTTPS autorizado em produção).
+5. Quando `RESEND_API_KEY` e `RESEND_FROM_EMAIL` estão configurados, a WALK utiliza o SDK oficial `resend` (`src/lib/email/resend.ts`) com templates responsivos em `src/lib/email/templates.ts` para enviar automaticamente:
+   - Confirmação de e-mail (link de uso único válido 24h + código OTP de 6 dígitos válido 10 min) no registo e nos fluxos de reenvio (`/api/auth/verify-email/resend`, `/api/auth/verify-email/otp/send`).
+   - Boas-vindas à WALK após verificação confirmada do endereço de e-mail.
+   - Recuperação de palavra-passe com link de uso único (30 min) via `/api/auth/forgot-password`.
+   - Notificação de segurança após alteração/redefinição de palavra-passe (`/api/auth/reset-password` e `/api/auth/change-password`).
+6. Em produção, em qualquer Preview público da Vercel ou quando a Resend está configurada, a WALK **nunca** devolve `devVerificationToken`, `devOtpCode` ou `devResetToken` ao browser nem regista tokens em logs.

@@ -572,21 +572,32 @@ export function createPasswordReset(
   email: string,
   ipAddress: string,
   userAgent: string
-): { devResetToken: string | null; recipientName: string | null } {
+): {
+  devResetToken: string | null;
+  recipientName: string | null;
+  recipientEmail: string | null;
+  userId: string | null;
+} {
   ensureDemoSeeded();
   const db = getDb();
+  const normalizedEmail = email.trim().toLowerCase();
   const userRow = db
-    .prepare("SELECT id, full_name, closed_at FROM users WHERE email = ?")
-    .get(email.toLowerCase());
+    .prepare("SELECT id, email, full_name, closed_at FROM users WHERE email = ?")
+    .get(normalizedEmail);
 
-  // Never disclose whether an email exists in production API responses;
-  // in demo mode we return devResetToken only when found so flows can be tested end-to-end.
+  // Never disclose whether an email exists in public API responses.
   if (!userRow || userRow.closed_at) {
-    return { devResetToken: null, recipientName: null };
+    return {
+      devResetToken: null,
+      recipientName: null,
+      recipientEmail: null,
+      userId: null,
+    };
   }
 
   const userId = String(userRow.id);
   const recipientName = String(userRow.full_name || "Cliente WALK");
+  const recipientEmail = String(userRow.email);
   const rawToken = generateOpaqueToken(24);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
@@ -610,7 +621,12 @@ export function createPasswordReset(
     userAgent,
   });
 
-  return { devResetToken: rawToken, recipientName };
+  return {
+    devResetToken: rawToken,
+    recipientName,
+    recipientEmail,
+    userId,
+  };
 }
 
 export function executePasswordReset(
@@ -618,7 +634,12 @@ export function executePasswordReset(
   newPassword: string,
   ipAddress: string,
   userAgent: string
-): void {
+): {
+  userId: string;
+  email: string;
+  fullName: string;
+  changedAt: string;
+} {
   const db = getDb();
   const row = db
     .prepare("SELECT * FROM password_resets WHERE token_hash = ?")
@@ -629,6 +650,9 @@ export function executePasswordReset(
   }
 
   const userId = String(row.user_id);
+  const userRow = db
+    .prepare("SELECT email, full_name FROM users WHERE id = ?")
+    .get(userId) as { email?: string; full_name?: string } | undefined;
   const now = new Date().toISOString();
 
   runInTransaction((tx) => {
@@ -656,9 +680,22 @@ export function executePasswordReset(
     ipAddress,
     userAgent,
   });
+
+  return {
+    userId,
+    email: String(userRow?.email || ""),
+    fullName: String(userRow?.full_name || "Cliente WALK"),
+    changedAt: now,
+  };
 }
 
-export function verifyEmailByToken(rawToken: string): { verified: boolean; userId: string } {
+export function verifyEmailByToken(rawToken: string): {
+  verified: boolean;
+  userId: string;
+  email: string;
+  fullName: string;
+  wasAlreadyVerified: boolean;
+} {
   const db = getDb();
   const row = db
     .prepare("SELECT * FROM email_verifications WHERE token_hash = ?")
@@ -670,6 +707,12 @@ export function verifyEmailByToken(rawToken: string): { verified: boolean; userI
 
   const now = new Date().toISOString();
   const userId = String(row.user_id);
+  const userRow = db
+    .prepare("SELECT email, full_name, email_verified FROM users WHERE id = ?")
+    .get(userId) as
+    | { email?: string; full_name?: string; email_verified?: number }
+    | undefined;
+  const wasAlreadyVerified = Boolean(userRow?.email_verified);
 
   runInTransaction((tx) => {
     tx.prepare("UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?").run(
@@ -700,7 +743,80 @@ export function verifyEmailByToken(rawToken: string): { verified: boolean; userI
     }
   });
 
-  return { verified: true, userId };
+  return {
+    verified: true,
+    userId,
+    email: String(userRow?.email || ""),
+    fullName: String(userRow?.full_name || "Cliente WALK"),
+    wasAlreadyVerified,
+  };
+}
+
+export function resendEmailVerificationByEmail(params: {
+  email: string;
+  ipAddress: string;
+  userAgent: string;
+}): {
+  shouldSend: boolean;
+  userId: string | null;
+  rawToken: string | null;
+  email: string | null;
+  fullName: string | null;
+} {
+  ensureDemoSeeded();
+  const db = getDb();
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const row = db
+    .prepare(
+      "SELECT id, email, full_name, email_verified, closed_at FROM users WHERE email = ?"
+    )
+    .get(normalizedEmail);
+
+  // Silent no-op to prevent account enumeration
+  if (!row || row.closed_at || Boolean(row.email_verified)) {
+    return {
+      shouldSend: false,
+      userId: null,
+      rawToken: null,
+      email: null,
+      fullName: null,
+    };
+  }
+
+  const userId = String(row.id);
+  const email = String(row.email);
+  const fullName = String(row.full_name || "Cliente WALK");
+  const rawToken = generateOpaqueToken(24);
+  const nowIso = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+  runInTransaction((tx) => {
+    tx.prepare(
+      "UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+    ).run(nowIso, userId);
+
+    tx.prepare(
+      `INSERT INTO email_verifications (id, user_id, token_hash, expires_at, used_at, created_at)
+       VALUES (?, ?, ?, ?, NULL, ?)`
+    ).run(generateId("emv"), userId, hashToken(rawToken), expiresAt, nowIso);
+  });
+
+  logSecurityEvent({
+    userId,
+    eventType: "email_verification_resent",
+    severity: "info",
+    summary: "Novo pedido de verificação de e-mail gerado.",
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  return {
+    shouldSend: true,
+    userId,
+    rawToken,
+    email,
+    fullName,
+  };
 }
 
 export function resendEmailVerification(params: {
@@ -774,10 +890,15 @@ export function changeUserPassword(params: {
   currentSessionId: string;
   ipAddress: string;
   userAgent: string;
-}): void {
+}): {
+  userId: string;
+  email: string;
+  fullName: string;
+  changedAt: string;
+} {
   const db = getDb();
   const row = db
-    .prepare("SELECT password_hash FROM users WHERE id = ?")
+    .prepare("SELECT password_hash, email, full_name FROM users WHERE id = ?")
     .get(params.userId);
 
   if (!row || !verifyPassword(params.currentPassword, String(row.password_hash))) {
@@ -804,6 +925,13 @@ export function changeUserPassword(params: {
     ipAddress: params.ipAddress,
     userAgent: params.userAgent,
   });
+
+  return {
+    userId: params.userId,
+    email: String(row.email || ""),
+    fullName: String(row.full_name || "Cliente WALK"),
+    changedAt: now,
+  };
 }
 
 // WebAuthn / Passkey server-side challenge & credential storage

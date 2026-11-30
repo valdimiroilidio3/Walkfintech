@@ -7,15 +7,25 @@ import {
   revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
-import { registerUser } from "@/lib/services/auth.service";
-import { issueEmailOtpCode } from "@/lib/services/email-otp.service";
 import {
-  sendEmailOtpMessage,
-  sendEmailVerificationMessage,
-} from "@/lib/services/email.service";
+  shouldExposeDevAuthTokens,
+  type EmailDispatchStatus,
+} from "@/lib/email/resend";
+import { logSecurityEvent, registerUser } from "@/lib/services/auth.service";
+import { issueEmailOtpCode } from "@/lib/services/email-otp.service";
+import { sendEmailVerificationMessage } from "@/lib/services/email.service";
 import { ensureKycProfile } from "@/lib/services/kyc.service";
-import { resolveOAuthOrigin } from "@/lib/services/oauth.service";
 import { registerSchema } from "@/lib/validation";
+
+function describeRegistrationEmailStatus(status: EmailDispatchStatus): string {
+  if (status === "accepted") {
+    return "Pedido de envio de e-mail de confirmação aceite pelo fornecedor. Verifica a tua caixa de entrada.";
+  }
+  if (status === "failed") {
+    return "A tua conta foi criada, mas não foi possível enviar o e-mail de confirmação neste momento. Podes pedir o reenvio na página seguinte.";
+  }
+  return "Conta criada. O envio automático de e-mail não está configurado neste ambiente.";
+}
 
 export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "auth_register", 10, 60_000);
@@ -56,40 +66,48 @@ export async function POST(request: NextRequest) {
       skipCooldown: true,
     });
 
-    // Send transactional OTP + verification email when provider (Resend) is configured
-    const [otpDelivery] = await Promise.all([
-      otpIssued.rawOtpCode
-        ? sendEmailOtpMessage({
-            to: result.user.email,
-            fullName: result.user.fullName,
-            otpCode: otpIssued.rawOtpCode,
-          })
-        : Promise.resolve({ delivered: false, provider: "unconfigured" as const }),
-      sendEmailVerificationMessage({
-        to: result.user.email,
-        fullName: result.user.fullName,
-        rawToken: result.verificationTokenDev,
-        origin: resolveOAuthOrigin(request),
-      }),
-    ]);
+    // Dispatch a single unified verification email via Resend (verification link + 6-digit OTP).
+    // Uses canonical NEXT_PUBLIC_APP_URL origin validation and an idempotency key per account.
+    const emailResult = await sendEmailVerificationMessage({
+      to: result.user.email,
+      fullName: result.user.fullName,
+      rawToken: result.verificationTokenDev,
+      otpCode: otpIssued.rawOtpCode,
+      origin: request.nextUrl.origin,
+      idempotencyKey: `walk-register-verify:${result.user.id}`,
+    });
 
+    if (emailResult.status === "failed") {
+      logSecurityEvent({
+        userId: result.user.id,
+        eventType: "email_verification_dispatch_failed",
+        severity: "warning",
+        summary: `Falha operacional ao submeter e-mail de verificação (${emailResult.errorCode || "provider_error"}).`,
+        ipAddress,
+        userAgent,
+      });
+    }
+
+    const exposeDevTokens = shouldExposeDevAuthTokens();
     const allowFallback =
       Boolean(body?.iframeFallback) && isIframeBearerFallbackEnabled();
 
     const response = NextResponse.json(
       {
         user: result.user,
-        emailDispatched: otpDelivery.delivered,
+        emailDispatched: emailResult.accepted,
+        emailDelivery: {
+          status: emailResult.status,
+          accepted: emailResult.accepted,
+          canResend: true,
+          message: describeRegistrationEmailStatus(emailResult.status),
+        },
         otpCooldownSeconds: otpIssued.cooldownSeconds,
-        // Exposed strictly in isolated demo/dev mode when no real email provider is configured
-        devVerificationToken:
-          process.env.WALK_MODE !== "production"
-            ? result.verificationTokenDev
-            : undefined,
-        devOtpCode:
-          process.env.WALK_MODE !== "production"
-            ? otpIssued.rawOtpCode
-            : undefined,
+        // Never exposed in production, public Vercel Previews, or when Resend is configured
+        devVerificationToken: exposeDevTokens
+          ? result.verificationTokenDev
+          : undefined,
+        devOtpCode: exposeDevTokens ? otpIssued.rawOtpCode : undefined,
         ...(allowFallback ? { fallbackSessionToken: result.sessionToken } : {}),
       },
       { status: 201 }
