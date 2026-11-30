@@ -379,8 +379,8 @@ export function CardWalletDeck({
             >
               <div className="p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-walk-ink-muted flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-walk-green-text" />
+                  <p className="text-xs font-semibold text-walk-ink flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-walk-ink-secondary" />
                     Dados autorizados do cartão
                   </p>
                   <span className="text-[11px] text-walk-ink-muted font-mono">
@@ -388,27 +388,27 @@ export function CardWalletDeck({
                   </span>
                 </div>
 
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-xl border border-walk-border bg-walk-surface p-3">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-walk-border rounded-xl border border-walk-border overflow-hidden text-xs">
+                  <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Titular autorizado</dt>
                     <dd className="mt-0.5 font-bold text-walk-ink">
                       {activeCard.holderName}
                     </dd>
                   </div>
-                  <div className="rounded-xl border border-walk-border bg-walk-surface p-3">
+                  <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Identificação mascarada</dt>
                     <dd className="mt-0.5 font-mono font-bold text-walk-ink tabular-nums">
                       •••• •••• •••• {activeCard.last4}
                     </dd>
                   </div>
-                  <div className="rounded-xl border border-walk-border bg-walk-surface p-3">
+                  <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Validade & Categoria</dt>
                     <dd className="mt-0.5 font-semibold text-walk-ink">
                       <span className="font-mono">{activeCard.expiryDisplay}</span> ·{" "}
                       {TIER_LABEL[activeCard.tier]}
                     </dd>
                   </div>
-                  <div className="rounded-xl border border-walk-border bg-walk-surface p-3">
+                  <div className="bg-walk-surface p-3.5">
                     <dt className="text-walk-ink-muted">Conta associada</dt>
                     <dd className="mt-0.5 flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-bold text-walk-ink">

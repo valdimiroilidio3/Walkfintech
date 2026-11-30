@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, CreditCard, Globe2 } from "lucide-react";
+import { Compass, CreditCard, Globe2 } from "lucide-react";
 import { useAppContext } from "@/components/app/AppContext";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
@@ -114,9 +114,9 @@ export default function ViagensAppPage() {
 
         <Link
           href="/app/cambio"
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-walk-green px-4 text-xs font-semibold text-white hover:bg-walk-green-hover"
+          className="inline-flex h-10 items-center rounded-xl bg-walk-green px-4 text-xs font-semibold text-[#F7F8F7] hover:bg-walk-green-hover"
         >
-          Converter para viagem <ArrowRight className="h-4 w-4" />
+          Converter para viagem
         </Link>
       </div>
 

@@ -51,9 +51,9 @@ const CATEGORY_MAP: Array<{ match: RegExp; visual: CategoryVisual }> = [
     match: /aliment|restaur|caf[eé]|supermerc|comida/i,
     visual: {
       icon: Utensils,
-      lightBg: "bg-amber-50",
-      darkBg: "dark:bg-amber-950/50",
-      iconColor: "text-amber-700 dark:text-amber-300",
+      lightBg: "bg-walk-muted",
+      darkBg: "dark:bg-walk-muted",
+      iconColor: "text-walk-ink-secondary",
     },
   },
   {

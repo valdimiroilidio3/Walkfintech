@@ -29,16 +29,10 @@ export function HomeCardShowcase() {
       </div>
 
       <div className="lg:col-span-6 space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#008542]">
-          WALK Card · Acabamentos Configuráveis
-        </p>
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F0F0F]">
-          Design de precisão.{" "}
-          <span className="font-serif italic font-normal text-[#003328]">
-            Controlo total no teu bolso.
-          </span>
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#141716]">
+          Design de precisão. Controlo total no teu bolso.
         </h2>
-        <p className="text-sm sm:text-base text-[#4A5550] leading-relaxed">
+        <p className="text-sm sm:text-base text-[#48524D] leading-relaxed">
           Explora os quatro acabamentos configuráveis de cartões virtuais e
           físicos na aplicação autenticada — com bloqueio instantâneo, limites
           mensais e controlo de pagamentos online e internacionais.
@@ -52,14 +46,14 @@ export function HomeCardShowcase() {
               onClick={() => setSelected(idx)}
               aria-pressed={selected === idx}
               className={cn(
-                "text-left rounded-2xl border p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008542]",
+                "text-left rounded-2xl border p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328]",
                 selected === idx
-                  ? "border-[#008542] bg-[#E8F5EE]/70 shadow-walk-xs"
-                  : "border-[#E3E9E6] bg-white hover:border-[#C9D3CE]"
+                  ? "border-[#141716] bg-[#EEF1EF] shadow-walk-xs"
+                  : "border-[#DCE2DF] bg-[#F9FAF9] hover:border-[#C4CEC9]"
               )}
             >
-              <p className="text-sm font-bold text-[#0F0F0F]">{item.name}</p>
-              <p className="mt-1 text-xs text-[#4A5550] leading-relaxed">
+              <p className="text-sm font-bold text-[#141716]">{item.name}</p>
+              <p className="mt-1 text-xs text-[#48524D] leading-relaxed">
                 {item.materialLabel} · {item.tagline}
               </p>
             </button>

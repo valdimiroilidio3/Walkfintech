@@ -341,15 +341,11 @@ export default function PagamentosPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
-            Serviços e agendamentos
-          </p>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
             Pagamentos
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Fluxo de pagamento com revisão detalhada, confirmação explícita e
-            comprovativo no ledger (Modo Demo).
+            Revisão detalhada, confirmação explícita e comprovativo no ledger.
           </p>
         </div>
 
@@ -384,35 +380,65 @@ export default function PagamentosPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: 4-Stage Payment Card */}
-          <Card padding="md" className="lg:col-span-6 space-y-5">
-            {/* Step Progress */}
-            <ol
-              className="grid grid-cols-4 gap-2"
-              aria-label="Etapas do pagamento"
-            >
-              {STEP_LABELS.map((label, idx) => (
-                <li key={label} className="space-y-1.5">
-                  <div
-                    className={`h-1.5 rounded-full transition-colors ${
-                      idx <= activeStepIdx ? "bg-walk-green" : "bg-walk-muted"
-                    }`}
-                  />
-                  <p
-                    className={`text-[11px] font-semibold truncate ${
-                      idx === activeStepIdx
-                        ? "text-walk-green-text"
-                        : idx < activeStepIdx
-                          ? "text-walk-ink"
-                          : "text-walk-ink-muted"
-                    }`}
-                  >
-                    {label}
+          {/* Left: Dedicated Payment Vault Theme with Big Progress Number */}
+          <div
+            data-theme-scope="payment"
+            className="lg:col-span-6 walk-payment-theme overflow-hidden shadow-walk-sm"
+          >
+            <div className="bg-[var(--pay-header)] text-[var(--pay-header-ink)] px-5 sm:px-6 py-5 space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none">
+                    {activeStepIdx + 1}/4
                   </p>
-                </li>
-              ))}
-            </ol>
+                  <p className="mt-1.5 text-xs text-[#EEF2EF]/70">
+                    {STEP_LABELS[activeStepIdx]?.replace(/^\d+\.\s*/, "")} pagamento
+                  </p>
+                </div>
+                {activeAcc && (
+                  <div className="text-right">
+                    <p className="font-mono text-sm font-semibold tabular-nums text-[#EEF2EF]">
+                      {formatMinorMoney(
+                        activeAcc.availableMinor,
+                        activeAcc.currency,
+                        { masked: hideBalances }
+                      )}
+                    </p>
+                    <p className="text-[11px] text-[#EEF2EF]/60">
+                      Disponível em {activeAcc.currency}
+                    </p>
+                  </div>
+                )}
+              </div>
 
+              <ol
+                className="grid grid-cols-4 gap-2"
+                aria-label="Etapas do pagamento"
+              >
+                {STEP_LABELS.map((label, idx) => (
+                  <li key={label} className="space-y-1.5">
+                    <div
+                      className={`h-1 rounded-full transition-colors ${
+                        idx <= activeStepIdx ? "bg-[#EEF2EF]" : "bg-[#EEF2EF]/20"
+                      }`}
+                    />
+                    <p
+                      className={`text-[11px] font-medium truncate ${
+                        idx === activeStepIdx
+                          ? "text-[#EEF2EF]"
+                          : idx < activeStepIdx
+                            ? "text-[#EEF2EF]/75"
+                            : "text-[#EEF2EF]/45"
+                      }`}
+                    >
+                      {label}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="bg-[var(--pay-surface)] p-5 sm:p-6 space-y-5">
             {error && (
               <AlertBanner
                 tone="danger"
@@ -432,13 +458,13 @@ export default function PagamentosPage() {
                   transition={{ duration: 0.16, ease: "easeOut" }}
                   className="space-y-4"
                 >
-                  <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-walk-surface-alt p-1 border border-walk-border">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--pay-recessed)] p-1 border border-walk-border">
                     <button
                       type="button"
                       onClick={() => setScheduleMode("now")}
                       className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
                         scheduleMode === "now"
-                          ? "bg-walk-green text-white shadow-walk-xs"
+                          ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                           : "text-walk-ink-secondary hover:text-walk-ink"
                       }`}
                     >
@@ -449,7 +475,7 @@ export default function PagamentosPage() {
                       onClick={() => setScheduleMode("scheduled")}
                       className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
                         scheduleMode === "scheduled"
-                          ? "bg-walk-green text-white shadow-walk-xs"
+                          ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
                           : "text-walk-ink-secondary hover:text-walk-ink"
                       }`}
                     >
@@ -802,7 +828,8 @@ export default function PagamentosPage() {
                 />
               )}
             </AnimatePresence>
-          </Card>
+            </div>
+          </div>
 
           {/* Right: Scheduled Payments List */}
           <Card padding="md" className="lg:col-span-6 space-y-4">

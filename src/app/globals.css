@@ -3,123 +3,125 @@
 @tailwind utilities;
 
 :root {
-  /* Official WALK Brand Palette */
-  --walk-white: #FFFFFF;
+  /* Official WALK Brand Palette — calibrated without pure #FFFFFF or #000000 */
+  --walk-white: #F7F8F7;
   --walk-green: #008542;
   --walk-green-hover: #006E36;
   --walk-green-pressed: #005A2C;
-  --walk-green-soft: #E8F5EE;
-  --walk-green-text: #007A3D;
+  --walk-green-soft: #E9EFEA;
+  --walk-green-text: #006B35;
   --walk-forest: #003328;
-  --walk-forest-deep: #00221B;
+  --walk-forest-deep: #07221B;
   --walk-forest-light: #0A4D3E;
-  --walk-black: #0F0F0F;
+  --walk-black: #141716;
 
-  /* Semantic Backgrounds & Surfaces (Light Mode) */
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #F6F8F7;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #FFFFFF;
-  --bg-muted: #ECF1EE;
+  /* Semantic Backgrounds & Surfaces (Light Mode — mineral off-white, zero cream, zero pure white) */
+  --bg-primary: #F4F6F5;
+  --bg-secondary: #ECEFED;
+  --bg-surface: #F9FAF9;
+  --bg-elevated: #FAFBFA;
+  --bg-muted: #E5EAE7;
 
-  /* Semantic Typography (Light Mode) */
-  --text-primary: #0F0F0F;
-  --text-secondary: #4A5550;
-  --text-muted: #6C7872;
-  --text-disabled: #9BA6A1;
+  /* Semantic Typography (Light Mode — soft deep charcoal, zero pure black) */
+  --text-primary: #141716;
+  --text-secondary: #48524D;
+  --text-muted: #69746E;
+  --text-disabled: #96A19B;
 
   /* Borders & Dividers (Light Mode) */
-  --border-default: #E3E9E6;
-  --border-strong: #C9D3CE;
-  --border-focus: #008542;
+  --border-default: #DCE2DF;
+  --border-strong: #C4CEC9;
+  --border-focus: #003328;
 
   /* Status Tokens */
-  --status-success: #008542;
-  --status-success-bg: #E8F5EE;
-  --status-warning: #B45309;
-  --status-warning-bg: #FEF3C7;
-  --status-danger: #B91C1C;
-  --status-danger-bg: #FEE2E2;
-  --status-info: #0F5257;
-  --status-info-bg: #E6F4F4;
+  --status-success: #006B35;
+  --status-success-bg: #E7F0EA;
+  --status-warning: #9A520B;
+  --status-warning-bg: #F3ECE2;
+  --status-danger: #B42323;
+  --status-danger-bg: #F6E9E9;
+  --status-info: #154E52;
+  --status-info-bg: #E6EFEF;
 
-  /* Elevation & Shadows (Subtle, controlled) */
-  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.04);
-  --shadow-sm: 0 2px 10px rgba(15, 15, 15, 0.05), 0 1px 2px rgba(15, 15, 15, 0.03);
-  --shadow-md: 0 10px 28px rgba(0, 51, 40, 0.08), 0 2px 6px rgba(15, 15, 15, 0.04);
-  --shadow-lg: 0 20px 48px rgba(0, 51, 40, 0.13), 0 4px 12px rgba(15, 15, 15, 0.06);
-  --shadow-card: 0 20px 44px rgba(0, 26, 20, 0.28), 0 6px 16px rgba(0, 0, 0, 0.18);
+  /* Elevation & Shadows (Subtle charcoal, zero pure black) */
+  --shadow-xs: 0 1px 2px rgba(20, 23, 22, 0.04);
+  --shadow-sm: 0 2px 10px rgba(20, 23, 22, 0.05), 0 1px 2px rgba(20, 23, 22, 0.03);
+  --shadow-md: 0 10px 28px rgba(0, 51, 40, 0.07), 0 2px 6px rgba(20, 23, 22, 0.04);
+  --shadow-lg: 0 20px 44px rgba(0, 51, 40, 0.12), 0 4px 12px rgba(20, 23, 22, 0.06);
+  --shadow-card: 0 18px 40px rgba(10, 26, 20, 0.24), 0 6px 14px rgba(20, 23, 22, 0.14);
 
   /* Financial Chart Palette */
   --chart-1: #003328;
   --chart-2: #008542;
-  --chart-3: #2CA366;
-  --chart-4: #6CC295;
-  --chart-5: #A7DCC0;
-  --chart-6: #D5ECE0;
-  --chart-grid: #E3E9E6;
-  --chart-axis: #6C7872;
-  --chart-bar-muted: #CBEAD8;
-  --chart-bar-active: #008542;
+  --chart-3: #2E7D57;
+  --chart-4: #65A584;
+  --chart-5: #9EC7B1;
+  --chart-6: #D2E3D9;
+  --chart-grid: #DCE2DF;
+  --chart-axis: #69746E;
+  --chart-bar-muted: #CEDCD4;
+  --chart-bar-active: #003328;
 }
 
-/* Dark Mode — Deep Obsidian & Layered Forest Surfaces */
+/* Dark Mode — Deep Slate Obsidian & Layered Forest (zero pure #000000 or #FFFFFF) */
 html.dark {
+  --walk-white: #EEF1EF;
   --walk-green: #009B4D;
-  --walk-green-hover: #00B258;
+  --walk-green-hover: #00B058;
   --walk-green-pressed: #007E3F;
-  --walk-green-soft: rgba(0, 155, 77, 0.16);
-  --walk-green-text: #4CE093;
+  --walk-green-soft: rgba(0, 155, 77, 0.14);
+  --walk-green-text: #65D499;
   --walk-forest: #003328;
-  --walk-forest-deep: #07120F;
+  --walk-forest-deep: #0B1612;
   --walk-forest-light: #0F4D3F;
+  --walk-black: #111514;
 
   /* Layered Dark Luminance Surfaces */
-  --bg-primary: #090D0B;
-  --bg-secondary: #0A0F0D;
-  --bg-surface: #111916;
-  --bg-elevated: #17221E;
-  --bg-muted: #1B2722;
+  --bg-primary: #111514;
+  --bg-secondary: #151B19;
+  --bg-surface: #1A211F;
+  --bg-elevated: #202926;
+  --bg-muted: #26312D;
 
-  /* High-contrast Dark Typography */
-  --text-primary: #F3F7F5;
-  --text-secondary: #A9B8B0;
-  --text-muted: #7F9188;
-  --text-disabled: #55655D;
+  /* High-contrast Soft Off-White Typography */
+  --text-primary: #EEF1EF;
+  --text-secondary: #A6B3AC;
+  --text-muted: #7E8D85;
+  --text-disabled: #55645C;
 
-  /* Subtle Luminous Borders */
-  --border-default: rgba(235, 247, 241, 0.09);
-  --border-strong: rgba(235, 247, 241, 0.18);
-  --border-focus: #27C475;
+  /* Subtle Hairline Borders */
+  --border-default: rgba(238, 241, 239, 0.09);
+  --border-strong: rgba(238, 241, 239, 0.18);
+  --border-focus: #65D499;
 
   /* Accessible Status Tokens on Dark */
-  --status-success: #4CE093;
-  --status-success-bg: rgba(0, 155, 77, 0.16);
-  --status-warning: #FBBF24;
-  --status-warning-bg: rgba(245, 158, 11, 0.14);
-  --status-danger: #F87171;
-  --status-danger-bg: rgba(239, 68, 68, 0.14);
-  --status-info: #67D4D9;
-  --status-info-bg: rgba(20, 184, 166, 0.14);
+  --status-success: #65D499;
+  --status-success-bg: rgba(0, 155, 77, 0.15);
+  --status-warning: #EBB55B;
+  --status-warning-bg: rgba(235, 181, 91, 0.13);
+  --status-danger: #EF7F7F;
+  --status-danger-bg: rgba(239, 127, 127, 0.13);
+  --status-info: #78C8CD;
+  --status-info-bg: rgba(120, 200, 205, 0.13);
 
   /* Controlled Dark Elevation */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.62);
-  --shadow-card: 0 22px 48px rgba(0, 0, 0, 0.65);
+  --shadow-xs: 0 1px 2px rgba(10, 14, 12, 0.34);
+  --shadow-sm: 0 4px 14px rgba(10, 14, 12, 0.4);
+  --shadow-md: 0 12px 30px rgba(10, 14, 12, 0.48);
+  --shadow-lg: 0 22px 50px rgba(10, 14, 12, 0.58);
+  --shadow-card: 0 20px 44px rgba(10, 14, 12, 0.6);
 
   /* Dark Mode Chart Palette */
-  --chart-1: #4CE093;
+  --chart-1: #65D499;
   --chart-2: #009B4D;
-  --chart-3: #2CA366;
-  --chart-4: #1F6F49;
-  --chart-5: #174B34;
-  --chart-6: #263831;
-  --chart-grid: rgba(235, 247, 241, 0.08);
-  --chart-axis: #8FA198;
-  --chart-bar-muted: #1E382C;
-  --chart-bar-active: #00A854;
+  --chart-3: #2E7D57;
+  --chart-4: #1F6042;
+  --chart-5: #174631;
+  --chart-6: #263630;
+  --chart-grid: rgba(238, 241, 239, 0.08);
+  --chart-axis: #8B9B93;
+  --chart-bar-muted: #24362F;
+  --chart-bar-active: #65D499;
 }
 
 @layer base {
@@ -145,53 +147,92 @@ html.dark {
   }
 }
 
-/* Keep public marketing pages in crisp WALK editorial light palette even if user enabled dark mode inside /app */
+/* Keep public marketing pages in calm mineral off-white palette (no pure white/black, no cream) */
 .walk-public-shell {
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #F6F8F7;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #FFFFFF;
-  --bg-muted: #ECF1EE;
-  --text-primary: #0F0F0F;
-  --text-secondary: #4A5550;
-  --text-muted: #6C7872;
-  --border-default: #E3E9E6;
-  --border-strong: #C9D3CE;
+  --bg-primary: #F7F8F7;
+  --bg-secondary: #EEF1EF;
+  --bg-surface: #FAFBF9;
+  --bg-elevated: #FAFBF9;
+  --bg-muted: #E6EBE8;
+  --text-primary: #141716;
+  --text-secondary: #48524D;
+  --text-muted: #69746E;
+  --border-default: #DCE2DF;
+  --border-strong: #C4CEC9;
+  --walk-white: #F7F8F7;
+  --walk-black: #141716;
   --walk-green: #008542;
   --walk-green-hover: #006E36;
   --walk-green-pressed: #005A2C;
-  --walk-green-soft: #E8F5EE;
-  --walk-green-text: #007A3D;
+  --walk-green-soft: #E9EFEA;
+  --walk-green-text: #006B35;
   --walk-forest: #003328;
-  --walk-forest-deep: #00221B;
+  --walk-forest-deep: #07221B;
   --walk-forest-light: #0A4D3E;
-  --status-success: #008542;
-  --status-success-bg: #E8F5EE;
-  --status-warning: #B45309;
-  --status-warning-bg: #FEF3C7;
-  --status-danger: #B91C1C;
-  --status-danger-bg: #FEE2E2;
-  --status-info: #0F5257;
-  --status-info-bg: #E6F4F4;
+  --status-success: #006B35;
+  --status-success-bg: #E7F0EA;
+  --status-warning: #9A520B;
+  --status-warning-bg: #F3ECE2;
+  --status-danger: #B42323;
+  --status-danger-bg: #F6E9E9;
+  --status-info: #154E52;
+  --status-info-bg: #E6EFEF;
   color-scheme: light;
 }
 
+/* Clean architectural public hero — zero radial blur glow behind titles */
 .walk-public-hero {
-  background-color: #FFFFFF;
-  background-image:
-    radial-gradient(ellipse 68% 60% at 82% 20%, rgba(0, 133, 66, 0.085) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 45% at 12% 85%, rgba(0, 51, 40, 0.045) 0%, transparent 60%);
+  background-color: #F7F8F7;
 }
 
-/* Harmonize secondary /app pages that still use utility classes inside dark mode */
-html.dark .walk-app-shell .bg-white:not(.walk-keep-white) {
+/* Dedicated Checkout / Payment Vault Theme (Rule 2 — Tela de pagamento com tema próprio) */
+.walk-payment-theme {
+  --pay-canvas: #E8EDE9;
+  --pay-surface: #F7F9F7;
+  --pay-recessed: #EEF2EF;
+  --pay-header: #10241D;
+  --pay-header-ink: #EEF2EF;
+  --pay-border: #CFD8D2;
+  --pay-ink: #141716;
+  --pay-ink-muted: #58655E;
+  --bg-surface: #F7F9F7;
+  --bg-secondary: #EEF2EF;
+  --bg-elevated: #FAFBF9;
+  --border-default: #CFD8D2;
+  --border-strong: #B7C4BC;
+  background-color: var(--pay-canvas);
+  border: 1px solid var(--pay-border);
+  border-radius: 1.75rem;
+}
+
+html.dark .walk-payment-theme {
+  --pay-canvas: #0E1613;
+  --pay-surface: #141E1A;
+  --pay-recessed: #1A2722;
+  --pay-header: #0B1410;
+  --pay-header-ink: #EEF2EF;
+  --pay-border: #25362F;
+  --pay-ink: #EEF2EF;
+  --pay-ink-muted: #8FA097;
+  --bg-surface: #141E1A;
+  --bg-secondary: #1A2722;
+  --bg-elevated: #1D2B25;
+  --border-default: #25362F;
+  --border-strong: #32483F;
+  background-color: var(--pay-canvas);
+  border: 1px solid var(--pay-border);
+}
+
+/* Soften utility bg-white inside both light and dark shells so pure #FFFFFF is avoided */
+.walk-public-shell .bg-white:not(.walk-keep-white),
+.walk-app-shell .bg-white:not(.walk-keep-white) {
   background-color: var(--bg-surface);
 }
 html.dark .walk-app-shell [role="switch"] .bg-white {
-  background-color: #FFFFFF;
+  background-color: #EEF1EF;
 }
 html.dark .walk-app-shell .bg-white\/95 {
-  background-color: rgba(17, 25, 22, 0.94);
+  background-color: rgba(26, 33, 31, 0.94);
 }
 html.dark .walk-app-shell .hover\:bg-white:hover {
   background-color: var(--bg-elevated);
@@ -203,10 +244,10 @@ html.dark .walk-app-shell .text-walk-black {
   color: var(--text-primary);
 }
 html.dark .walk-app-shell .text-amber-950 {
-  color: #FDE68A;
+  color: #F3D99E;
 }
 html.dark .walk-app-shell .text-red-950 {
-  color: #FECACA;
+  color: #F5BABA;
 }
 html.dark .walk-app-shell select,
 html.dark .walk-app-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
@@ -216,8 +257,8 @@ html.dark .walk-app-shell textarea {
   border-color: var(--border-strong);
 }
 html.dark .walk-app-shell option {
-  background-color: #111916;
-  color: #F3F7F5;
+  background-color: #1A211F;
+  color: #EEF1EF;
 }
 
 .tabular-nums {
@@ -229,30 +270,18 @@ html.dark .walk-app-shell option {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Architectural deep forest surface for balance hero */
+/* Solid deep architectural forest surface for balance hero — zero radial glow halos */
 .walk-balance-hero {
-  background-color: #0E1512;
-  background-image:
-    radial-gradient(ellipse 85% 95% at 88% -10%, rgba(0, 133, 66, 0.34) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 70% at 8% 110%, rgba(0, 51, 40, 0.85) 0%, transparent 60%);
+  background-color: #10211B;
 }
 
 html.dark .walk-balance-hero {
-  background-color: #0D1713;
-  background-image:
-    radial-gradient(ellipse 85% 95% at 88% -10%, rgba(0, 168, 84, 0.24) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 70% at 8% 110%, rgba(0, 68, 52, 0.55) 0%, transparent 60%);
+  background-color: #13221C;
 }
 
-/* Subtle architectural dot/grid backdrop for public forest hero sections */
+/* Crisp solid WALK Forest surface — zero background glow circles */
 .walk-forest-grid {
   background-color: #003328;
-  background-image:
-    radial-gradient(circle at 80% 15%, rgba(0, 133, 66, 0.28) 0%, transparent 45%),
-    radial-gradient(circle at 15% 85%, rgba(0, 133, 66, 0.16) 0%, transparent 40%),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
 @media (prefers-reduced-motion: reduce) {

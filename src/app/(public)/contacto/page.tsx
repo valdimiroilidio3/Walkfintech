@@ -43,15 +43,12 @@ export default function ContactoPublicPage() {
 
   return (
     <div>
-      <section className="walk-forest-grid text-white py-16">
+      <section className="walk-forest-grid text-[#EEF1EF] py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7CE0AA]">
-            Contacto
-          </p>
-          <h1 className="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
             Fala com a equipa WALK.
           </h1>
-          <p className="mt-3 max-w-xl text-base text-white/75">
+          <p className="mt-3 max-w-xl text-base text-[#EEF1EF]/75">
             Questões sobre produto, parcerias financeiras, segurança ou feedback
             técnico. Todas as mensagens são validadas e registadas no servidor.
           </p>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDownUp, ArrowRight, Info, RefreshCw } from "lucide-react";
+import { ArrowDownUp, Info, RefreshCw } from "lucide-react";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   formatMinorMoney,
@@ -95,16 +95,11 @@ export function PublicFxSimulator() {
   }
 
   return (
-    <div className="rounded-3xl bg-white p-6 sm:p-7 shadow-walk-lg border border-walk-border text-walk-ink">
+    <div className="rounded-3xl bg-walk-surface p-6 sm:p-7 shadow-walk-sm border border-walk-border text-walk-ink">
       <div className="flex items-center justify-between pb-4 border-b border-walk-border">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-green">
-            Simulador de Câmbio
-          </p>
-          <h3 className="text-base font-bold text-walk-ink mt-0.5">
-            Precisão decimal, custos visíveis
-          </h3>
-        </div>
+        <h3 className="text-base font-bold text-walk-ink">
+          Simulador de câmbio
+        </h3>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-walk-surface-alt border border-walk-border px-2.5 py-1 text-[11px] font-semibold text-walk-ink-secondary">
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           Demo Feed
@@ -242,10 +237,9 @@ export function PublicFxSimulator() {
 
       <Link
         href="/entrar"
-        className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-walk-green text-sm font-semibold text-white hover:bg-walk-green-hover transition-colors"
+        className="mt-5 flex h-11 w-full items-center justify-center rounded-xl bg-walk-green text-sm font-semibold text-[#F7F8F7] hover:bg-walk-green-hover transition-colors"
       >
         Testar conversão na aplicação
-        <ArrowRight className="h-4 w-4" />
       </Link>
     </div>
   );

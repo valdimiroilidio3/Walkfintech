@@ -3,8 +3,6 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s · WALK",
   },
   description:
-    "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões premium num só lugar.",
+    "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões num só lugar.",
   keywords: [
     "WALK",
     "fintech",
@@ -28,15 +26,15 @@ export const metadata: Metadata = {
     "USD",
     "GBP",
     "MZN",
-    "cartão premium",
+    "cartão WALK",
     "transferências internacionais",
   ],
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F8F7" },
-    { media: "(prefers-color-scheme: dark)", color: "#090D0B" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F6F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#111514" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -55,7 +53,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-walk-canvas text-walk-ink antialiased selection:bg-walk-green selection:text-white">
+      <body className="min-h-screen bg-walk-canvas text-walk-ink antialiased selection:bg-walk-forest selection:text-walk-white">
         <ThemeProvider>
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>

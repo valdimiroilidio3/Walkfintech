@@ -96,53 +96,35 @@ export function PaymentReceiptView({
       transition={{ duration: 0.22, ease: "easeOut" }}
       className="space-y-6 py-2"
     >
-      {/* Apple-inspired Hero Confirmation Squircle (Pure WALK Emerald Palette) */}
+      {/* Crisp Architectural Confirmation Squircle — zero blur glow behind icon */}
       <div className="flex flex-col items-center text-center space-y-4">
-        <motion.div
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-          className="relative flex items-center justify-center"
-        >
-          {/* Ambient soft glow */}
+        <div className="flex items-center justify-center">
           <span
-            className={`pointer-events-none absolute -inset-3 rounded-[2rem] blur-xl ${
+            className={`flex h-16 w-16 items-center justify-center rounded-2xl border ${
               status === "completed"
-                ? "bg-[#008542]/28"
+                ? "bg-[#003328] border-[#0A4D3E] text-[#EEF1EF]"
                 : status === "pending"
-                  ? "bg-amber-500/22"
+                  ? "bg-walk-warning-bg border-walk-warning/30 text-walk-warning"
                   : status === "scheduled"
-                    ? "bg-teal-500/20"
-                    : "bg-red-500/20"
-            }`}
-            aria-hidden="true"
-          />
-          <span
-            className={`relative flex h-20 w-20 items-center justify-center rounded-[1.5rem] border shadow-walk-md ${
-              status === "completed"
-                ? "bg-gradient-to-br from-[#00A854] to-[#00743A] border-[#34D380]/50 text-white"
-                : status === "pending"
-                  ? "bg-gradient-to-br from-amber-500 to-amber-600 border-amber-300/40 text-white"
-                  : status === "scheduled"
-                    ? "bg-gradient-to-br from-[#004435] to-[#003328] border-[#008542]/40 text-white"
+                    ? "bg-[#003328] border-[#0A4D3E] text-[#EEF1EF]"
                     : status === "cancelled"
                       ? "bg-walk-muted border-walk-border-strong text-walk-ink-secondary"
-                      : "bg-gradient-to-br from-red-600 to-red-700 border-red-400/40 text-white"
+                      : "bg-walk-danger-bg border-walk-danger/30 text-walk-danger"
             }`}
           >
             {status === "completed" ? (
-              <Check className="h-10 w-10 stroke-[2.75]" aria-hidden="true" />
+              <Check className="h-8 w-8 stroke-[2.5]" aria-hidden="true" />
             ) : status === "pending" ? (
-              <Clock className="h-9 w-9" aria-hidden="true" />
+              <Clock className="h-7 w-7" aria-hidden="true" />
             ) : status === "scheduled" ? (
-              <CalendarCheck className="h-9 w-9" aria-hidden="true" />
+              <CalendarCheck className="h-7 w-7" aria-hidden="true" />
             ) : status === "cancelled" ? (
-              <XCircle className="h-9 w-9" aria-hidden="true" />
+              <XCircle className="h-7 w-7" aria-hidden="true" />
             ) : (
-              <AlertTriangle className="h-9 w-9" aria-hidden="true" />
+              <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             )}
           </span>
-        </motion.div>
+        </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-center gap-2">

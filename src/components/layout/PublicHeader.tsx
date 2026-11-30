@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
 
@@ -125,10 +125,9 @@ export function PublicHeader() {
           </Link>
           <Link
             href="/registar"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#008542] px-5 text-sm font-semibold text-white hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
+            className="inline-flex h-10 items-center justify-center rounded-full bg-[#008542] px-5 text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36] active:bg-[#005A2C] transition-colors shadow-walk-xs"
           >
             Abrir conta
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -160,8 +159,8 @@ export function PublicHeader() {
           className="lg:hidden border-t border-[#E3E9E6] bg-white px-4 pb-6 pt-4 shadow-walk-md"
         >
           {isHome && (
-            <div className="mb-3 pb-3 border-b border-[#E3E9E6]">
-              <p className="px-2 mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6C7872]">
+            <div className="mb-3 pb-3 border-b border-[#DCE2DF]">
+              <p className="px-2 mb-2 text-xs font-medium text-[#69746E]">
                 Nesta página
               </p>
               <nav
@@ -173,7 +172,7 @@ export function PublicHeader() {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] items-center rounded-xl bg-[#F6F8F7] px-3.5 text-sm font-semibold text-[#0F0F0F] hover:bg-[#E8F5EE] hover:text-[#003328]"
+                    className="flex min-h-[44px] items-center rounded-xl bg-[#EEF1EF] px-3.5 text-sm font-semibold text-[#141716] hover:bg-[#E5EAE7]"
                   >
                     {item.label}
                   </Link>
@@ -182,7 +181,7 @@ export function PublicHeader() {
             </div>
           )}
 
-          <p className="px-2 mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6C7872]">
+          <p className="px-2 mb-2 text-xs font-medium text-[#69746E]">
             Explorar WALK
           </p>
           <nav
@@ -221,10 +220,9 @@ export function PublicHeader() {
             <Link
               href="/registar"
               onClick={() => setMobileOpen(false)}
-              className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#008542] text-sm font-semibold text-white hover:bg-[#006E36]"
+              className="flex h-12 items-center justify-center rounded-xl bg-[#008542] text-sm font-semibold text-[#F7F8F7] hover:bg-[#006E36]"
             >
               Abrir conta
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>

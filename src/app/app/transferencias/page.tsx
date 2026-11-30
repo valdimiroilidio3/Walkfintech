@@ -107,15 +107,12 @@ function TransferenciasInner() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-walk-ink-muted">
-            Envio de dinheiro
-          </p>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-walk-ink">
             Transferências
           </h1>
           <p className="text-xs sm:text-sm text-walk-ink-secondary">
-            Preparação, revisão clara, confirmação explícita protegida por
-            idempotência e recibo auditável.
+            Preparação, revisão, confirmação protegida por idempotência e recibo
+            auditável.
           </p>
         </div>
 

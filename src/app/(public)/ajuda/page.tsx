@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 const ARTICLES = [
   {
@@ -63,11 +63,8 @@ export default function AjudaPublicPage() {
 
   return (
     <div>
-      <section className="walk-forest-grid text-white py-16 sm:py-20">
+      <section className="walk-forest-grid text-[#EEF1EF] py-16 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center space-y-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7CE0AA]">
-            Centro de Ajuda WALK
-          </p>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
             Como podemos ajudar?
           </h1>
@@ -144,9 +141,9 @@ export default function AjudaPublicPage() {
           </div>
           <Link
             href="/contacto"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-walk-green px-4 text-sm font-semibold text-white hover:bg-walk-green-hover"
+            className="inline-flex h-10 items-center rounded-xl bg-walk-green px-4 text-sm font-semibold text-[#F7F8F7] hover:bg-walk-green-hover"
           >
-            Falar connosco <ArrowRight className="h-4 w-4" />
+            Falar connosco
           </Link>
         </div>
       </section>
