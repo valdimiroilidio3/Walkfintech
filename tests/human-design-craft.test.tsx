@@ -50,8 +50,8 @@ const SAMPLE_BENEFICIARIES: BeneficiaryRecord[] = [
   },
 ];
 
-describe("Parte 1 — Tela de Login Minimalista (sem abas, Apple & Google principais, email link, arte em cima, selo Último usado)", () => {
-  it("renders a single focused screen without tabs, without welcome text, with top artwork, Apple & Google primary buttons, email link, last-used badge, and privacy/terms footer", () => {
+describe("Parte 1 — Experiência de Autenticação WALK (sem abas, autenticação honesta por email, rodapé Privacidade e Termos)", () => {
+  it("renders a focused tab-free login experience without fake social OAuth buttons, with accessible email/password controls and privacy/terms footer", () => {
     const html = renderToStaticMarkup(
       <AuthLayout>
         <LoginScreen />
@@ -62,17 +62,13 @@ describe("Parte 1 — Tela de Login Minimalista (sem abas, Apple & Google princi
     expect(html).not.toContain('role="tab"');
     expect(html).not.toContain('role="tablist"');
 
-    // No welcome fluff or AI marketing sidebar
-    expect(html).not.toMatch(/Bem-vindo|Money without borders|Fintech Global Multimoeda|A tua conta financeira global/i);
-
-    // Artwork on top half
-    expect(html).toContain('aria-label="Ilustração editorial WALK"');
-
-    // Apple & Google primary buttons + simple email link + Último usado badge
-    expect(html).toContain("Continuar com Apple");
-    expect(html).toContain("Continuar com Google");
-    expect(html).toContain("Continuar com email");
-    expect(html).toContain("Último usado");
+    // Honest email-only auth when no OAuth provider is configured on the server
+    expect(html).not.toContain("Continuar com Apple");
+    expect(html).not.toContain("Continuar com Google");
+    expect(html).toContain("Entrar na WALK");
+    expect(html).toContain('type="email"');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('href="/recuperar-password"');
 
     // Privacy & Terms in footer
     expect(html).toContain('href="/legal/privacidade"');
