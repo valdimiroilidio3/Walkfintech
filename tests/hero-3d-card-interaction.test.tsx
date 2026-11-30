@@ -113,13 +113,16 @@ describe("WALK Hero — Interactive 3D Card Physics, Cursor Mask & Mobile Orient
     ).toBe(false);
   });
 
-  it("renders standalone interactive 3D WALK card with cursor-mask, parallax, touch-pan-y, keyboard accessibility, and zero phone mockup or third-party logos", () => {
+  it("renders standalone interactive 3D WALK card with EMV chip, cursor-mask, parallax, touch-pan-y, keyboard accessibility, and zero phone mockup or third-party logos", () => {
     const cardHtml = renderToStaticMarkup(<WalkInteractiveCard3D />);
 
     expect(cardHtml).toContain('data-testid="walk-hero-3d-card-stage"');
     expect(cardHtml).toContain('data-testid="walk-hero-3d-card"');
     expect(cardHtml).toContain('data-testid="walk-card-cursor-light"');
     expect(cardHtml).toContain('data-testid="walk-card-cursor-mask"');
+    expect(cardHtml).toContain('data-testid="walk-card-emv-chip"');
+    expect(cardHtml).toContain("#B9FF00");
+    expect(cardHtml).toContain("Virtual · Físico");
     expect(cardHtml).toContain("perspective:1200px");
     expect(cardHtml).toContain("preserve-3d");
     expect(cardHtml).toContain("aspect-[1.586/1]");
@@ -134,22 +137,44 @@ describe("WALK Hero — Interactive 3D Card Physics, Cursor Mask & Mobile Orient
     expect(cardHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
   });
 
-  it("renders the standalone 3D card inside WalkHeroSection with exact headline, CTAs, and 3 pillars without CSS blur halos", () => {
+  it("renders the complete single-page 2-column WalkHeroSection with exact copy, benefits, CTAs, bottom 3-highlight strip, and legal/security access without CSS blur halos", () => {
     const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
 
+    // Exact Eyebrow, 3-line Headline, Description
+    expect(heroHtml).toContain("WALK FINTECH · O TEU DINHEIRO, AO TEU RITMO");
     expect(heroHtml).toContain("O teu dinheiro.");
-    expect(heroHtml).toContain("Sem fronteiras.");
+    expect(heroHtml).toContain("O teu cartão.");
+    expect(heroHtml).toContain("O teu controlo.");
     expect(heroHtml).toContain(
-      "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro. Tudo num só lugar."
+      "Gere a tua conta, acompanha as tuas operações e utiliza o teu cartão WALK de forma simples, diretamente na app."
     );
-    expect(heroHtml).toContain("Começar agora");
-    expect(heroHtml).toContain("Descobrir como funciona");
+
+    // 3 concise benefits
+    expect(heroHtml).toContain("Conta e operações num só lugar.");
+    expect(heroHtml).toContain("Cartão virtual e físico.");
+    expect(heroHtml).toContain("Gestão simples através da app.");
+
+    // Real CTAs
+    expect(heroHtml).toContain("Obter o cartão");
+    expect(heroHtml).toContain("Descobrir a WALK");
     expect(heroHtml).toContain('href="/registar"');
-    expect(heroHtml).toContain('href="#como-funciona"');
-    expect(heroHtml).toContain("Simples de usar");
-    expect(heroHtml).toContain("Segurança e controlo");
-    expect(heroHtml).toContain("Tudo na mesma app");
+    expect(heroHtml).toContain('href="#funcionalidades"');
+
+    // Two-column desktop layout + dominant 3D card + compact bottom highlights & legal/security bar
+    expect(heroHtml).toContain("lg:grid-cols-12");
     expect(heroHtml).toContain('data-testid="walk-hero-3d-card-stage"');
+    expect(heroHtml).toContain('data-testid="walk-hero-highlights-strip"');
+    expect(heroHtml).toContain("Contas em 4 moedas");
+    expect(heroHtml).toContain("Como começar");
+    expect(heroHtml).toContain("Controlo imediato");
+    expect(heroHtml).toContain('data-testid="walk-hero-legal-bar"');
+    expect(heroHtml).toContain('href="/seguranca"');
+    expect(heroHtml).toContain('href="/legal/privacidade"');
+    expect(heroHtml).toContain('href="/legal/termos"');
+    expect(heroHtml).toContain('href="/legal/regulamentar"');
+
+    // Craft & overflow safety
+    expect(heroHtml).toContain("#050505");
     expect(heroHtml).toContain("overflow-x-clip");
     expect(heroHtml).not.toContain("blur-2xl");
     expect(heroHtml).not.toContain("blur-3xl");

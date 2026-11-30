@@ -352,7 +352,24 @@ export function WalkInteractiveCard3D() {
   } as CSSProperties;
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[500px] flex-col items-center justify-center">
+    <div className="relative mx-auto flex w-full max-w-[390px] sm:max-w-[460px] lg:max-w-[530px] flex-col items-center justify-center">
+      {/* Subtle controlled studio green illumination behind the card (crisp SVG, zero CSS blur halos) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 600 440"
+        fill="none"
+        className="pointer-events-none absolute -inset-x-6 -inset-y-8 h-[calc(100%+4rem)] w-[calc(100%+3rem)] select-none"
+      >
+        <defs>
+          <radialGradient id="walk-card-studio-glow" cx="50%" cy="50%" r="48%">
+            <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.22" />
+            <stop offset="48%" stopColor="#6BB800" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#050505" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="300" cy="220" rx="285" ry="195" fill="url(#walk-card-studio-glow)" />
+      </svg>
+
       {/* Interactive 3D Perspective Stage — touch-action: pan-y ensures vertical page scroll is never blocked */}
       <div
         ref={stageRef}
@@ -370,7 +387,7 @@ export function WalkInteractiveCard3D() {
         onPointerLeave={handlePointerLeaveOrUp}
         onBlur={handlePointerLeaveOrUp}
         onKeyDown={handleKeyDown}
-        className="group relative flex w-full items-center justify-center py-4 sm:py-6 touch-pan-y select-none outline-none rounded-[32px] focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-4 focus-visible:ring-offset-[#080908]"
+        className="group relative z-10 flex w-full items-center justify-center px-2 py-5 sm:px-3 sm:py-7 touch-pan-y select-none outline-none rounded-[32px] focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-4 focus-visible:ring-offset-[#050505]"
         style={{ perspective: "1200px" }}
       >
         {/* 3D Transformable Card Assembly */}
@@ -389,12 +406,12 @@ export function WalkInteractiveCard3D() {
           {/* Layer 0: Dynamic ground cast shadow responding with inverse parallax */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 -bottom-5 h-10 rounded-full opacity-80"
+            className="pointer-events-none absolute inset-x-6 -bottom-6 h-11 rounded-full opacity-85"
             style={{
               background:
-                "radial-gradient(ellipse at center, rgba(168, 242, 29, 0.24) 0%, rgba(0, 0, 0, 0.85) 62%, transparent 100%)",
+                "radial-gradient(ellipse at center, rgba(185, 255, 0, 0.28) 0%, rgba(0, 0, 0, 0.88) 62%, transparent 100%)",
               transform:
-                "translate3d(calc(var(--px) * -14px), calc(var(--py) * -8px), -30px)",
+                "translate3d(calc(var(--px) * -14px), calc(var(--py) * -8px), -32px)",
             }}
           />
 
@@ -404,21 +421,21 @@ export function WalkInteractiveCard3D() {
             className="pointer-events-none absolute inset-0 rounded-[22px] sm:rounded-[26px]"
             style={{
               background:
-                "linear-gradient(145deg, #6EA312 0%, #3E660A 60%, #7AB818 100%)",
+                "linear-gradient(145deg, #6EA800 0%, #375700 60%, #7BB800 100%)",
               transform: "translate3d(2px, 5px, -6px)",
-              boxShadow: "0 28px 64px rgba(0, 0, 0, 0.78)",
+              boxShadow: "0 32px 70px rgba(0, 0, 0, 0.84)",
             }}
           />
 
-          {/* Layer 1: Primary Anodized Lime-Green Card Surface */}
+          {/* Layer 1: Primary Anodized Lime-Green Card Surface (#B9FF00 WALK identity) */}
           <div
             className="relative h-full w-full overflow-hidden rounded-[22px] sm:rounded-[26px] p-5 sm:p-7 flex flex-col justify-between"
             style={{
               background:
-                "linear-gradient(128deg, #DCFF5E 0%, #B9F52F 38%, #9CE81C 72%, #72D116 100%)",
-              border: "1px solid rgba(255, 255, 255, 0.42)",
+                "linear-gradient(128deg, #DAFF52 0%, #B9FF00 38%, #9CEB00 72%, #74CC00 100%)",
+              border: "1px solid rgba(255, 255, 255, 0.44)",
               boxShadow:
-                "inset 0 1.5px 0 rgba(255, 255, 255, 0.65), inset 0 -1.5px 0 rgba(8, 9, 8, 0.22)",
+                "inset 0 1.5px 0 rgba(255, 255, 255, 0.68), inset 0 -1.5px 0 rgba(5, 5, 5, 0.24)",
             }}
           >
             {/* Fine micro-brushed diagonal satin texture */}
@@ -443,11 +460,11 @@ export function WalkInteractiveCard3D() {
               <svg
                 viewBox="0 0 400 400"
                 fill="none"
-                className="h-[118%] w-[118%] translate-y-[10%] opacity-[0.13]"
+                className="h-[118%] w-[118%] translate-y-[10%] opacity-[0.12]"
               >
                 <path
                   d={WALK_BRAND_EMBLEM_PATH}
-                  fill="#080908"
+                  fill="#050505"
                   fillRule="evenodd"
                   clipRule="evenodd"
                 />
@@ -462,7 +479,7 @@ export function WalkInteractiveCard3D() {
               style={{
                 opacity: "var(--glare)",
                 background:
-                  "radial-gradient(circle 250px at var(--cx) var(--cy), rgba(255, 255, 255, 0.52) 0%, rgba(236, 255, 168, 0.24) 32%, rgba(185, 245, 47, 0.06) 58%, transparent 78%)",
+                  "radial-gradient(circle 260px at var(--cx) var(--cy), rgba(255, 255, 255, 0.54) 0%, rgba(238, 255, 166, 0.25) 32%, rgba(185, 255, 0, 0.06) 58%, transparent 78%)",
               }}
             />
 
@@ -475,9 +492,9 @@ export function WalkInteractiveCard3D() {
                 style={{
                   opacity: "var(--glare)",
                   WebkitMaskImage:
-                    "radial-gradient(circle 195px at var(--cx) var(--cy), rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 44%, transparent 78%)",
+                    "radial-gradient(circle 205px at var(--cx) var(--cy), rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 44%, transparent 78%)",
                   maskImage:
-                    "radial-gradient(circle 195px at var(--cx) var(--cy), rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 44%, transparent 78%)",
+                    "radial-gradient(circle 205px at var(--cx) var(--cy), rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 44%, transparent 78%)",
                 }}
               >
                 {/* Brushed specular grain revealed by the cursor mask */}
@@ -519,11 +536,11 @@ export function WalkInteractiveCard3D() {
               className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
               style={{
                 background:
-                  "linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, 0.92) var(--cx), transparent 96%)",
+                  "linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, 0.94) var(--cx), transparent 96%)",
               }}
             />
 
-            {/* Layer 5 (Foreground Parallax): Top Row — Official WALK Emblem + Contactless Symbol */}
+            {/* Layer 5 (Foreground Parallax): Top Row — Official WALK Emblem + Contactless NFC */}
             <div
               className="relative z-10 flex items-start justify-between"
               style={{
@@ -534,7 +551,7 @@ export function WalkInteractiveCard3D() {
               <svg
                 aria-hidden="true"
                 viewBox="70 50 260 300"
-                className="h-9 w-9 sm:h-11 sm:w-11 text-[#080908] drop-shadow-[0_1px_1px_rgba(255,255,255,0.3)]"
+                className="h-9 w-9 sm:h-11 sm:w-11 text-[#050505] drop-shadow-[0_1px_1px_rgba(255,255,255,0.3)]"
                 fill="none"
               >
                 <path
@@ -549,7 +566,7 @@ export function WalkInteractiveCard3D() {
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-6 w-6 sm:h-7 sm:w-7 text-[#080908]/90"
+                className="h-6 w-6 sm:h-7 sm:w-7 text-[#050505]/90"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.1"
@@ -561,7 +578,52 @@ export function WalkInteractiveCard3D() {
               </svg>
             </div>
 
-            {/* Layer 5 (Foreground Parallax): Bottom Row — Original WALK Mark only (no third-party VISA logo, no fake PAN) */}
+            {/* Layer 5.5 (Foreground Parallax): Precision Sculpted Metallic EMV Chip */}
+            <div
+              className="relative z-10 flex items-center"
+              style={{
+                transform:
+                  "translate3d(calc(var(--px) * 4px), calc(var(--py) * 3px), 14px)",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                data-testid="walk-card-emv-chip"
+                className="relative h-[32px] w-[44px] sm:h-[36px] sm:w-[50px] overflow-hidden rounded-[8px] border border-[#050505]/30"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #2B2F27 0%, #151813 48%, #2E342A 100%)",
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 6px rgba(5,5,5,0.28)",
+                }}
+              >
+                <svg viewBox="0 0 50 36" fill="none" className="h-full w-full">
+                  <path
+                    d="M0 12H16.5M33.5 12H50M0 24H16.5M33.5 24H50M16.5 0V36M33.5 0V36"
+                    stroke="rgba(185, 255, 0, 0.36)"
+                    strokeWidth="1.1"
+                  />
+                  <rect
+                    x="16.5"
+                    y="12"
+                    width="17"
+                    height="12"
+                    rx="2.5"
+                    stroke="rgba(185, 255, 0, 0.45)"
+                    strokeWidth="1.1"
+                  />
+                </svg>
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(125deg, rgba(255,255,255,0.26) 0%, transparent 48%, rgba(255,255,255,0.12) 100%)",
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Layer 5 (Foreground Parallax): Bottom Row — Virtual/Physical label + Official geometric WALK wordmark */}
             <div
               className="relative z-10 flex items-end justify-between gap-3"
               style={{
@@ -570,40 +632,48 @@ export function WalkInteractiveCard3D() {
               }}
             >
               <div className="min-w-0">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#080908]/60">
-                  Cartão Multimoeda
+                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#050505]/65">
+                  Virtual · Físico
                 </p>
               </div>
 
-              <span className="font-sans text-lg sm:text-xl font-extrabold tracking-[0.08em] text-[#080908]">
-                WALK
-              </span>
+              <svg
+                viewBox="0 0 218 46"
+                aria-hidden="true"
+                className="h-5 sm:h-6 w-auto fill-[#050505] select-none"
+              >
+                <path d="M4 5H14.2L22.2 31.2L30.4 5H39.4L47.6 31.2L55.6 5H65.8L53.6 41H43.2L34.9 15.8L26.6 41H16.2L4 5Z" />
+                <path d="M84.8 5H96L113.4 41H102.6L99.1 33.4H81.6L78.1 41H67.4L84.8 5ZM95.5 25.4L90.35 14.1L85.2 25.4H95.5Z" />
+                <path d="M121 5H131.2V32.4H152.5V41H121V5Z" />
+                <path d="M161 5H171.2V41H161V5Z" />
+                <path d="M174.4 22.8L194.8 5H208.2L187.4 22.6L210.2 41H196.4L174.4 22.8Z" />
+              </svg>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Non-blocking Mobile Sensor Authorization / Calibration Controls */}
+      {/* Non-blocking Mobile Sensor Authorization / Calibration Controls (never auto-prompted on load) */}
       {!prefersReducedMotion &&
         (sensorMode === "needs-permission" ||
           (sensorMode === "active" && sensorSignalReady)) && (
-          <div className="mt-1 flex items-center justify-center">
+          <div className="relative z-10 mt-1 flex items-center justify-center">
             {sensorMode === "needs-permission" ? (
               <button
                 type="button"
                 onClick={handleRequestSensorPermission}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141715]/90 px-3.5 py-1.5 text-[11px] font-medium text-[#C8D0CB] transition-colors hover:border-[#B9F52F]/50 hover:text-[#B9F52F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#121512]/90 px-3.5 py-1.5 text-[11px] font-medium text-[#C8D0CB] transition-colors hover:border-[#B9FF00]/50 hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
               >
-                <Compass className="h-3.5 w-3.5 text-[#B9F52F]" aria-hidden="true" />
+                <Compass className="h-3.5 w-3.5 text-[#B9FF00]" aria-hidden="true" />
                 <span>Ativar inclinação 3D</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleRecalibrate}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#141715]/75 px-3 py-1 text-[11px] font-medium text-[#9DA7A2] transition-colors hover:border-[#B9F52F]/40 hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/[0.09] bg-[#121512]/80 px-3 py-1 text-[11px] font-medium text-[#A1A7A4] transition-colors hover:border-[#B9FF00]/45 hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
               >
-                <RotateCcw className="h-3 w-3 text-[#B9F52F]" aria-hidden="true" />
+                <RotateCcw className="h-3 w-3 text-[#B9FF00]" aria-hidden="true" />
                 <span>Centrar inclinação</span>
               </button>
             )}

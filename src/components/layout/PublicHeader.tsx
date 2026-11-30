@@ -8,6 +8,25 @@ import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
 
+const HOME_NAV_LINKS = [
+  { href: "#cartoes", label: "Cartão" },
+  { href: "#funcionalidades", label: "Funcionalidades" },
+  { href: "#seguranca", label: "Segurança" },
+] as const;
+
+const HOME_MOBILE_SECONDARY_LINKS = [
+  { href: "#cartoes", label: "Cartão" },
+  { href: "#funcionalidades", label: "Funcionalidades" },
+  { href: "#seguranca", label: "Segurança" },
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "/entrar", label: "Entrar na conta" },
+  { href: "/entrar?demo=1", label: "Explorar conta demo" },
+  { href: "/seguranca", label: "Detalhes de segurança" },
+  { href: "/legal/privacidade", label: "Privacidade" },
+  { href: "/legal/termos", label: "Termos de utilização" },
+  { href: "/ajuda", label: "Suporte" },
+] as const;
+
 const SECONDARY_MOBILE_LINKS = [
   { href: "/boas-vindas?replay=1", label: "Boas-vindas" },
   { href: "/", label: "Voltar ao site" },
@@ -67,82 +86,117 @@ export function PublicHeader() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  // Minimalist editorial dark header exclusively on the Home Landing Page ("/")
+  // Compact minimalist sticky dark header on the Home Landing Page ("/")
   if (isHome) {
     return (
       <header
         data-testid="walk-home-header"
-        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.06] bg-[#080908]/95 text-[#F5F7F6] backdrop-blur-md"
+        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.08] bg-[#050505]/85 text-[#F5F7F6] backdrop-blur-md"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <a
           href="#conteudo-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-[#B9F52F] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#080908] focus:shadow-lg focus:outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-[#B9FF00] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#050505] focus:shadow-lg focus:outline-none"
         >
           Saltar para o conteúdo principal
         </a>
 
-        <div className="mx-auto flex h-[72px] sm:h-[82px] w-full max-w-[1200px] items-center justify-between gap-2.5 sm:gap-4 px-4 sm:px-8 lg:px-10">
-          {/* Top-left: Official WALK icon ONLY — zero text beside the logo */}
+        <div className="mx-auto flex h-16 sm:h-[70px] w-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          {/* Left: Official WALK logo lockup (original emblem + geometric wordmark) */}
           <Link
             href="/"
             aria-label="WALK — Página inicial"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
           >
-            <WalkBrandMark variant="negative" size={32} decorative />
+            <WalkLogo variant="light" size="sm" showMark />
           </Link>
 
-          {/* Center desktop links matching editorial reference */}
+          {/* Center: Compact desktop navigation */}
           <nav
             aria-label="Navegação principal"
-            className="hidden md:flex items-center gap-7 lg:gap-9 text-[13px] font-medium text-[#C8D0CB]"
+            className="hidden md:flex items-center gap-7 lg:gap-9 text-[13.5px] font-medium text-[#A1A7A4]"
           >
-            <Link
-              href="#funcionalidades"
-              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
-            >
-              Funcionalidades
-            </Link>
-            <Link
-              href="#como-funciona"
-              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
-            >
-              Como funciona
-            </Link>
-            <Link
-              href="#seguranca"
-              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
-            >
-              Segurança
-            </Link>
-            <Link
-              href="/ajuda"
-              className="rounded-md py-1 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
-            >
-              Suporte
-            </Link>
+            {HOME_NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-md py-1.5 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
-          {/* Top-right: Entrar + Outlined lime-bordered "Obter o meu cartão ↗" */}
-          <div className="flex items-center gap-2.5 sm:gap-5 shrink-0">
+          {/* Right: Discreet Entrar (md+) + Primary CTA "Obter o cartão" (always visible) + compact mobile menu trigger */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/entrar"
-              className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-[13px] font-semibold whitespace-nowrap text-[#E2E7E4] transition-colors hover:text-[#B9F52F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+              className="hidden md:inline-flex min-h-[42px] items-center rounded-lg px-2.5 text-[13px] font-medium text-[#C8D0CB] transition-colors hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
             >
               Entrar
             </Link>
+
             <Link
               href="/registar"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#B9F52F]/70 bg-transparent px-3 sm:px-5 text-[12px] sm:text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9F52F] hover:bg-[#B9F52F]/10 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+              className="inline-flex min-h-[40px] sm:min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#B9FF00] px-3.5 sm:px-5 text-[12.5px] sm:text-[13.5px] font-bold text-[#050505] shadow-[0_8px_24px_rgba(185,255,0,0.18)] transition-all duration-200 hover:bg-[#CAFF3B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF6B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
             >
-              <span>Obter o meu cartão</span>
+              <span>Obter o cartão</span>
               <ArrowUpRight
-                className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#B9F52F]"
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"
+                strokeWidth={2.4}
                 aria-hidden="true"
               />
             </Link>
+
+            {/* Compact mobile menu button for secondary links only */}
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-expanded={mobileOpen}
+              aria-controls="walk-home-mobile-menu"
+              aria-label={
+                mobileOpen
+                  ? "Fechar menu de navegação"
+                  : "Abrir menu de navegação"
+              }
+              className="inline-flex md:hidden h-10 w-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/[0.12] bg-[#101210] text-[#F5F7F6] transition-colors hover:border-[#B9FF00]/50 hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+            >
+              {mobileOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Compact Accessible Mobile Drawer for Secondary Links */}
+        {mobileOpen && (
+          <div
+            id="walk-home-mobile-menu"
+            role="dialog"
+            aria-label="Menu de navegação móvel"
+            className="md:hidden border-t border-white/[0.08] bg-[#0A0C0A]/98 px-4 pb-5 pt-4 shadow-[0_24px_56px_rgba(0,0,0,0.72)] backdrop-blur-lg"
+            style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))" }}
+          >
+            <nav
+              aria-label="Links secundários de navegação"
+              className="grid grid-cols-2 gap-2"
+            >
+              {HOME_MOBILE_SECONDARY_LINKS.map((item) => (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-xl border border-white/[0.07] bg-[#121512] px-3.5 text-[13.5px] font-medium text-[#D6DDD9] transition-colors hover:border-[#B9FF00]/40 hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        )}
       </header>
     );
   }

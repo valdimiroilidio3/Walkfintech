@@ -19,16 +19,16 @@ import { WalkLandingScenery } from "@/components/public/WalkLandingScenery";
 import { WalkStackedCards3D } from "@/components/public/WalkStackedCards3D";
 
 export const metadata: Metadata = {
-  title: "WALK Fintech — O teu dinheiro. Sem fronteiras.",
+  title: "WALK Fintech — O teu dinheiro. O teu cartão. O teu controlo.",
   description:
-    "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro em EUR, USD, GBP e MZN. Tudo num só lugar.",
+    "Gere a tua conta multimoeda em EUR, USD, GBP e MZN, acompanha as tuas operações e utiliza o teu cartão WALK virtual ou físico diretamente na app.",
   openGraph: {
     siteName: "WALK Fintech",
     locale: "pt_PT",
     type: "website",
-    title: "WALK Fintech — O teu dinheiro. Sem fronteiras.",
+    title: "WALK Fintech — O teu dinheiro. O teu cartão. O teu controlo.",
     description:
-      "Uma nova forma de gerir, movimentar e acompanhar o teu dinheiro em EUR, USD, GBP e MZN. Tudo num só lugar.",
+      "Gere a tua conta multimoeda em EUR, USD, GBP e MZN, acompanha as tuas operações e utiliza o teu cartão WALK virtual ou físico diretamente na app.",
     images: [
       {
         url: "/icon-512.png",
@@ -112,20 +112,20 @@ const CORE_FEATURES = [
 
 export default function HomePage() {
   return (
-    <div className="relative overflow-x-clip bg-[#080908] text-[#F5F7F6]">
-      {/* A. HERO SECTION — Dark Smartphone + Lime-Green WALK Card */}
+    <div className="relative overflow-x-clip bg-[#050505] text-[#F5F7F6]">
+      {/* A. HERO SECTION — Complete Single-Page WALK Fintech Experience */}
       <WalkHeroSection />
 
-      {/* Below-the-fold sections over unified #080908 obsidian surface */}
+      {/* Below-the-fold sections over unified #050505 deep obsidian surface */}
       <div className="relative">
         <WalkLandingScenery />
 
         <div className="relative z-10">
-          {/* A2. COMO FUNCIONA — Functional anchor target for Hero secondary CTA */}
+          {/* A2. COMO FUNCIONA — Functional anchor target */}
           <section
             id="como-funciona"
             aria-labelledby="como-funciona-heading"
-            className="scroll-mt-24 mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10 py-14 sm:py-20"
+            className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20"
           >
             <WalkLandingReveal>
               <div className="max-w-2xl">
@@ -135,7 +135,7 @@ export default function HomePage() {
                 >
                   Como funciona o cartão WALK
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#A4ACA8] sm:text-[15px]">
+                <p className="mt-3 text-sm leading-relaxed text-[#A1A7A4] sm:text-[15px]">
                   Da abertura da conta ao acompanhamento diário das tuas
                   operações — tudo gerido na mesma aplicação.
                 </p>
@@ -147,9 +147,9 @@ export default function HomePage() {
                 const Icon = step.icon;
                 return (
                   <WalkLandingReveal key={step.title} delay={index * 0.08}>
-                    <article className="h-full rounded-[22px] border border-white/[0.09] bg-[#121513]/92 p-6 transition-colors duration-200 hover:border-[#B9F52F]/35">
+                    <article className="h-full rounded-[22px] border border-white/[0.09] bg-[#0E100E]/92 p-6 transition-colors duration-200 hover:border-[#B9FF00]/35">
                       <div
-                        className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B9F52F]/25 bg-[#080908] text-[#B9F52F]"
+                        className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B9FF00]/25 bg-[#050505] text-[#B9FF00]"
                         aria-hidden="true"
                       >
                         <Icon className="h-5 w-5" strokeWidth={1.9} />
@@ -157,7 +157,7 @@ export default function HomePage() {
                       <h3 className="mt-5 text-base font-semibold text-[#F5F7F6]">
                         {step.title}
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#A4ACA8]">
+                      <p className="mt-2 text-sm leading-relaxed text-[#A1A7A4]">
                         {step.description}
                       </p>
                     </article>
@@ -169,13 +169,13 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/registar"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#B9F52F] px-6 text-sm font-semibold text-[#080908] transition-colors hover:bg-[#C9FA4E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2FF4C]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#B9FF00] px-6 text-sm font-bold text-[#050505] transition-colors hover:bg-[#CAFF3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF6B]"
               >
                 Obter o cartão
               </Link>
               <Link
                 href="/entrar?demo=1"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/[0.12] bg-[#1A1D1B] px-6 text-sm font-semibold text-[#F5F7F6] transition-colors hover:border-white/[0.24] hover:bg-[#232724] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/[0.12] bg-[#141714] px-6 text-sm font-semibold text-[#F5F7F6] transition-colors hover:border-white/[0.24] hover:bg-[#1E211E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
               >
                 Testar conta demo
               </Link>
@@ -227,7 +227,7 @@ export default function HomePage() {
           {/* D. FUNCIONALIDADES PRINCIPAIS */}
           <section
             id="funcionalidades"
-            className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16"
+            className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16"
           >
             <WalkLandingReveal>
               <h2 className="mx-auto max-w-2xl text-center text-2xl font-bold tracking-[-0.02em] text-[#F5F8F6] sm:text-3xl lg:text-[2.2rem]">
@@ -267,7 +267,7 @@ export default function HomePage() {
           {/* E. CARTÕES EM DESTAQUE — Texto + Stack 3D WALK */}
           <section
             id="cartoes"
-            className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
+            className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
           >
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
               <WalkLandingReveal className="lg:col-span-5">
@@ -307,7 +307,7 @@ export default function HomePage() {
           {/* F. SEGURANÇA & CONVERSÃO FINAL */}
           <section
             id="seguranca"
-            className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pb-20 sm:pb-24"
+            className="scroll-mt-20 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 pb-20 sm:pb-24"
           >
             <WalkLandingReveal>
               <div className="rounded-[26px] border border-[rgba(160,255,205,0.16)] bg-gradient-to-br from-[#0B1A15] via-[#06130F] to-[#020806] p-7 sm:p-10 lg:p-12 shadow-[0_28px_68px_rgba(0,0,0,0.58)]">
