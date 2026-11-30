@@ -216,3 +216,7 @@ export function useAppContext() {
   }
   return ctx;
 }
+
+export function useOptionalAppContext(): AppContextValue | null {
+  return useContext(AppContext);
+}

@@ -1,13 +1,20 @@
 import { getDb, runInTransaction, type SqlDatabase } from "../db";
+import { formatScaledRate } from "../money";
 import { generateId } from "../security/crypto";
 import { generateReference } from "../utils";
 import { logAuditEvent } from "./auth.service";
 import type {
   AccountSummary,
+  CardKind,
   CurrencyCode,
-  LedgerEntryRecord,
+  TransactionAccountContext,
+  TransactionBeneficiaryContext,
+  TransactionCapabilities,
+  TransactionCardContext,
   TransactionCategory,
+  TransactionDetailPayload,
   TransactionDirection,
+  TransactionFxContext,
   TransactionRecord,
   TransactionStatus,
   TransactionType,
@@ -392,35 +399,195 @@ export function listUserTransactions(
   };
 }
 
+function maskIdentifier(raw: string): string {
+  const cleaned = raw.trim();
+  if (cleaned.length <= 8) return cleaned;
+  const prefix = cleaned.slice(0, 4);
+  const suffix = cleaned.slice(-4);
+  return `${prefix} •••• ${suffix}`;
+}
+
+function deriveFailureReason(tx: TransactionRecord): string | null {
+  if (tx.status !== "failed") return null;
+  const metaReason =
+    tx.metadata && typeof tx.metadata.failureReason === "string"
+      ? tx.metadata.failureReason.trim()
+      : "";
+  if (metaReason) return metaReason;
+  const scenario =
+    tx.metadata && typeof tx.metadata.demoScenario === "string"
+      ? tx.metadata.demoScenario
+      : "";
+  if (scenario === "fail") {
+    return "Operação recusada pelo prestador simulado. Nenhum valor foi debitado da conta.";
+  }
+  if (tx.metadata?.uncertainTimeout) {
+    return "Reconciliação concluída como falhada após timeout de comunicação. Sem débito aplicado.";
+  }
+  return "A operação não foi concluída pelo prestador. Nenhum saldo foi debitado.";
+}
+
 export function getTransactionDetailWithLedger(
   userId: string,
   transactionId: string
-): {
-  transaction: TransactionRecord;
-  ledgerEntries: LedgerEntryRecord[];
-} | null {
+): TransactionDetailPayload | null {
+  const normalizedId = transactionId.trim();
+  if (!normalizedId || normalizedId.length > 128) return null;
+
   const db = getDb();
   const row = db
     .prepare("SELECT * FROM transactions WHERE id = ? AND user_id = ?")
-    .get(transactionId, userId);
+    .get(normalizedId, userId);
 
   if (!row) return null;
 
+  const transaction = mapTransactionRow(row);
+
   const entryRows = db
-    .prepare("SELECT * FROM ledger_entries WHERE transaction_id = ? ORDER BY amount_minor DESC")
-    .all(transactionId);
+    .prepare(
+      "SELECT * FROM ledger_entries WHERE transaction_id = ? ORDER BY amount_minor DESC"
+    )
+    .all(transaction.id);
+
+  // Enrich with user-owned account context (read-only, never leaks raw internal IDs)
+  const accRow = db
+    .prepare(
+      "SELECT currency, account_number, is_primary FROM accounts WHERE id = ? AND user_id = ?"
+    )
+    .get(transaction.accountId, userId);
+
+  const account: TransactionAccountContext | null = accRow
+    ? {
+        currency: String(accRow.currency) as CurrencyCode,
+        accountLabel: accRow.is_primary
+          ? `Conta ${String(accRow.currency)} · Principal`
+          : `Conta ${String(accRow.currency)}`,
+        maskedNumber: maskIdentifier(String(accRow.account_number)),
+        isPrimary: Boolean(accRow.is_primary),
+      }
+    : null;
+
+  // Enrich with user-owned card context when cardId is present
+  let card: TransactionCardContext | null = null;
+  if (transaction.cardId) {
+    const cardRow = db
+      .prepare("SELECT label, last4, kind FROM cards WHERE id = ? AND user_id = ?")
+      .get(transaction.cardId, userId);
+    if (cardRow) {
+      card = {
+        label: String(cardRow.label),
+        last4: String(cardRow.last4),
+        kind: String(cardRow.kind) as CardKind,
+      };
+    }
+  }
+
+  // Enrich with user-owned beneficiary context (strictly scoped to user_id)
+  let beneficiary: TransactionBeneficiaryContext | null = null;
+  const metaBeneficiaryId =
+    transaction.metadata && typeof transaction.metadata.beneficiaryId === "string"
+      ? transaction.metadata.beneficiaryId
+      : null;
+
+  const benRow = metaBeneficiaryId
+    ? db
+        .prepare("SELECT * FROM beneficiaries WHERE id = ? AND user_id = ?")
+        .get(metaBeneficiaryId, userId)
+    : transaction.type === "transfer_out" || transaction.type === "transfer_in"
+      ? db
+          .prepare(
+            "SELECT * FROM beneficiaries WHERE LOWER(name) = LOWER(?) AND user_id = ? LIMIT 1"
+          )
+          .get(transaction.counterpartyName, userId)
+      : undefined;
+
+  if (benRow) {
+    beneficiary = {
+      id: String(benRow.id),
+      name: String(benRow.name),
+      bankName: String(benRow.bank_name),
+      country: String(benRow.country),
+      currency: String(benRow.currency) as CurrencyCode,
+      maskedAccount: maskIdentifier(String(benRow.account_identifier)),
+    };
+  }
+
+  // Enrich with real persisted FX quote breakdown ONLY when fxQuoteId exists
+  let fxConversion: TransactionFxContext | null = null;
+  if (transaction.fxQuoteId) {
+    const quoteRow = db
+      .prepare("SELECT * FROM exchange_quotes WHERE id = ? AND user_id = ?")
+      .get(transaction.fxQuoteId, userId);
+    if (quoteRow) {
+      const fromCurrency = String(quoteRow.from_currency) as CurrencyCode;
+      const toCurrency = String(quoteRow.to_currency) as CurrencyCode;
+      const offeredRateScaled = Number(quoteRow.offered_rate_scaled);
+      fxConversion = {
+        fromCurrency,
+        toCurrency,
+        sourceAmountMinor: Number(quoteRow.source_amount_minor),
+        feeMinor: Number(quoteRow.fee_minor),
+        netSourceAmountMinor: Number(quoteRow.net_source_amount_minor),
+        receiveAmountMinor: Number(quoteRow.estimated_receive_minor),
+        offeredRateDisplay:
+          transaction.fxRateApplied ||
+          `1 ${fromCurrency} = ${formatScaledRate(offeredRateScaled, 4)} ${toCurrency}`,
+        providerName: String(quoteRow.provider_name),
+        isSynthetic: Boolean(quoteRow.is_synthetic),
+      };
+    }
+  }
+
+  // Server-authoritative capabilities (frontend never guesses authorization)
+  const isResolvablePendingTransfer =
+    transaction.status === "pending" &&
+    (transaction.type === "transfer_out" ||
+      transaction.type === "internal_transfer");
+
+  const retryHref =
+    transaction.status === "failed"
+      ? transaction.type === "transfer_out" ||
+        transaction.type === "internal_transfer"
+        ? "/app/transferencias"
+        : transaction.type === "service_payment"
+          ? "/app/pagamentos"
+          : null
+      : null;
+
+  const capabilities: TransactionCapabilities = {
+    canSettle: isResolvablePendingTransfer,
+    canCancel: isResolvablePendingTransfer,
+    canFail: isResolvablePendingTransfer,
+    canDownloadReceipt: true,
+    canShare: true,
+    canCopyReference: Boolean(transaction.reference),
+    canReportProblem: true,
+    canViewBeneficiary: Boolean(beneficiary),
+    canRetry: Boolean(retryHref),
+    retryHref,
+  };
 
   return {
-    transaction: mapTransactionRow(row),
+    transaction,
     ledgerEntries: entryRows.map((e) => ({
       id: String(e.id),
       transactionId: String(e.transaction_id),
       accountId: e.account_id ? String(e.account_id) : null,
-      systemAccountCode: e.system_account_code ? String(e.system_account_code) : null,
+      systemAccountCode: e.system_account_code
+        ? String(e.system_account_code)
+        : null,
       currency: String(e.currency) as CurrencyCode,
       amountMinor: Number(e.amount_minor),
       createdAt: String(e.created_at),
     })),
+    account,
+    card,
+    beneficiary,
+    fxConversion,
+    failureReason: deriveFailureReason(transaction),
+    completedAt:
+      transaction.status === "completed" ? transaction.updatedAt : null,
+    capabilities,
   };
 }
 

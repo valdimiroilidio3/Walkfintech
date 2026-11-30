@@ -4,7 +4,10 @@ import {
   jsonError,
   requireAuth,
 } from "@/lib/api-helpers";
-import { resolvePendingTransfer } from "@/lib/services/transfer.service";
+import {
+  resolvePendingTransfer,
+  TransferResolutionError,
+} from "@/lib/services/transfer.service";
 import { z } from "zod";
 
 const resolveSchema = z.object({
@@ -35,8 +38,16 @@ export async function POST(
       action: parsed.data.action,
     });
 
-    return NextResponse.json(outcome);
+    return NextResponse.json(outcome, {
+      status: 200,
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    });
   } catch (err) {
+    if (err instanceof TransferResolutionError) {
+      return jsonError(err.message, err.statusCode, { code: err.code });
+    }
     return jsonError(
       err instanceof Error ? err.message : "Erro ao reconciliar transferência.",
       400

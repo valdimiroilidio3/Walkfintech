@@ -36,6 +36,28 @@ export default function AjudaAppPage() {
     void loadTickets();
   }, [loadTickets]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get("ref")?.trim();
+    const subjectParam = params.get("subject")?.trim();
+    const categoryParam = params.get("category")?.trim();
+    if (refParam) setTransactionRef(refParam);
+    if (subjectParam) setSubject(subjectParam);
+    if (
+      categoryParam &&
+      [
+        "Transferências e Pagamentos",
+        "Câmbio Multimoeda",
+        "WALK Card",
+        "Segurança e Sessões",
+        "Outro",
+      ].includes(categoryParam)
+    ) {
+      setCategory(categoryParam);
+    }
+  }, []);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);

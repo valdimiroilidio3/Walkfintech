@@ -733,6 +733,10 @@ export default function DashboardPage() {
       {/* Modals */}
       <TransactionDetailModal
         transactionId={selectedTxId}
+        previewTransaction={
+          analytics?.recentTransactions.find((item) => item.id === selectedTxId) ??
+          null
+        }
         onClose={() => setSelectedTxId(null)}
         onUpdated={() => {
           notifyFinancialMutation();

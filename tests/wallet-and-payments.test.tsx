@@ -719,7 +719,7 @@ describe("End-to-End API Security — Idempotency Lookup, Double-Click Protectio
       ),
       { params: Promise.resolve({ id: timeoutJson.result.transactionId }) }
     );
-    expect(hijackResolve.status).toBe(400);
+    expect(hijackResolve.status).toBe(404);
 
     // User A cancels pending transfer -> lookup reflects live "cancelled" status
     const cancelA = await postResolveTransfer(

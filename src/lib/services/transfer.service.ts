@@ -363,37 +363,80 @@ export function createTransfer(params: {
   return outcome;
 }
 
+export class TransferResolutionError extends Error {
+  constructor(
+    public readonly code: "NOT_FOUND" | "INVALID_STATE" | "UNSUPPORTED_TYPE",
+    message: string,
+    public readonly statusCode: number
+  ) {
+    super(message);
+    this.name = "TransferResolutionError";
+  }
+}
+
 /**
  * Reconciles a pending transfer (settles into ledger or marks failed)
  * or cancels it while still pending.
+ * Enforces atomic status-transition check inside SQLite IMMEDIATE transaction
+ * so duplicate or concurrent requests can never post duplicate ledger entries.
  */
 export function resolvePendingTransfer(params: {
   userId: string;
   transactionId: string;
   action: "settle" | "cancel" | "fail";
 }): { transactionId: string; status: TransactionStatus; message: string } {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM transactions WHERE id = ? AND user_id = ?")
-    .get(params.transactionId, params.userId);
-
-  if (!row) throw new Error("Operação não encontrada.");
-  if (String(row.status) !== "pending") {
-    throw new Error("Apenas operações pendentes podem ser reconciliadas ou canceladas.");
-  }
-
   const nowIso = new Date().toISOString();
-  const amountMinor = Number(row.amount_minor);
-  const feeMinor = Number(row.fee_minor);
-  const currency = String(row.currency) as CurrencyCode;
-  const accountId = String(row.account_id);
 
-  if (params.action === "settle") {
-    runInTransaction((tx) => {
-      tx.prepare("UPDATE transactions SET status = 'completed', updated_at = ? WHERE id = ?").run(
-        nowIso,
-        params.transactionId
+  const outcome = runInTransaction((tx) => {
+    const row = tx
+      .prepare("SELECT * FROM transactions WHERE id = ? AND user_id = ?")
+      .get(params.transactionId, params.userId);
+
+    if (!row) {
+      throw new TransferResolutionError(
+        "NOT_FOUND",
+        "Operação não encontrada.",
+        404
       );
+    }
+
+    const txType = String(row.type);
+    if (txType !== "transfer_out" && txType !== "internal_transfer") {
+      throw new TransferResolutionError(
+        "UNSUPPORTED_TYPE",
+        "Este tipo de movimento não suporta reconciliação manual.",
+        400
+      );
+    }
+
+    if (String(row.status) !== "pending") {
+      throw new TransferResolutionError(
+        "INVALID_STATE",
+        "Apenas operações pendentes podem ser reconciliadas ou canceladas.",
+        409
+      );
+    }
+
+    const amountMinor = Number(row.amount_minor);
+    const feeMinor = Number(row.fee_minor);
+    const currency = String(row.currency) as CurrencyCode;
+    const accountId = String(row.account_id);
+
+    if (params.action === "settle") {
+      const updated = tx
+        .prepare(
+          "UPDATE transactions SET status = 'completed', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'pending'"
+        )
+        .run(nowIso, params.transactionId, params.userId);
+
+      if (Number(updated.changes) !== 1) {
+        throw new TransferResolutionError(
+          "INVALID_STATE",
+          "A operação já foi atualizada anteriormente.",
+          409
+        );
+      }
+
       const entries: Array<{
         accountId: string | null;
         systemAccountCode: string | null;
@@ -422,49 +465,60 @@ export function resolvePendingTransfer(params: {
         });
       }
       postBalancedLedgerEntries(tx, params.transactionId, entries, nowIso);
-    });
 
-    logAuditEvent({
-      userId: params.userId,
-      action: "transfer.reconciled_settled",
-      entityType: "transaction",
-      entityId: params.transactionId,
-      status: "success",
-      details: "Operação pendente reconciliada como liquidada no ledger.",
-    });
+      return {
+        transactionId: params.transactionId,
+        status: "completed" as TransactionStatus,
+        message:
+          "Reconciliação concluída: transferência confirmada e lançada no ledger.",
+        auditAction: "transfer.reconciled_settled",
+        auditDetails:
+          "Operação pendente reconciliada como liquidada no ledger.",
+      };
+    }
+
+    const targetStatus: TransactionStatus =
+      params.action === "cancel" ? "cancelled" : "failed";
+
+    const updated = tx
+      .prepare(
+        "UPDATE transactions SET status = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'pending'"
+      )
+      .run(targetStatus, nowIso, params.transactionId, params.userId);
+
+    if (Number(updated.changes) !== 1) {
+      throw new TransferResolutionError(
+        "INVALID_STATE",
+        "A operação já foi atualizada anteriormente.",
+        409
+      );
+    }
 
     return {
       transactionId: params.transactionId,
-      status: "completed",
-      message: "Reconciliação concluída: transferência confirmada e lançada no ledger.",
+      status: targetStatus,
+      message:
+        targetStatus === "cancelled"
+          ? "Transferência pendente cancelada. O montante voltou a ficar disponível."
+          : "Reconciliação concluída: operação falhada no prestador. Sem débito no saldo.",
+      auditAction: `transfer.${targetStatus}`,
+      auditDetails: `Operação pendente marcada como ${targetStatus}; reserva de saldo libertada.`,
     };
-  }
-
-  const targetStatus: TransactionStatus =
-    params.action === "cancel" ? "cancelled" : "failed";
-
-  db.prepare("UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?").run(
-    targetStatus,
-    nowIso,
-    params.transactionId
-  );
+  });
 
   logAuditEvent({
     userId: params.userId,
-    action: `transfer.${targetStatus}`,
+    action: outcome.auditAction,
     entityType: "transaction",
     entityId: params.transactionId,
     status: "success",
-    details: `Operação pendente marcada como ${targetStatus}; reserva de saldo libertada.`,
+    details: outcome.auditDetails,
   });
 
   return {
-    transactionId: params.transactionId,
-    status: targetStatus,
-    message:
-      targetStatus === "cancelled"
-        ? "Transferência pendente cancelada. O montante voltou a ficar disponível."
-        : "Reconciliação concluída: operação falhada no prestador. Sem débito no saldo.",
+    transactionId: outcome.transactionId,
+    status: outcome.status,
+    message: outcome.message,
   };
 }
 

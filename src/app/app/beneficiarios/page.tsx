@@ -23,6 +23,13 @@ export default function BeneficiariosPage() {
   const [list, setList] = useState<BeneficiaryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = new URLSearchParams(window.location.search).get("highlight")?.trim();
+    if (h) setHighlightedId(h);
+  }, []);
 
   const [name, setName] = useState("");
   const [bankName, setBankName] = useState("");
@@ -124,7 +131,14 @@ export default function BeneficiariosPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {list.map((ben) => (
-            <Card key={ben.id} className="p-5 flex flex-col justify-between gap-4">
+            <Card
+              key={ben.id}
+              className={`p-5 flex flex-col justify-between gap-4 transition-all ${
+                highlightedId === ben.id
+                  ? "ring-2 ring-walk-green border-walk-green bg-walk-green-soft/20"
+                  : ""
+              }`}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="h-11 w-11 shrink-0 rounded-full bg-walk-green-soft text-walk-forest font-bold text-sm flex items-center justify-center">
