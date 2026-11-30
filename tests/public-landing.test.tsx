@@ -123,57 +123,74 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain('href="/legal/termos"');
     expect(html).toContain('href="/legal/regulamentar"');
 
-    // Functional "Como funciona" section
-    expect(html).toContain('id="como-funciona"');
-    expect(html).toContain("Como funciona o cartão WALK");
-    expect(html).toContain("Cria a tua conta WALK");
-    expect(html).toContain("Carrega a conta e cria o cartão");
-    expect(html).toContain("Acompanha cada operação na app");
-
     // Horizontal overflow guard
     expect(html).toContain("overflow-x-clip");
 
-    // 4-column verifiable capabilities panel (no fabricated user or transaction counts)
+    // Section A: Dark-to-light architectural transition + 4 verifiable platform pillars (no fabricated metrics)
+    expect(html).toContain('data-testid="walk-section-transition"');
+    expect(html).toContain("Arquitetura WALK");
     expect(html).toContain("4 moedas");
     expect(html).toContain("EUR, USD, GBP e MZN");
+    expect(html).toContain("3 formatos");
     expect(html).toContain("Dupla entrada");
     expect(html).toContain("60s");
-    expect(html).toContain("2 formatos");
-
-    // Discreet capability pillars strip (zero fake third-party partners or unimplemented instant claims)
-    expect(html).toContain("Contas Multimoeda");
-    expect(html).toContain("Ledger Auditável");
-    expect(html).toContain("Cartões Configuráveis");
-    expect(html).toContain("Câmbio Transparente");
-    expect(html).toContain("Sessões Seguras");
-    expect(html).toContain("Controlo na App");
     expect(html).not.toMatch(/ativa[cç][aã]o instant[aâ]nea/i);
 
-    // Core 3-feature section
+    // Section B: Asymmetric Editorial Benefits Bento (#funcionalidades)
+    expect(html).toContain('data-testid="walk-section-benefits"');
     expect(html).toContain('id="funcionalidades"');
-    expect(html).toContain("Tudo o que precisas para gerir o teu dinheiro.");
-    expect(html).toContain("Segurança da conta");
-    expect(html).toContain("Movimentação multimoeda");
-    expect(html).toContain("Gestão de cartões");
+    expect(html).toContain("Por que escolher a WALK?");
+    expect(html).toContain("Gestão completa do cartão");
+    expect(html).toContain("Quatro moedas, sem complicações");
+    expect(html).toContain("Movimentos em ledger de dupla entrada");
+    expect(html).toContain("Controlo diário reunido numa interface previsível");
 
-    // Featured stacked 3D cards section
+    // Section C: Interactive Layered Product Experience (#cartoes)
+    expect(html).toContain('data-testid="walk-section-experience"');
     expect(html).toContain('id="cartoes"');
-    expect(html).toContain("O teu cartão.");
-    expect(html).toContain("O teu controlo.");
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="switch"');
+    expect(html).toContain("Congelar cartão");
+    expect(html).toContain("Compras online");
+    expect(html).toContain("Contactless NFC");
     expect(html).toContain("Configurar cartão");
     expect(html).toContain('href="/cartoes"');
     expect(html).toContain('href="/app/cartoes"');
 
-    // Compact security & closing CTA section
-    expect(html).toContain('id="seguranca"');
-    expect(html).toContain('href="/seguranca"');
+    // Section D: Connected 3-step real flow (#como-funciona)
+    expect(html).toContain('data-testid="walk-section-how-it-works"');
+    expect(html).toContain('id="como-funciona"');
+    expect(html).toContain("Como funciona o cartão WALK");
+    expect(html).toContain("Passo 1");
+    expect(html).toContain("Passo 2");
+    expect(html).toContain("Passo 3");
+    expect(html).toContain("Cria a tua conta WALK");
+    expect(html).toContain("Carrega a conta e cria o cartão");
+    expect(html).toContain("Acompanha cada operação na app");
+    expect(html).toContain("Já tenho conta · Entrar");
 
-    // Strict honesty: zero real 16-digit PANs, zero CVV, zero invented cashback or third-party brands (incl. VISA)
+    // Section E & F: Sober dark security architecture (#seguranca) + Hero-coherent closing CTA
+    expect(html).toContain('data-testid="walk-section-security"');
+    expect(html).toContain('id="seguranca"');
+    expect(html).toContain("Proteção construída em cada camada da conta.");
+    expect(html).toContain("Sessões HttpOnly revogáveis");
+    expect(html).toContain("PIN de 4 dígitos no servidor");
+    expect(html).toContain("Biometria WebAuthn");
+    expect(html).toContain('href="/seguranca"');
+    expect(html).toContain('data-testid="walk-section-closing-cta"');
+    expect(html).toContain("Pronto para experimentar a WALK?");
+    expect(html).toContain("Criar conta");
+    expect(html).toContain("Já tenho conta");
+
+    // Strict honesty: zero fake metrics, zero 16-digit PANs, zero CVV, zero unauthorized third-party logos
+    expect(html).not.toContain("+250 mil");
+    expect(html).not.toContain("+1 milhão");
+    expect(html).not.toContain("99,9%");
     expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
     expect(html).not.toMatch(/CVV\s+\d{3}/i);
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?%\s*(de\s+)?cashback/i);
     expect(html).not.toMatch(
-      /\b(Upwork|Petal|Rakuten|Vice|Dell|Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard|GreenBank)\b/i
+      /\b(Upwork|Petal|Rakuten|Vice|Dell|Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard|Apple Pay|Google Pay|SEPA|GreenBank)\b/i
     );
   });
 
