@@ -133,7 +133,7 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     }
   });
 
-  it("renders ultra-minimal front showcase face with multi-layer 3D depth, living motion, and full details on back face", () => {
+  it("renders clean showcase front face with all essential elements, inline engraved top-right icon, 3D edge depth, and zero constant shimmer", () => {
     const html = renderToStaticMarkup(
       <WalkCard
         tier="walk_black"
@@ -156,48 +156,51 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
       />
     );
 
-    // Card nickname clutter must never appear on the physical card face
+    // Unnecessary card nickname / eyebrow clutter must never appear on the card face
     expect(html.toUpperCase()).not.toContain("ONLINE & VIAGENS");
     expect(html).not.toContain("WALK Online &amp; Viagens");
 
-    // Extract front face markup to verify strict minimalism
+    // Extract front & back face markup to verify front composition precisely
     const backIdx = html.indexOf('data-card-side="back"');
     const frontHtml = backIdx > -1 ? html.slice(0, backIdx) : html;
     const backHtml = backIdx > -1 ? html.slice(backIdx) : "";
 
-    // Ultra-minimal front face: pure WALK mark, chip, holder, quiet •••• 9047, pure VISA mark
+    // Essential front elements: WALK mark, chip, spaced monospaced PAN, single-line holder, expiry, pure VISA mark, NFC
+    expect(frontHtml).toContain("WALK");
     expect(frontHtml).toContain("INES FERREIRA");
-    expect(frontHtml).toContain("•••• 9047");
-    expect(frontHtml).not.toContain("•••• •••• •••• 9047");
+    expect(frontHtml).toContain("•••• •••• •••• 9047");
+    expect(frontHtml).toContain("11/28");
+    expect(frontHtml).toContain('data-testid="walk-card-expiry"');
     expect(frontHtml).not.toContain("Titular");
-    expect(frontHtml).not.toContain("Val.");
-    expect(frontHtml).not.toContain("11/28");
     expect(frontHtml).not.toContain("PREMIUM · VIRTUAL");
     expect(frontHtml).not.toContain("DÉBITO");
     expect(frontHtml).toContain("VISA");
     expect(frontHtml).toContain("tabular-nums");
     expect(frontHtml).toContain("whitespace-nowrap truncate");
     expect(frontHtml).toContain('data-testid="walk-card-contactless"');
+
+    // Centered WALK watermark & collision-free inline top-right engraved icon
     expect(frontHtml).toContain('data-testid="walk-card-brand-watermark"');
     expect(frontHtml).toContain('data-watermark-x="50"');
     expect(frontHtml).toContain('data-watermark-y="50"');
     expect(frontHtml).toContain('viewBox="70 50 260 300"');
     expect(frontHtml).not.toContain("-right-[8%]");
+    expect(frontHtml).toContain('data-testid="walk-card-custom-icon"');
     expect(frontHtml).toContain('data-engraved="true"');
     expect(frontHtml).toContain('stroke-width="1.45"');
+    // Inline top-right custom icon uses relative alignment inside top-right group (never absolute right-12 collision)
+    expect(frontHtml).not.toContain("right-12 sm:right-14");
 
-    // Realistic 3D depth & living presence markers
+    // Restrained physical 3D realism — machined edge depth present, zero constant shimmer or idle wobble
     expect(html).toContain('data-showcase="true"');
-    expect(html).toContain('data-living="true"');
     expect(html).toContain('data-3d-thickness="true"');
-    expect(html).toContain('data-testid="walk-card-anisotropic-sheen"');
-    expect(html).toContain('data-testid="walk-card-living-sheen"');
     expect(html).toContain('data-testid="walk-card-ambient-reflection"');
-    expect(html).toContain("walk-card-living-float");
-    expect(html).toContain("walk-card-living-shadow");
     expect(html).toContain("aspect-[1.586/1]");
+    expect(html).not.toContain("walk-card-living-sheen");
+    expect(html).not.toContain("walk-card-living-float");
+    expect(html).not.toContain("walk-card-living-shadow");
 
-    // Back face carries full protected card reference + expiry cleanly (real physical card ergonomics)
+    // Back face carries full protected card reference + expiry cleanly
     expect(backHtml).toContain("•••• •••• •••• 9047");
     expect(backHtml).toContain("VAL. 11/28");
     expect(backHtml).toContain("CVV •••");
@@ -229,7 +232,8 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
 
     expect(html).not.toContain('data-testid="walk-card-contactless"');
     expect(html).toContain("#003328");
-    expect(html).toContain("4829");
+    expect(html).toContain("•••• •••• •••• 4829");
+    expect(html).toContain("08/29");
   });
 
   it("centers background WALK emblem at (50%, 50%) by default and allows moving, resizing, or hiding it in Card Studio", () => {
@@ -341,6 +345,7 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
 
     expect(html).toContain('data-testid="walk-card-showcase-stage"');
     expect(html).toContain('data-showcase="true"');
+    expect(html).toContain('aria-live="polite"');
     expect(html).toContain('data-testid="wallet-deck-view-numbers"');
     expect(html).toContain("Ver números");
     expect(html).toContain("Detalhes autorizados");

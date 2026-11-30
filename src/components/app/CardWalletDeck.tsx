@@ -96,6 +96,7 @@ export function CardWalletDeck({
   const [revealError, setRevealError] = useState<string | null>(null);
   const [revealSecondsLeft, setRevealSecondsLeft] = useState(0);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [liveStatusMessage, setLiveStatusMessage] = useState<string>("");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     card: CardRecord;
@@ -104,11 +105,14 @@ export function CardWalletDeck({
 
   const maskSensitive = hideBalances || localMaskSensitive;
 
-  const hideRevealedNumbers = useCallback(() => {
+  const hideRevealedNumbers = useCallback((announce = false) => {
     setRevealedNumbers(null);
     setRevealError(null);
     setRevealSecondsLeft(0);
     setCopiedField(null);
+    if (announce) {
+      setLiveStatusMessage("Números do cartão ocultados.");
+    }
   }, []);
 
   // Controlled exposure timeout: automatically hides authorized card numbers
@@ -124,6 +128,7 @@ export function CardWalletDeck({
       if (remaining <= 0) {
         setRevealedNumbers(null);
         setCopiedField(null);
+        setLiveStatusMessage("Visualização temporária terminada; dados ocultados.");
       }
     };
 
@@ -138,21 +143,25 @@ export function CardWalletDeck({
     };
   }, []);
 
-  const handleCopyValue = useCallback(async (field: string, value: string) => {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedField(field);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => {
-        setCopiedField(null);
-      }, 2000);
-    } catch {
-      // Clipboard access denied by browser policy; keep UI calm without leaking data.
-    }
-  }, []);
+  const handleCopyValue = useCallback(
+    async (field: string, value: string, label: string) => {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(value);
+        setCopiedField(field);
+        setLiveStatusMessage(`${label} copiado para a área de transferência.`);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => {
+          setCopiedField(null);
+        }, 2000);
+      } catch {
+        // Clipboard access denied by browser policy; keep UI calm without leaking data.
+      }
+    },
+    []
+  );
 
   if (loading) {
     return (
@@ -222,7 +231,7 @@ export function CardWalletDeck({
 
   async function handleToggleNumbers() {
     if (activeRevealed) {
-      hideRevealedNumbers();
+      hideRevealedNumbers(true);
       return;
     }
 
@@ -248,6 +257,9 @@ export function CardWalletDeck({
       setLocalMaskSensitive(false);
       setRevealedNumbers(data.details as AuthorizedCardRevealData);
       setRevealSecondsLeft(data.details.ttlSeconds ?? 60);
+      setLiveStatusMessage(
+        "Dados autorizados do cartão apresentados temporariamente."
+      );
     } catch {
       setRevealError(
         "Falha de ligação ao validar a autorização para visualizar os dados."
@@ -267,6 +279,10 @@ export function CardWalletDeck({
 
   return (
     <div className="space-y-4">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveStatusMessage}
+      </div>
+
       {/* Keyboard-Accessible Responsive Card Selector Rail */}
       <WalkWalletCardSelector
         cards={cards}
@@ -321,10 +337,25 @@ export function CardWalletDeck({
               </span>
             </div>
 
-            <span className="text-[11px] font-mono text-white/65 tabular-nums">
-              {flipped ? "Verso" : "Frente"} ·{" "}
-              {maskSensitive ? "Dados ocultos" : "Últimos 4 visíveis"}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {activeRevealed && (
+                <button
+                  type="button"
+                  data-testid="walk-card-stage-hide-numbers"
+                  onClick={() => hideRevealedNumbers(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#19D83F]/35 bg-[#19D83F]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#A8F5C8] hover:bg-[#19D83F]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19D83F] transition-colors tabular-nums"
+                >
+                  <Clock className="h-3 w-3" aria-hidden="true" />
+                  <span>{revealSecondsLeft}s</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Ocultar</span>
+                </button>
+              )}
+              <span className="text-[11px] font-mono text-white/65 tabular-nums">
+                {flipped ? "Verso" : "Frente"} ·{" "}
+                {maskSensitive ? "Dados ocultos" : "Últimos 4 visíveis"}
+              </span>
+            </div>
           </div>
 
           {/* Dominant Floating 3D Centerpiece Card (1.586:1 physical ratio) */}
@@ -566,20 +597,43 @@ export function CardWalletDeck({
                   <div className="flex items-center gap-2.5">
                     <span
                       className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-walk-ink-muted"
-                      aria-live="polite"
+                      aria-live="off"
                     >
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                       Oculta em {revealSecondsLeft}s
                     </span>
                     <button
                       type="button"
-                      onClick={hideRevealedNumbers}
+                      onClick={() => hideRevealedNumbers(true)}
                       className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-walk-border bg-walk-surface-alt px-2.5 text-xs font-semibold text-walk-ink hover:border-walk-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
                     >
                       <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                       Ocultar agora
                     </button>
                   </div>
+                </div>
+
+                {/* Controlled exposure TTL bar */}
+                <div
+                  aria-hidden="true"
+                  className="h-1 w-full overflow-hidden rounded-full bg-walk-surface-alt"
+                >
+                  <div
+                    className="h-full rounded-full bg-walk-green transition-[width] duration-700 ease-linear"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          Math.round(
+                            (revealSecondsLeft /
+                              Math.max(1, activeRevealed.ttlSeconds || 60)) *
+                              100
+                          )
+                        )
+                      )}%`,
+                    }}
+                  />
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -592,7 +646,11 @@ export function CardWalletDeck({
                       <button
                         type="button"
                         onClick={() =>
-                          handleCopyValue("last4", activeRevealed.last4)
+                          handleCopyValue(
+                            "last4",
+                            activeRevealed.last4,
+                            "Últimos 4 dígitos"
+                          )
                         }
                         aria-label="Copiar últimos 4 dígitos do cartão"
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
@@ -627,7 +685,11 @@ export function CardWalletDeck({
                       <button
                         type="button"
                         onClick={() =>
-                          handleCopyValue("expiry", activeRevealed.expiryDisplay)
+                          handleCopyValue(
+                            "expiry",
+                            activeRevealed.expiryDisplay,
+                            "Validade"
+                          )
                         }
                         aria-label="Copiar validade do cartão"
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
@@ -681,7 +743,11 @@ export function CardWalletDeck({
                       <button
                         type="button"
                         onClick={() =>
-                          handleCopyValue("holder", activeRevealed.holderName)
+                          handleCopyValue(
+                            "holder",
+                            activeRevealed.holderName,
+                            "Nome do titular"
+                          )
                         }
                         aria-label="Copiar nome do titular do cartão"
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"

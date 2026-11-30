@@ -253,38 +253,41 @@ export function WalkCardCustomIconMark({
   position = "top-right",
   isLightSurface = false,
   compact = false,
+  inline = false,
 }: {
   icon: CardCustomIcon;
   position?: CardCustomIconPosition;
   isLightSurface?: boolean;
   compact?: boolean;
+  inline?: boolean;
 }) {
-  const posClasses =
-    position === "center"
-      ? "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+  const posClasses = inline
+    ? "relative shrink-0"
+    : position === "center"
+      ? "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
       : position === "bottom-left"
         ? compact
-          ? "left-4 bottom-12"
-          : "left-6 bottom-16"
+          ? "absolute left-4 bottom-12"
+          : "absolute left-6 bottom-16"
         : compact
-          ? "right-10 top-4"
-          : "right-12 sm:right-14 top-5 sm:top-6";
+          ? "absolute right-10 top-4"
+          : "absolute right-12 sm:right-14 top-5 sm:top-6";
 
   const frameClasses =
-    position === "center"
+    position === "center" && !inline
       ? compact
         ? "h-14 w-14"
         : "h-20 w-20"
       : compact
-        ? "h-7 w-7"
-        : "h-8 w-8 sm:h-9 sm:w-9";
+        ? "h-6 w-6"
+        : "h-7 w-7 sm:h-[30px] sm:w-[30px]";
 
   const glyphClasses =
-    position === "center"
+    position === "center" && !inline
       ? "h-full w-full"
       : compact
         ? "h-3.5 w-3.5"
-        : "h-4 w-4 sm:h-[18px] sm:w-[18px]";
+        : "h-3.5 w-3.5 sm:h-4 sm:w-4";
 
   return (
     <div
@@ -293,24 +296,24 @@ export function WalkCardCustomIconMark({
       data-engraved="true"
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute z-[6] flex items-center justify-center rounded-full",
+        "pointer-events-none z-[6] flex items-center justify-center rounded-full",
         posClasses,
         frameClasses,
-        position === "center"
+        position === "center" && !inline
           ? isLightSurface
             ? "opacity-[0.14] text-[#003328]"
             : "opacity-[0.15] text-white"
           : isLightSurface
-            ? "bg-[#003328]/[0.045] text-[#003328]/72 border border-[#003328]/[0.14]"
-            : "bg-white/[0.045] text-white/75 border border-white/[0.15]"
+            ? "bg-[#003328]/[0.05] text-[#003328]/75 border border-[#003328]/[0.15]"
+            : "bg-white/[0.06] text-white/80 border border-white/[0.16]"
       )}
       style={
-        position === "center"
+        position === "center" && !inline
           ? undefined
           : {
               boxShadow: isLightSurface
                 ? "inset 0 1px 0 rgba(255,255,255,0.65)"
-                : "inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(0,0,0,0.22)",
+                : "inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.22)",
             }
       }
     >

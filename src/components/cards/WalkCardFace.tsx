@@ -408,8 +408,8 @@ export function WalkCardFace({
         />
       )}
 
-      {/* Legacy static custom icon overlay (only when studioDesign is not active) */}
-      {!useStudioOverlay && customIcon && (
+      {/* Legacy static custom icon overlay for center / bottom-left positions (top-right renders inline in header for collision-free alignment) */}
+      {!useStudioOverlay && customIcon && customIconPosition !== "top-right" && (
         <WalkCardCustomIconMark
           icon={customIcon}
           position={customIconPosition}
@@ -427,58 +427,44 @@ export function WalkCardFace({
         />
       )}
 
-      {/* Pointer-driven realistic anisotropic metallic catchlight + specular sheen */}
+      {/* Controlled pointer-reactive specular catchlight (activates subtly on hover only — never constant glare) */}
       {interactive && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[7] transition-opacity duration-200"
+            className="pointer-events-none absolute inset-0 z-[7] transition-opacity duration-300"
             style={{
-              opacity: showcase ? Math.min(1, sheenOpacity + 0.18) : sheenOpacity,
+              opacity: showcase
+                ? living
+                  ? sheenOpacity * 0.68
+                  : sheenOpacity * 0.24
+                : sheenOpacity,
               background: `radial-gradient(circle at ${specularX}% ${specularY}%, ${specularColor} 0%, transparent 58%)`,
             }}
           />
-          {showcase && (
+          {showcase && living && (
             <div
               aria-hidden="true"
               data-testid="walk-card-anisotropic-sheen"
-              className="pointer-events-none absolute inset-0 z-[7]"
+              className="pointer-events-none absolute inset-0 z-[7] transition-opacity duration-300"
               style={{
                 background: `linear-gradient(${Math.round(
-                  112 + (specularX - 50) * 0.45
+                  115 + (specularX - 50) * 0.35
                 )}deg, transparent ${Math.max(
-                  8,
-                  Math.round(specularX - 30)
+                  12,
+                  Math.round(specularX - 28)
                 )}%, ${
                   effectiveIsLight
-                    ? "rgba(255,255,255,0.42)"
-                    : "rgba(255,255,255,0.16)"
+                    ? "rgba(255,255,255,0.32)"
+                    : "rgba(255,255,255,0.11)"
                 } ${Math.round(specularX)}%, transparent ${Math.min(
-                  92,
-                  Math.round(specularX + 30)
+                  88,
+                  Math.round(specularX + 28)
                 )}%)`,
               }}
             />
           )}
         </>
-      )}
-
-      {/* Living idle satin light sweep across metallic finish (stops on hover or reduced motion) */}
-      {showcase && living && (
-        <div
-          aria-hidden="true"
-          data-testid="walk-card-living-sheen"
-          className="pointer-events-none absolute inset-0 z-[7] overflow-hidden rounded-[inherit]"
-        >
-          <div
-            className="walk-card-living-sheen absolute inset-y-0 left-0 w-[56%]"
-            style={{
-              background: effectiveIsLight
-                ? "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.46) 50%, transparent 100%)"
-                : "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 45%, rgba(124,240,178,0.08) 55%, transparent 100%)",
-            }}
-          />
-        </div>
       )}
 
       {/* Machined top bevel specular hairline */}
@@ -565,13 +551,24 @@ export function WalkCardFace({
             </span>
           )}
 
+          {/* Refined inline top-right engraved custom icon (aligned with NFC, never overlaps text/digits) */}
+          {!useStudioOverlay && customIcon && customIconPosition === "top-right" && (
+            <WalkCardCustomIconMark
+              icon={customIcon}
+              position="top-right"
+              isLightSurface={effectiveIsLight}
+              compact={compact}
+              inline
+            />
+          )}
+
           {/* Precision Contactless NFC waves (rendered only when supported/enabled) */}
           {contactlessEnabled && (
             <svg
               viewBox="0 0 24 24"
               data-testid="walk-card-contactless"
               className={cn(
-                "opacity-75",
+                "opacity-75 shrink-0",
                 showcase ? "h-[20px] w-[20px]" : compact ? "h-4 w-4" : "h-[19px] w-[19px]"
               )}
               fill="none"
@@ -589,7 +586,7 @@ export function WalkCardFace({
         </div>
       </div>
 
-      {/* MIDDLE ROW — Sculpted 3D Metallic EMV Chip (ultra-clean breathing space in showcase mode) */}
+      {/* MIDDLE ROW — Sculpted Metallic EMV Chip + Consistently Spaced Monospaced Card Number */}
       <div className="relative z-10 flex flex-col gap-2 min-w-0">
         <div className="flex items-center justify-between gap-3 min-w-0">
           <div className="shrink-0">
@@ -599,25 +596,25 @@ export function WalkCardFace({
               specularX={specularX}
             />
           </div>
-          {!showcase && (
-            <p
-              data-testid="walk-card-digits"
-              className={cn(
-                "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0",
-                compact
+          <p
+            data-testid="walk-card-digits"
+            className={cn(
+              "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0",
+              showcase
+                ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.14em] sm:tracking-[0.2em]"
+                : compact
                   ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
                   : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
-              )}
-              style={{
-                color: textPrimary,
-                textShadow: effectiveIsLight
-                  ? "none"
-                  : "0 1px 2px rgba(0, 0, 0, 0.32)",
-              }}
-            >
-              •••• •••• •••• {visibleLast4}
-            </p>
-          )}
+            )}
+            style={{
+              color: textPrimary,
+              textShadow: effectiveIsLight
+                ? "none"
+                : "0 1px 2px rgba(0, 0, 0, 0.3)",
+            }}
+          >
+            •••• •••• •••• {visibleLast4}
+          </p>
         </div>
 
         {!useStudioOverlay && customText && customText.trim().length > 0 && (
@@ -639,69 +636,60 @@ export function WalkCardFace({
         )}
       </div>
 
-      {/* BOTTOM ROW — Ultra-Minimal Holder + Quiet Last-4 (Showcase) or Full Row (Standard) */}
+      {/* BOTTOM ROW — Clean Single-Line Holder Name, Monospaced Expiry & Pure Payment Network Mark */}
       <div className="relative z-10 flex items-end justify-between gap-3 min-w-0">
-        {showcase ? (
-          <div className="min-w-0 flex-1 space-y-1">
-            <p
-              data-testid="walk-card-holder"
-              className="whitespace-nowrap truncate text-xs sm:text-[13.5px] font-semibold tracking-[0.13em] uppercase leading-tight"
-              style={{
-                color: textPrimary,
-                textShadow: effectiveIsLight
-                  ? "none"
-                  : "0 1px 2px rgba(0, 0, 0, 0.28)",
-              }}
-            >
-              {holderName}
-            </p>
-            <p
-              data-testid="walk-card-digits"
-              className="font-mono text-[11px] sm:text-xs font-medium tracking-[0.2em] tabular-nums leading-none"
-              style={{ color: textSecondary }}
-            >
-              •••• {visibleLast4}
-            </p>
-          </div>
-        ) : (
-          <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
+          {!showcase && (
             <p
               className="text-[8.5px] font-medium uppercase tracking-[0.18em] truncate"
               style={{ color: textMuted }}
             >
               {hideLabel || !label ? "Titular" : label}
             </p>
+          )}
+          <p
+            data-testid="walk-card-holder"
+            className={cn(
+              "whitespace-nowrap truncate font-semibold tracking-[0.12em] uppercase leading-tight",
+              showcase
+                ? "text-xs sm:text-[14px]"
+                : compact
+                  ? "text-[11px] sm:text-xs mt-0.5"
+                  : "text-xs sm:text-[13px] mt-0.5"
+            )}
+            style={{
+              color: textPrimary,
+              textShadow: effectiveIsLight
+                ? "none"
+                : "0 1px 2px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            {holderName}
+          </p>
+        </div>
+
+        <div className="flex items-end gap-3.5 sm:gap-4 shrink-0">
+          <div className="text-right">
             <p
-              data-testid="walk-card-holder"
               className={cn(
-                "whitespace-nowrap truncate font-semibold tracking-[0.11em] uppercase mt-0.5 leading-tight",
-                compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-[13px]"
+                "font-medium uppercase tracking-[0.16em]",
+                showcase ? "text-[8.5px] sm:text-[9px]" : "text-[8.5px]"
+              )}
+              style={{ color: textMuted }}
+            >
+              Val.
+            </p>
+            <p
+              data-testid="walk-card-expiry"
+              className={cn(
+                "font-mono font-semibold tabular-nums mt-0.5 leading-tight",
+                showcase ? "text-xs sm:text-[13.5px]" : "text-xs"
               )}
               style={{ color: textPrimary }}
             >
-              {holderName}
+              {visibleExpiry}
             </p>
           </div>
-        )}
-
-        <div className="flex items-end gap-3.5 shrink-0">
-          {!showcase && (
-            <div className="text-right">
-              <p
-                className="text-[8.5px] font-medium uppercase tracking-[0.16em]"
-                style={{ color: textMuted }}
-              >
-                Val.
-              </p>
-              <p
-                data-testid="walk-card-expiry"
-                className="font-mono text-xs font-semibold tabular-nums mt-0.5 leading-tight"
-                style={{ color: textPrimary }}
-              >
-                {visibleExpiry}
-              </p>
-            </div>
-          )}
 
           {effectiveNetwork ? (
             <WalkCardNetworkBadge
