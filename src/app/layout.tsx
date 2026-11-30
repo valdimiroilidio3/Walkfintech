@@ -39,16 +39,20 @@ export const metadata: Metadata = {
     "Plataforma fintech moderna para gerir contas multimoeda, câmbio transparente, transferências e cartões num só lugar.",
   applicationName: "WALK Fintech",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "WALK",
+    statusBarStyle: "black-translucent",
+  },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/walk-icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: [{ url: "/favicon.ico" }],
+    shortcut: "/favicon.ico",
     apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png", sizes: "180x180" },
     ],
   },
   openGraph: {
@@ -85,7 +89,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F4F6F5" },
-    { media: "(prefers-color-scheme: dark)", color: "#111514" },
+    { media: "(prefers-color-scheme: dark)", color: "#050706" },
   ],
   width: "device-width",
   initialScale: 1,

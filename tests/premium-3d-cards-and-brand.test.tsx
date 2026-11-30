@@ -180,10 +180,13 @@ describe("WALK Brand Identity Tokens, Geometric Mark & Custom Icon Family", () =
       "src/app/icon.png",
       "src/app/apple-icon.png",
       "public/favicon.ico",
+      "public/favicon.svg",
       "public/walk-logo.png",
       "public/walk-icon.svg",
       "public/icon-192.png",
       "public/icon-512.png",
+      "public/icon-maskable-192.png",
+      "public/icon-maskable-512.png",
       "public/apple-touch-icon.png",
       "public/manifest.webmanifest",
     ];
@@ -196,10 +199,17 @@ describe("WALK Brand Identity Tokens, Geometric Mark & Custom Icon Family", () =
 
     const manifest = JSON.parse(
       readFileSync(join(process.cwd(), "public/manifest.webmanifest"), "utf8")
-    ) as { name: string; short_name: string; icons: Array<{ src: string }> };
+    ) as { name: string; short_name: string; icons: Array<{ src: string; purpose?: string }> };
+    expect(manifest.name).toBe("WALK Fintech");
     expect(manifest.short_name).toBe("WALK");
     expect(manifest.icons.map((i) => i.src)).toEqual(
-      expect.arrayContaining(["/icon-192.png", "/icon-512.png", "/walk-icon.svg"])
+      expect.arrayContaining([
+        "/icon-192.png",
+        "/icon-512.png",
+        "/icon-maskable-192.png",
+        "/icon-maskable-512.png",
+        "/walk-icon.svg",
+      ])
     );
 
     const layoutSrc = readFileSync(
@@ -208,8 +218,9 @@ describe("WALK Brand Identity Tokens, Geometric Mark & Custom Icon Family", () =
     );
     expect(layoutSrc).toContain('manifest: "/manifest.webmanifest"');
     expect(layoutSrc).toContain("/favicon.ico");
-    expect(layoutSrc).toContain("/walk-icon.svg");
+    expect(layoutSrc).toContain("/favicon.svg");
     expect(layoutSrc).toContain("/apple-touch-icon.png");
+    expect(layoutSrc).toContain("appleWebApp");
   });
 
   it("renders all 13 functional WALK SVG icons and the visual brand catalog", () => {

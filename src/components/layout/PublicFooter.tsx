@@ -5,7 +5,7 @@ import { WalkLogo } from "@/components/brand/WalkLogo";
 export function PublicFooter() {
   return (
     <footer
-      className="border-t border-[rgba(160,255,205,0.12)] bg-[#020806] text-[#A1ADA7]"
+      className="border-t border-white/[0.08] bg-[#080908] text-[#A4ACA8]"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-14 sm:py-16">

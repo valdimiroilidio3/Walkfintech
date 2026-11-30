@@ -5,6 +5,8 @@ import HomePage, { metadata as homeMetadata } from "@/app/(public)/page";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
+import { HeroCardShowcase } from "@/components/public/landing/HeroCardShowcase";
+import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
 import {
   DEMO_EXPENSE_SERIES,
   DEMO_TRANSACTIONS_PREVIEW,
@@ -28,8 +30,9 @@ import {
   WALK_CARD_TIERS,
 } from "@/components/public/LandingVisuals";
 
+const mockUsePathname = vi.fn(() => "/");
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => mockUsePathname(),
 }));
 
 describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessibility", () => {
@@ -77,45 +80,45 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(DEMO_TRANSACTIONS_PREVIEW.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("renders the cinematic obsidian-emerald landing page with headline, 4 benefits, 3 CTAs, dual smartphones, honest capabilities, and real routes", () => {
+  it("renders the redesigned dark hero with lime-green WALK card, exact European Portuguese copy, functional Como funciona section, and zero third-party logos", () => {
+    mockUsePathname.mockReturnValue("/");
     const html = renderToStaticMarkup(<HomePage />);
 
-    // Exact obsidian-emerald design tokens
-    expect(html).toContain("#020806");
-    expect(html).toContain("#06130F");
-    expect(html).toContain("#0B1A15");
-    expect(html).toContain("#00F58A");
-    expect(html).toContain("#F5F8F6");
-    expect(html).toContain("#A1ADA7");
+    // Deep obsidian #080908 canvas & lime-green / charcoal CTA tokens
+    expect(html).toContain("#080908");
+    expect(html).toContain("#B9F52F");
+    expect(html).toContain("#1F2220");
 
-    // Hero headline, subtitle & 3 conversion paths
-    expect(html).toContain("Bem-vindo à");
-    expect(html).toContain("WALK.");
+    // Exact European Portuguese Hero copy
     expect(html).toContain(
-      "O teu dinheiro. Mais controlo. Mais possibilidades."
+      "Carrega a tua conta. Usa o cartão como qualquer outro."
     );
-    expect(html).toContain("Criar conta");
-    expect(html).toContain("Já tenho conta");
-    expect(html).toContain("Queres explorar de imediato?");
-    expect(html).toContain("Aceder à conta demo");
+    expect(html).toContain(
+      "Cria e gere o teu cartão WALK diretamente na app. Descobre uma forma simples de acompanhar as tuas operações."
+    );
+    expect(html).toContain("Obter o cartão");
+    expect(html).toContain("Como funciona");
     expect(html).toContain('href="/registar"');
+    expect(html).toContain('href="#como-funciona"');
     expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="/entrar?demo=1"');
 
-    // 4 hero benefits
-    expect(html).toContain("Rápido");
-    expect(html).toContain("Seguro");
-    expect(html).toContain("Multimoeda");
-    expect(html).toContain("Inteligente");
+    // Hero smartphone + lime-green WALK card centerpiece rendered BEFORE copy on mobile (order-1 -> order-2)
+    expect(html).toContain('data-testid="walk-landing-hero"');
+    expect(html).toContain('data-testid="walk-hero-card-showcase"');
+    expect(html).toContain("aspect-[1.586/1]");
+    expect(html).toContain("order-1");
+    expect(html).toContain("order-2");
+    expect(html).toContain(
+      "Cartão WALK verde-limão com símbolo oficial WALK e tecnologia contactless"
+    );
 
-    // Dual overlapping smartphones explicitly marked as demonstration
-    expect(html).toContain("Pré-visualização demonstrativa do dashboard principal WALK");
-    expect(html).toContain("Pré-visualização demonstrativa do ecrã de análise financeira WALK");
-    expect(html).toContain("Saldo demonstrativo");
-    expect(html).toContain("Análise financeira");
-    expect(html).toContain("Enviar");
-    expect(html).toContain("Receber");
-    expect(html).toContain("Pagar");
+    // Functional "Como funciona" anchor target section
+    expect(html).toContain('id="como-funciona"');
+    expect(html).toContain("Como funciona o cartão WALK");
+    expect(html).toContain("Cria a tua conta WALK");
+    expect(html).toContain("Carrega a conta e cria o cartão");
+    expect(html).toContain("Acompanha cada operação na app");
 
     // Horizontal overflow guard
     expect(html).toContain("overflow-x-clip");
@@ -127,13 +130,14 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("60s");
     expect(html).toContain("2 formatos");
 
-    // Discreet capability pillars strip (zero fake third-party partners)
+    // Discreet capability pillars strip (zero fake third-party partners or unimplemented instant claims)
     expect(html).toContain("Contas Multimoeda");
     expect(html).toContain("Ledger Auditável");
-    expect(html).toContain("Cartões Instantâneos");
+    expect(html).toContain("Cartões Configuráveis");
     expect(html).toContain("Câmbio Transparente");
     expect(html).toContain("Sessões Seguras");
-    expect(html).toContain("Controlo em Tempo Real");
+    expect(html).toContain("Controlo na App");
+    expect(html).not.toMatch(/ativa[cç][aã]o instant[aâ]nea/i);
 
     // Core 3-feature section
     expect(html).toContain('id="funcionalidades"');
@@ -154,13 +158,26 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain('id="seguranca"');
     expect(html).toContain('href="/seguranca"');
 
-    // Strict honesty: zero real 16-digit PANs, zero CVV, zero invented cashback or third-party brands
+    // Strict honesty: zero real 16-digit PANs, zero CVV, zero invented cashback or third-party brands (incl. VISA)
     expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
     expect(html).not.toMatch(/CVV\s+\d{3}/i);
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?%\s*(de\s+)?cashback/i);
     expect(html).not.toMatch(
       /\b(Upwork|Petal|Rakuten|Vice|Dell|Blackcat|Nickel|Sivo|Nedbank|FinBank|Chime|FDIC|Visa|Mastercard|GreenBank)\b/i
     );
+  });
+
+  it("renders WalkHeroSection and HeroCardShowcase with accessible heading landmark and zero fake card numbers", () => {
+    const heroHtml = renderToStaticMarkup(<WalkHeroSection />);
+    expect(heroHtml).toContain('aria-labelledby="walk-hero-heading"');
+    expect(heroHtml).toContain('id="walk-hero-heading"');
+    expect(heroHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+    expect(heroHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
+
+    const showcaseHtml = renderToStaticMarkup(<HeroCardShowcase />);
+    expect(showcaseHtml).toContain('data-testid="walk-hero-card-showcase"');
+    expect(showcaseHtml).toContain("aspect-[1.586/1]");
+    expect(showcaseHtml).not.toMatch(/\b(Visa|Mastercard)\b/i);
   });
 
   it("renders front and rear hero smartphone mockups with tabular balances, currency selector, SVG chart, and real app deep-links", () => {
@@ -250,20 +267,28 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders PublicHeader and PublicFooter with accessible landmarks, Boas-vindas, Voltar ao site, mobile menu button, and real routes", () => {
-    const headerHtml = renderToStaticMarkup(<PublicHeader />);
-    expect(headerHtml).toContain("Saltar para o conteúdo principal");
-    expect(headerHtml).toContain("Boas-vindas");
-    expect(headerHtml).toContain('href="/boas-vindas?replay=1"');
-    expect(headerHtml).toContain("Voltar ao site");
-    expect(headerHtml).toContain('href="#funcionalidades"');
-    expect(headerHtml).toContain('href="#cartoes"');
-    expect(headerHtml).toContain('href="#seguranca"');
-    expect(headerHtml).toContain('href="/sobre"');
-    expect(headerHtml).toContain('href="/entrar"');
-    expect(headerHtml).toContain("Aceder à conta");
-    expect(headerHtml).toContain('aria-controls="walk-public-mobile-menu"');
-    expect(headerHtml).toContain('aria-label="Abrir menu de navegação"');
+  it("renders minimalist #080908 PublicHeader on / (icon only left + outlined Obter o cartão right) and preserves full nav on secondary pages", () => {
+    mockUsePathname.mockReturnValue("/");
+    const homeHeaderHtml = renderToStaticMarkup(<PublicHeader />);
+    expect(homeHeaderHtml).toContain('data-testid="walk-home-header"');
+    expect(homeHeaderHtml).toContain("#080908");
+    expect(homeHeaderHtml).toContain("Saltar para o conteúdo principal");
+    expect(homeHeaderHtml).toContain('aria-label="WALK — Página inicial"');
+    expect(homeHeaderHtml).toContain("Obter o cartão");
+    expect(homeHeaderHtml).toContain('href="/registar"');
+    // No wordmark text next to the icon on "/"
+    expect(homeHeaderHtml).not.toContain("FINTECH");
+
+    mockUsePathname.mockReturnValue("/cartoes");
+    const secondaryHeaderHtml = renderToStaticMarkup(<PublicHeader />);
+    expect(secondaryHeaderHtml).toContain("Boas-vindas");
+    expect(secondaryHeaderHtml).toContain('href="/boas-vindas?replay=1"');
+    expect(secondaryHeaderHtml).toContain("Voltar ao site");
+    expect(secondaryHeaderHtml).toContain('href="/entrar"');
+    expect(secondaryHeaderHtml).toContain('href="/registar"');
+    expect(secondaryHeaderHtml).toContain('aria-controls="walk-public-mobile-menu"');
+    expect(secondaryHeaderHtml).toContain('aria-label="Abrir menu de navegação"');
+    mockUsePathname.mockReturnValue("/");
 
     const footerHtml = renderToStaticMarkup(<PublicFooter />);
     expect(footerHtml).toContain('href="/legal/privacidade"');

@@ -5,8 +5,11 @@ import {
   ArrowRight,
   CreditCard,
   ShieldCheck,
+  SlidersHorizontal,
+  UserPlus,
+  Wallet,
 } from "lucide-react";
-import { CinematicHeroSection } from "@/components/public/landing/CinematicHeroSection";
+import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
 import {
   PrimaryButton,
   SecondaryButton,
@@ -16,16 +19,16 @@ import { WalkLandingScenery } from "@/components/public/WalkLandingScenery";
 import { WalkStackedCards3D } from "@/components/public/WalkStackedCards3D";
 
 export const metadata: Metadata = {
-  title: "WALK Fintech — Bem-vindo à WALK. O teu dinheiro com mais controlo.",
+  title: "WALK Fintech — Carrega a tua conta. Usa o cartão como qualquer outro.",
   description:
-    "Plataforma fintech multimoeda para gerir contas em EUR, USD, GBP e MZN, cartões virtuais e físicos configuráveis, câmbio transparente e segurança de conta.",
+    "Cria e gere o teu cartão WALK diretamente na app. Gere contas em EUR, USD, GBP e MZN, limites configuráveis, câmbio transparente e acompanhamento simples das tuas operações.",
   openGraph: {
     siteName: "WALK Fintech",
     locale: "pt_PT",
     type: "website",
-    title: "WALK Fintech — Bem-vindo à WALK.",
+    title: "WALK Fintech — Carrega a tua conta. Usa o cartão como qualquer outro.",
     description:
-      "O teu dinheiro. Mais controlo. Mais possibilidades. Gere contas em EUR, USD, GBP e MZN e cartões configuráveis com a WALK.",
+      "Cria e gere o teu cartão WALK diretamente na app. Gere contas em EUR, USD, GBP e MZN e acompanha as tuas operações com simplicidade.",
     images: [
       {
         url: "/icon-512.png",
@@ -36,6 +39,27 @@ export const metadata: Metadata = {
     ],
   },
 };
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    icon: UserPlus,
+    title: "Cria a tua conta WALK",
+    description:
+      "Regista-te com o teu e-mail, configura o PIN de 4 dígitos para acesso rápido e acede às tuas contas multimoeda em EUR, USD, GBP e MZN.",
+  },
+  {
+    icon: Wallet,
+    title: "Carrega a conta e cria o cartão",
+    description:
+      "Adiciona saldo na app, escolhe entre cartão virtual ou físico WALK e define limites diários e mensais à medida do teu uso.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Acompanha cada operação na app",
+    description:
+      "Consulta movimentos em ledger de dupla entrada, ativa ou pausa compras online e contactless e gere o teu cartão a qualquer momento.",
+  },
+] as const;
 
 const PRODUCT_INDICATORS = [
   {
@@ -59,10 +83,10 @@ const PRODUCT_INDICATORS = [
 const CAPABILITY_PILLARS = [
   "Contas Multimoeda",
   "Ledger Auditável",
-  "Cartões Instantâneos",
+  "Cartões Configuráveis",
   "Câmbio Transparente",
   "Sessões Seguras",
-  "Controlo em Tempo Real",
+  "Controlo na App",
 ] as const;
 
 const CORE_FEATURES = [
@@ -88,15 +112,75 @@ const CORE_FEATURES = [
 
 export default function HomePage() {
   return (
-    <div className="relative overflow-x-clip bg-[#020806] text-[#F5F8F6]">
-      {/* A. HERO SECTION — Cinematic Dual-Smartphone Experience */}
-      <CinematicHeroSection />
+    <div className="relative overflow-x-clip bg-[#080908] text-[#F5F7F6]">
+      {/* A. HERO SECTION — Dark Smartphone + Lime-Green WALK Card */}
+      <WalkHeroSection />
 
-      {/* Below-the-fold sections over unified #020806 / #06130F obsidian-emerald surface */}
+      {/* Below-the-fold sections over unified #080908 obsidian surface */}
       <div className="relative">
         <WalkLandingScenery />
 
         <div className="relative z-10">
+          {/* A2. COMO FUNCIONA — Functional anchor target for Hero secondary CTA */}
+          <section
+            id="como-funciona"
+            aria-labelledby="como-funciona-heading"
+            className="scroll-mt-24 mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-10 py-14 sm:py-20"
+          >
+            <WalkLandingReveal>
+              <div className="max-w-2xl">
+                <h2
+                  id="como-funciona-heading"
+                  className="text-2xl font-bold tracking-[-0.025em] text-[#F5F7F6] sm:text-3xl lg:text-[2.25rem]"
+                >
+                  Como funciona o cartão WALK
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#A4ACA8] sm:text-[15px]">
+                  Da abertura da conta ao acompanhamento diário das tuas
+                  operações — tudo gerido na mesma aplicação.
+                </p>
+              </div>
+            </WalkLandingReveal>
+
+            <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3 lg:mt-11 lg:gap-6">
+              {HOW_IT_WORKS_STEPS.map((step, index) => {
+                const Icon = step.icon;
+                return (
+                  <WalkLandingReveal key={step.title} delay={index * 0.08}>
+                    <article className="h-full rounded-[22px] border border-white/[0.09] bg-[#121513]/92 p-6 transition-colors duration-200 hover:border-[#B9F52F]/35">
+                      <div
+                        className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#B9F52F]/25 bg-[#080908] text-[#B9F52F]"
+                        aria-hidden="true"
+                      >
+                        <Icon className="h-5 w-5" strokeWidth={1.9} />
+                      </div>
+                      <h3 className="mt-5 text-base font-semibold text-[#F5F7F6]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[#A4ACA8]">
+                        {step.description}
+                      </p>
+                    </article>
+                  </WalkLandingReveal>
+                );
+              })}
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/registar"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#B9F52F] px-6 text-sm font-semibold text-[#080908] transition-colors hover:bg-[#C9FA4E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2FF4C]"
+              >
+                Obter o cartão
+              </Link>
+              <Link
+                href="/entrar?demo=1"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/[0.12] bg-[#1A1D1B] px-6 text-sm font-semibold text-[#F5F7F6] transition-colors hover:border-white/[0.24] hover:bg-[#232724] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+              >
+                Testar conta demo
+              </Link>
+            </div>
+          </section>
           {/* B. INDICADORES VERIFICÁVEIS DA PLATAFORMA */}
           <section
             aria-label="Indicadores da plataforma WALK"

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
@@ -67,14 +67,47 @@ export function PublicHeader() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
+  // Minimalist editorial dark header exclusively on the Home Landing Page ("/")
+  if (isHome) {
+    return (
+      <header
+        data-testid="walk-home-header"
+        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.07] bg-[#080908]/95 text-[#F5F7F6] backdrop-blur-md"
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      >
+        <a
+          href="#conteudo-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-[#B9F52F] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#080908] focus:shadow-lg focus:outline-none"
+        >
+          Saltar para o conteúdo principal
+        </a>
+
+        <div className="mx-auto flex h-[72px] sm:h-[82px] w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+          {/* Top-left: Official WALK icon ONLY — zero text beside the logo */}
+          <Link
+            href="/"
+            aria-label="WALK — Página inicial"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F]"
+          >
+            <WalkBrandMark variant="negative" size={32} decorative />
+          </Link>
+
+          {/* Top-right: Outlined "Obter o cartão ↗" CTA */}
+          <Link
+            href="/registar"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-transparent px-4 sm:px-5 text-[13px] sm:text-sm font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9F52F] hover:text-[#B9F52F] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9F52F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080908]"
+          >
+            <span>Obter o cartão</span>
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header
-      className={cn(
-        "sticky top-0 z-40 backdrop-blur-md transition-colors",
-        isHome
-          ? "border-b border-[rgba(160,255,205,0.12)] bg-[#020806]/88 text-[#F5F8F6]"
-          : "border-b border-[#DCE2DF] bg-[#F7F8F7]/92 text-[#141716]"
-      )}
+      className="sticky top-0 z-40 border-b border-[#DCE2DF] bg-[#F7F8F7]/92 text-[#141716] backdrop-blur-md transition-colors"
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
       <a
