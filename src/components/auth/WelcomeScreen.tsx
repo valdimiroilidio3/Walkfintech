@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, PlayCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { markOnboardingSeenClient } from "./auth-helpers";
 import { WelcomeVisualStage } from "./WelcomeVisualStage";
 import {
   WELCOME_STAGES,
@@ -19,7 +20,7 @@ interface WelcomeScreenProps {
 }
 
 const COPY_EASE = [0.22, 1, 0.36, 1] as const;
-const TRANSITION_LOCK_MS = 320;
+const TRANSITION_LOCK_MS = 300;
 const SWIPE_THRESHOLD_PX = 48;
 
 export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
@@ -36,9 +37,7 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
 
   useEffect(() => {
     return () => {
-      if (lockTimerRef.current) {
-        clearTimeout(lockTimerRef.current);
-      }
+      if (lockTimerRef.current) clearTimeout(lockTimerRef.current);
     };
   }, []);
 
@@ -59,9 +58,7 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
       if (!prefersReducedMotion) {
         transitionLockRef.current = true;
         setIsTransitioning(true);
-        if (lockTimerRef.current) {
-          clearTimeout(lockTimerRef.current);
-        }
+        if (lockTimerRef.current) clearTimeout(lockTimerRef.current);
         lockTimerRef.current = setTimeout(() => {
           transitionLockRef.current = false;
           setIsTransitioning(false);
@@ -70,14 +67,6 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
     },
     [activeIndex, prefersReducedMotion]
   );
-
-  const handleNext = useCallback(() => {
-    goToStep(activeIndex + 1);
-  }, [activeIndex, goToStep]);
-
-  const handlePrevious = useCallback(() => {
-    goToStep(activeIndex - 1);
-  }, [activeIndex, goToStep]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -116,11 +105,8 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
         Math.abs(dx) >= SWIPE_THRESHOLD_PX &&
         Math.abs(dx) > Math.abs(dy) * 1.25
       ) {
-        if (dx < 0) {
-          goToStep(activeIndex + 1);
-        } else {
-          goToStep(activeIndex - 1);
-        }
+        if (dx < 0) goToStep(activeIndex + 1);
+        else goToStep(activeIndex - 1);
       }
     },
     [activeIndex, goToStep]
@@ -137,18 +123,9 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
         exit: { opacity: 0 },
       }
     : {
-        enter: (dir: 1 | -1) => ({
-          opacity: 0,
-          x: dir > 0 ? 18 : -18,
-        }),
-        center: {
-          opacity: 1,
-          x: 0,
-        },
-        exit: (dir: 1 | -1) => ({
-          opacity: 0,
-          x: dir > 0 ? -14 : 14,
-        }),
+        enter: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? 18 : -18 }),
+        center: { opacity: 1, x: 0 },
+        exit: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? -14 : 14 }),
       };
 
   return (
@@ -160,40 +137,34 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-between px-5 pb-3 pt-1 focus:outline-none sm:px-8 lg:grid lg:grid-cols-12 lg:items-center lg:gap-14 lg:px-12 lg:py-8"
+      className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-between px-5 pb-3 pt-1 focus:outline-none sm:px-8 lg:grid lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-12 lg:py-8"
     >
-      {/* Live region announcing stage transitions for screen readers */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {getWelcomeStageAnnouncement(activeIndex)}
       </div>
 
-      {/* Left (Desktop) / Top (Mobile): Sculptural 3D Visual Stage */}
-      <div className="flex flex-1 items-center justify-center py-2 sm:py-3 lg:col-span-7 lg:py-0">
+      {/* Visual Stage: Digital Card + 3D Assets */}
+      <div className="flex flex-1 items-center justify-center py-2 lg:col-span-6 lg:order-2 lg:py-0">
         <WelcomeVisualStage stage={stage} direction={direction} />
       </div>
 
-      {/* Right (Desktop) / Bottom (Mobile): Editorial Narrative & Actions */}
-      <div className="flex w-full flex-col justify-end lg:col-span-5 lg:justify-center">
-        <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-[460px]">
-          {/* Stage meta row: numeric index + concise stage label */}
-          <div className="mb-3 flex items-center gap-3 lg:mb-5">
+      {/* Narrative + Actions Column */}
+      <div className="flex w-full flex-col justify-end lg:col-span-6 lg:order-1 lg:justify-center">
+        <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-[480px]">
+          <div className="mb-3 flex items-center gap-2.5 lg:mb-4">
             <span
-              className="font-mono text-xs font-medium tracking-[0.16em] text-[#008542]"
+              className="font-mono text-xs font-semibold tracking-[0.14em] text-[#B9FF00]"
               aria-hidden="true"
             >
               {stage.stepCode} / 0{WELCOME_TOTAL_STAGES}
             </span>
-            <span
-              className="h-px w-6 bg-[#DCE2DF]"
-              aria-hidden="true"
-            />
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#48524D]">
+            <span className="h-px w-5 bg-white/20" aria-hidden="true" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/65">
               {stage.label}
             </span>
           </div>
 
-          {/* Animated editorial copy */}
-          <div className="min-h-[126px] sm:min-h-[138px] lg:min-h-[196px]">
+          <div className="min-h-[126px] sm:min-h-[140px] lg:min-h-[192px]">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div
                 key={stage.id}
@@ -208,18 +179,19 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
                     : { duration: 0.28, ease: COPY_EASE }
                 }
               >
-                <h1 className="text-[1.8rem] font-bold leading-[1.09] tracking-[-0.032em] text-[#141716] sm:text-[2.2rem] lg:text-[2.95rem] lg:leading-[1.06] xl:text-[3.25rem]">
-                  {stage.title}
+                <h1 className="text-[2rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#FFFFFF] sm:text-[2.35rem] lg:text-[3.1rem] lg:leading-[1.05]">
+                  {stage.titlePrefix}
+                  <span className="text-[#B9FF00]">{stage.titleHighlight}</span>
                 </h1>
-                <p className="mt-3 max-w-[40ch] text-[15px] leading-[1.58] text-[#48524D] sm:text-[16px] lg:mt-4 lg:text-[17px] lg:leading-[1.6]">
+                <p className="mt-3 max-w-[38ch] text-[15px] leading-[1.58] text-white/75 sm:text-[16px] lg:mt-4 lg:text-[17px]">
                   {stage.description}
                 </p>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* Progress indicators + discreet back/skip row */}
-          <div className="mt-4 flex items-center justify-between gap-4 border-t border-[#DCE2DF] pt-4 lg:mt-8 lg:pt-6">
+          {/* Progress Dots + Step Navigation */}
+          <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3 lg:mt-7 lg:pt-5">
             <nav aria-label="Progresso da apresentação" className="flex items-center">
               <ol className="flex items-center gap-1">
                 {WELCOME_STAGES.map((item, idx) => {
@@ -232,13 +204,13 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
                         disabled={isTransitioning}
                         aria-current={isActive ? "step" : undefined}
                         aria-label={`Ir para etapa ${item.stepNumber} de ${WELCOME_TOTAL_STAGES}: ${item.label}`}
-                        className="group flex min-h-[44px] min-w-[30px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7] disabled:cursor-default"
+                        className="group flex min-h-[44px] min-w-[28px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807] disabled:cursor-default"
                       >
                         <span
-                          className={`block h-1.5 rounded-full transition-all duration-300 ${
+                          className={`block h-2 rounded-full transition-all duration-300 ${
                             isActive
-                              ? "w-8 bg-[#008542]"
-                              : "w-2.5 bg-[#DCE2DF] group-hover:bg-[#A6B3AC]"
+                              ? "w-7 bg-[#B9FF00]"
+                              : "w-2 bg-white/25 group-hover:bg-white/45"
                           }`}
                         />
                       </button>
@@ -248,71 +220,64 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
               </ol>
             </nav>
 
-            {!isFirstStage ? (
-              <button
-                type="button"
-                onClick={handlePrevious}
-                disabled={isTransitioning}
-                aria-label="Voltar à etapa anterior"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#48524D] transition-colors hover:bg-[#ECEFED] hover:text-[#141716] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7] disabled:opacity-50"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Anterior
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => goToStep(WELCOME_TOTAL_STAGES - 1)}
-                disabled={isTransitioning}
-                aria-label="Avançar para as opções de acesso"
-                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-[13px] font-medium text-[#48524D] transition-colors hover:bg-[#ECEFED] hover:text-[#141716] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7] disabled:opacity-50"
-              >
-                Saltar
-              </button>
-            )}
+            <div className="flex items-center gap-1">
+              {!isFirstStage && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(activeIndex - 1)}
+                  disabled={isTransitioning}
+                  aria-label="Voltar à etapa anterior"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] disabled:opacity-50"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Anterior
+                </button>
+              )}
+
+              {!isFinalStage && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(activeIndex + 1)}
+                  disabled={isTransitioning}
+                  aria-label="Avançar para a próxima etapa"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#B9FF00] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] disabled:opacity-50"
+                >
+                  Seguinte
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Primary Actions */}
-          <div className="mt-3 lg:mt-5">
-            {!isFinalStage ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={isTransitioning}
-                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#008542] px-6 text-[15px] font-semibold text-[#F7F8F7] shadow-[0_8px_22px_rgba(0,51,40,0.14)] transition-all hover:bg-[#006E36] active:scale-[0.995] active:bg-[#005A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7] disabled:cursor-wait disabled:opacity-90"
-              >
-                <span>Continuar</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <div className="space-y-2.5 sm:space-y-3">
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
-                  <Link
-                    href="/registar"
-                    className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#008542] px-6 text-[15px] font-semibold text-[#F7F8F7] shadow-[0_8px_22px_rgba(0,51,40,0.14)] transition-all hover:bg-[#006E36] active:scale-[0.995] active:bg-[#005A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
-                  >
-                    <span>Criar conta</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/entrar"
-                    className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-[#DCE2DF] bg-[#FFFFFF] px-6 text-[15px] font-semibold text-[#141716] transition-all hover:border-[#003328]/35 hover:bg-[#EFF2F0] active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
-                  >
-                    Já tenho conta
-                  </Link>
-                </div>
+          {/* Primary Onboarding CTAs matching Reference Image 1 Panel 1 */}
+          <div className="mt-3 space-y-2.5 lg:mt-5">
+            <Link
+              href="/registar"
+              onClick={markOnboardingSeenClient}
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#B9FF00] px-6 text-[15px] font-bold text-[#050807] shadow-[0_10px_28px_rgba(185,255,0,0.22)] transition-all hover:bg-[#C6FF2E] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807]"
+            >
+              <span>Começar</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
 
-                <div className="flex justify-center pt-0.5 lg:justify-start">
-                  <Link
-                    href="/entrar?demo=1"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#003328] transition-colors hover:bg-[#E9EFEA] hover:text-[#006E36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
-                  >
-                    <PlayCircle className="h-3.5 w-3.5 text-[#008542]" aria-hidden="true" />
-                    <span>Explorar conta demo</span>
-                  </Link>
-                </div>
-              </div>
-            )}
+            <Link
+              href="/entrar"
+              onClick={markOnboardingSeenClient}
+              className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-6 text-[15px] font-semibold text-[#FFFFFF] transition-all hover:border-white/35 hover:bg-white/[0.1] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807]"
+            >
+              Já tenho uma conta
+            </Link>
+
+            <div className="flex justify-center pt-0.5 lg:justify-start">
+              <Link
+                href="/entrar?demo=1"
+                onClick={markOnboardingSeenClient}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white/70 transition-colors hover:bg-white/[0.08] hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+              >
+                <PlayCircle className="h-3.5 w-3.5 text-[#B9FF00]" aria-hidden="true" />
+                <span>Explorar conta demo</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

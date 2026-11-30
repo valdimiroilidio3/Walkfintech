@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 
 export interface ClientAuthProvidersStatus {
   google: { configured: boolean };
@@ -24,8 +24,8 @@ export const DEFAULT_PROVIDERS_STATUS: ClientAuthProvidersStatus = {
 function GoogleIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       aria-hidden="true"
       className="shrink-0"
@@ -53,8 +53,8 @@ function GoogleIcon() {
 function AppleIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -71,12 +71,14 @@ export function OAuthProviderButtons({
   disabled = false,
   onContinueWithEmail,
   showEmailToggle = false,
+  position = "below",
 }: {
   providers: ClientAuthProvidersStatus;
   nextPath?: string | null;
   disabled?: boolean;
   onContinueWithEmail?: () => void;
   showEmailToggle?: boolean;
+  position?: "above" | "below";
 }) {
   const [redirectingProvider, setRedirectingProvider] = useState<
     "google" | "apple" | null
@@ -85,6 +87,11 @@ export function OAuthProviderButtons({
   const hasGoogle = providers.google.configured;
   const hasApple = providers.apple.configured;
   const hasAnySocial = hasGoogle || hasApple;
+
+  // Never render fake social buttons when no OAuth provider is configured on the server
+  if (!hasAnySocial) {
+    return null;
+  }
 
   function startOAuth(provider: "google" | "apple") {
     if (disabled || redirectingProvider) return;
@@ -98,92 +105,87 @@ export function OAuthProviderButtons({
     window.location.assign(target);
   }
 
-  const missingProviders: string[] = [];
-  if (!hasGoogle) missingProviders.push("Google");
-  if (!hasApple) missingProviders.push("Apple");
-
   return (
-    <div className="space-y-3">
-      {hasAnySocial && (
-        <div className="space-y-2.5" aria-label="Métodos de autenticação externa">
-          {hasGoogle && (
-            <button
-              type="button"
-              disabled={disabled || redirectingProvider !== null}
-              aria-busy={redirectingProvider === "google"}
-              onClick={() => startOAuth("google")}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-3 rounded-full bg-[#FFFFFF] px-5 text-sm font-semibold text-[#0F0F0F] shadow-[0_6px_20px_rgba(0,0,0,0.22)] hover:bg-[#F3F4F6] active:scale-[0.988] disabled:opacity-60 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07130F]"
-            >
-              {redirectingProvider === "google" ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#0F0F0F]" aria-hidden="true" />
-              ) : (
-                <GoogleIcon />
-              )}
-              <span>
-                {redirectingProvider === "google"
-                  ? "A redirecionar para o Google..."
-                  : "Continuar com Google"}
-              </span>
-            </button>
-          )}
-
-          {hasApple && (
-            <button
-              type="button"
-              disabled={disabled || redirectingProvider !== null}
-              aria-busy={redirectingProvider === "apple"}
-              onClick={() => startOAuth("apple")}
-              className="w-full min-h-[50px] inline-flex items-center justify-center gap-3 rounded-full bg-[#0F0F0F] border border-white/22 px-5 text-sm font-semibold text-[#FFFFFF] shadow-[0_6px_20px_rgba(0,0,0,0.3)] hover:bg-[#191919] hover:border-white/35 active:scale-[0.988] disabled:opacity-60 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07130F]"
-            >
-              {redirectingProvider === "apple" ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#FFFFFF]" aria-hidden="true" />
-              ) : (
-                <AppleIcon />
-              )}
-              <span>
-                {redirectingProvider === "apple"
-                  ? "A redirecionar para a Apple..."
-                  : "Iniciar sessão com Apple"}
-              </span>
-            </button>
-          )}
-
-          {showEmailToggle && onContinueWithEmail && (
-            <button
-              type="button"
-              disabled={disabled || redirectingProvider !== null}
-              onClick={onContinueWithEmail}
-              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] px-5 text-sm font-semibold text-white hover:bg-white/[0.12] active:scale-[0.988] disabled:opacity-55 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07130F]"
-            >
-              <Mail className="h-4 w-4 text-[#21F58A]" aria-hidden="true" />
-              <span>Continuar com email</span>
-            </button>
-          )}
-
-          <div className="relative py-1.5 flex items-center" aria-hidden="true">
-            <div className="flex-grow border-t border-white/12" />
-            <span className="px-3 text-[11px] font-medium uppercase tracking-wider text-white/45">
-              ou com e-mail
-            </span>
-            <div className="flex-grow border-t border-white/12" />
-          </div>
+    <div className="space-y-3.5" aria-label="Métodos de autenticação externa">
+      {position === "below" && (
+        <div className="relative flex items-center py-0.5" aria-hidden="true">
+          <div className="flex-grow border-t border-[#E6ECE9]" />
+          <span className="px-3 text-xs font-medium text-[#7A8680]">
+            Ou continue com
+          </span>
+          <div className="flex-grow border-t border-[#E6ECE9]" />
         </div>
       )}
 
-      {missingProviders.length > 0 && (
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.025] px-3.5 py-2.5 text-left"
+      <div
+        className={
+          hasGoogle && hasApple
+            ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+            : "space-y-2.5"
+        }
+      >
+        {hasGoogle && (
+          <button
+            type="button"
+            disabled={disabled || redirectingProvider !== null}
+            aria-busy={redirectingProvider === "google"}
+            onClick={() => startOAuth("google")}
+            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#E2E8E5] bg-[#FFFFFF] px-4 text-sm font-semibold text-[#050807] shadow-[0_2px_8px_rgba(5,8,7,0.03)] transition-all hover:border-[#C5D0CA] hover:bg-[#F7F9F8] active:scale-[0.988] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF]"
+          >
+            {redirectingProvider === "google" ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#050807]" aria-hidden="true" />
+            ) : (
+              <GoogleIcon />
+            )}
+            <span>
+              {redirectingProvider === "google"
+                ? "A redirecionar..."
+                : "Continuar com Google"}
+            </span>
+          </button>
+        )}
+
+        {hasApple && (
+          <button
+            type="button"
+            disabled={disabled || redirectingProvider !== null}
+            aria-busy={redirectingProvider === "apple"}
+            onClick={() => startOAuth("apple")}
+            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#050807] bg-[#050807] px-4 text-sm font-semibold text-[#FFFFFF] shadow-[0_2px_8px_rgba(5,8,7,0.1)] transition-all hover:bg-[#19201D] active:scale-[0.988] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF]"
+          >
+            {redirectingProvider === "apple" ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#FFFFFF]" aria-hidden="true" />
+            ) : (
+              <AppleIcon />
+            )}
+            <span>
+              {redirectingProvider === "apple"
+                ? "A redirecionar..."
+                : "Iniciar sessão com Apple"}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {showEmailToggle && onContinueWithEmail && (
+        <button
+          type="button"
+          disabled={disabled || redirectingProvider !== null}
+          onClick={onContinueWithEmail}
+          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#DCE2DF] bg-[#F5F7F6] px-5 text-sm font-semibold text-[#050807] transition-all hover:bg-[#ECEFED] active:scale-[0.988] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
         >
-          <ShieldCheck
-            className="h-4 w-4 shrink-0 text-[#21F58A]/85 mt-0.5"
-            aria-hidden="true"
-          />
-          <p className="text-[11.5px] text-white/60 leading-relaxed">
-            Autenticação externa ({missingProviders.join(" e ")}) implementada no
-            servidor e pronta a ativar assim que as credenciais de ambiente forem
-            configuradas. Continua com e-mail e palavra-passe abaixo.
-          </p>
+          <Mail className="h-4 w-4 text-[#075B3C]" aria-hidden="true" />
+          <span>Continuar com email</span>
+        </button>
+      )}
+
+      {position === "above" && (
+        <div className="relative flex items-center py-0.5" aria-hidden="true">
+          <div className="flex-grow border-t border-[#E6ECE9]" />
+          <span className="px-3 text-xs font-medium text-[#7A8680]">
+            Ou continue com e-mail
+          </span>
+          <div className="flex-grow border-t border-[#E6ECE9]" />
         </div>
       )}
     </div>

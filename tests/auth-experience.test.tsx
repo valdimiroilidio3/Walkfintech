@@ -35,45 +35,41 @@ describe("WALK Premium Authentication Experience", () => {
     });
   });
 
-  it("uses official light editorial palette tokens for pre-login onboarding", () => {
-    expect(WALK_WELCOME_PALETTE.background).toBe("#F7F8F7");
-    expect(WALK_WELCOME_PALETTE.ink).toBe("#141716");
-    expect(WALK_WELCOME_PALETTE.green).toBe("#008542");
-    expect(WALK_WELCOME_PALETTE.luminousGreen).toBe("#21F58A");
-    expect(WALK_WELCOME_PALETTE.deepForest).toBe("#003328");
-    expect(WALK_WELCOME_PALETTE.border).toBe("#DCE2DF");
+  it("uses official WALK dark-green & lime palette tokens for pre-login onboarding", () => {
+    expect(WALK_WELCOME_PALETTE.background).toBe("#050807");
+    expect(WALK_WELCOME_PALETTE.darkGreen).toBe("#075B3C");
+    expect(WALK_WELCOME_PALETTE.primaryGreen).toBe("#087A4B");
+    expect(WALK_WELCOME_PALETTE.limeAccent).toBe("#B9FF00");
+    expect(WALK_WELCOME_PALETTE.white).toBe("#FFFFFF");
     expect(WELCOME_STAGES).toHaveLength(3);
   });
 
-  it("renders WelcomeScreen in isolated light WelcomeLayout across all 3 editorial stages with accessible semantics", () => {
+  it("renders WelcomeScreen in isolated WelcomeLayout across all 3 stages with accessible semantics", () => {
     const stage1Html = renderToStaticMarkup(
       <WelcomeLayout>
         <WelcomeScreen initialStep={0} />
       </WelcomeLayout>
     );
 
-    expect(stage1Html).toContain("bg-[#F7F8F7]");
-    expect(stage1Html).toContain("text-[#141716]");
+    expect(stage1Html).toContain("bg-[#050807]");
     expect(stage1Html).toContain('role="region"');
     expect(stage1Html).toContain('aria-roledescription="carrossel"');
     expect(stage1Html).toContain('aria-live="polite"');
-    expect(stage1Html).toContain("Dinheiro sem fronteiras");
-    expect(stage1Html).toContain("O teu dinheiro. O teu mundo.");
+    expect(stage1Html).toContain("A sua carteira digital, mais ");
+    expect(stage1Html).toContain("inteligente.");
     expect(stage1Html).toContain(
-      "Descobre uma forma mais simples de gerir o teu dinheiro e acompanhar as tuas moedas num só lugar."
+      "Pague, transfira, receba e controle o seu dinheiro num só lugar."
     );
-    expect(stage1Html).toContain("/images/onboarding/stage-1-globe.webp");
-    expect(stage1Html).toContain("Continuar");
+    expect(stage1Html).toContain("Começar");
+    expect(stage1Html).toContain("Já tenho uma conta");
     expect(stage1Html).toContain("Saltar");
-    expect(stage1Html).toContain('href="/entrar?demo=1"');
+    expect(stage1Html).toContain('href="/registar"');
     expect(stage1Html).toContain('href="/entrar"');
+    expect(stage1Html).toContain('href="/entrar?demo=1"');
     expect(stage1Html).toContain("Saltar para o conteúdo principal");
     expect(stage1Html).toContain('href="/legal/privacidade"');
     expect(stage1Html).toContain('href="/legal/termos"');
-    // Stage 1 should not expose final-stage CTA yet or third-party text
-    expect(stage1Html).not.toContain("Criar conta");
     expect(stage1Html).not.toContain("NovaPay");
-    expect(stage1Html).not.toContain("#07130F");
 
     const stage2Html = renderToStaticMarkup(
       <WelcomeLayout>
@@ -81,13 +77,10 @@ describe("WALK Premium Authentication Experience", () => {
       </WelcomeLayout>
     );
 
-    expect(stage2Html).toContain("Envia. Converte. Vive.");
-    expect(stage2Html).toContain("O mundo financeiro, nas tuas mãos.");
-    expect(stage2Html).toContain(
-      "Explora a experiência WALK para gerir cartões e acompanhar as tuas operações."
-    );
-    expect(stage2Html).toContain("/images/onboarding/stage-2-card.webp");
-    expect(stage2Html).toContain("Continuar");
+    expect(stage2Html).toContain("O teu dinheiro. ");
+    expect(stage2Html).toContain("O teu mundo.");
+    expect(stage2Html).toContain("/images/onboarding/stage-1-globe.webp");
+    expect(stage2Html).toContain("Seguinte");
     expect(stage2Html).toContain("Anterior");
 
     const stage3Html = renderToStaticMarkup(
@@ -96,19 +89,13 @@ describe("WALK Premium Authentication Experience", () => {
       </WelcomeLayout>
     );
 
-    expect(stage3Html).toContain("Segurança em cada passo");
-    expect(stage3Html).toContain("Controlo que te acompanha.");
-    expect(stage3Html).toContain(
-      "Consulta a tua atividade e gere as definições de segurança disponíveis na tua conta."
-    );
+    expect(stage3Html).toContain("Controlo que ");
+    expect(stage3Html).toContain("te acompanha.");
     expect(stage3Html).toContain("/images/onboarding/stage-3-shield.webp");
     expect(stage3Html).toContain("Anterior");
-    expect(stage3Html).toContain("Criar conta");
-    expect(stage3Html).toContain("Já tenho conta");
+    expect(stage3Html).toContain("Começar");
+    expect(stage3Html).toContain("Já tenho uma conta");
     expect(stage3Html).toContain("Explorar conta demo");
-    expect(stage3Html).toContain('href="/registar"');
-    expect(stage3Html).toContain('href="/entrar"');
-    expect(stage3Html).toContain('href="/entrar?demo=1"');
   });
 
   it("handles bidirectional carousel transitions, bounds clamping, keyboard navigation, and live announcements", () => {
@@ -146,6 +133,7 @@ describe("WALK Premium Authentication Experience", () => {
       </AuthLayout>
     );
 
+    expect(html).toContain("Bem-vindo de volta");
     expect(html).toContain("Entrar na WALK");
     expect(html).toContain("Sessão expirada");
     expect(html).toContain('for="login-email"');
@@ -153,7 +141,7 @@ describe("WALK Premium Authentication Experience", () => {
     expect(html).toContain('aria-label="Mostrar palavra-passe"');
     expect(html).toContain('href="/recuperar-password"');
     expect(html).toContain('href="/registar"');
-    expect(html).toContain('href="/boas-vindas"');
+    expect(html).toContain('href="/boas-vindas?replay=1"');
 
     // No simulated social OAuth buttons without backend providers
     expect(html).not.toContain("Continuar com Apple");
@@ -259,7 +247,7 @@ describe("WALK Premium Authentication Experience", () => {
     );
     expect(configuredHtml).toContain("Continuar com Google");
     expect(configuredHtml).toContain("Iniciar sessão com Apple");
-    expect(configuredHtml).toContain("Continuar com email");
+    expect(configuredHtml).toContain("Ou continue com");
 
     const linkHtml = renderToStaticMarkup(
       <AuthLayout>

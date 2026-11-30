@@ -46,6 +46,17 @@ export const passwordSchema = z
   .regex(/[a-z]/, "Inclui pelo menos uma letra minúscula.")
   .regex(/[0-9]/, "Inclui pelo menos um dígito.");
 
+const BASIC_EMAIL_SCHEMA_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function isValidEmailOrPhoneIdentifier(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes("@")) {
+    return BASIC_EMAIL_SCHEMA_REGEX.test(trimmed);
+  }
+  return isValidInternationalPhone(trimmed);
+}
+
 export const registerSchema = z.object({
   fullName: z
     .string()
@@ -57,6 +68,19 @@ export const registerSchema = z.object({
     .trim()
     .toLowerCase()
     .email("Introduz um endereço de e-mail válido."),
+  phone: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (!val) return null;
+      const cleaned = normalizeWhitespace(val);
+      return cleaned.length > 0 ? cleaned : null;
+    })
+    .refine(
+      (val) => val === null || isValidInternationalPhone(val),
+      "Introduz um número de telefone válido com 7 a 15 dígitos (ex.: +351 912 345 678)."
+    ),
   password: passwordSchema,
   country: z.string().trim().min(2).max(60).default("Portugal"),
   acceptTerms: z.literal(true, {
@@ -66,22 +90,72 @@ export const registerSchema = z.object({
   }),
 });
 
-export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email("Introduz um e-mail válido."),
-  password: z.string().min(1, "Introduz a tua palavra-passe."),
-  rememberMe: z.boolean().optional().default(true),
-});
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().optional(),
+    email: z.string().trim().optional(),
+    password: z.string().min(1, "Introduz a tua palavra-passe."),
+    rememberMe: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    const raw = (data.identifier ?? data.email ?? "").trim();
+    if (!raw || !isValidEmailOrPhoneIdentifier(raw)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["identifier"],
+        message: "Introduz um e-mail ou número de telefone válido.",
+      });
+    }
+  })
+  .transform((data) => {
+    const raw = (data.identifier ?? data.email ?? "").trim();
+    return {
+      identifier: raw.includes("@") ? raw.toLowerCase() : normalizeWhitespace(raw),
+      email: raw.includes("@") ? raw.toLowerCase() : normalizeWhitespace(raw),
+      password: data.password,
+      rememberMe: data.rememberMe,
+    };
+  });
 
-export const forgotPasswordSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email("Introduz um endereço de e-mail válido."),
+export const forgotPasswordSchema = z
+  .object({
+    identifier: z.string().trim().optional(),
+    email: z.string().trim().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const raw = (data.identifier ?? data.email ?? "").trim();
+    if (!raw || !isValidEmailOrPhoneIdentifier(raw)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["identifier"],
+        message: "Introduz um e-mail ou número de telefone válido.",
+      });
+    }
+  })
+  .transform((data) => {
+    const raw = (data.identifier ?? data.email ?? "").trim();
+    return {
+      identifier: raw.includes("@") ? raw.toLowerCase() : normalizeWhitespace(raw),
+      email: raw.includes("@") ? raw.toLowerCase() : normalizeWhitespace(raw),
+    };
+  });
+
+export const pinCodeSchema = z
+  .string()
+  .regex(/^\d{4}$/, "O PIN deve conter exatamente 4 dígitos numéricos.");
+
+export const pinSetupSchema = z
+  .object({
+    pin: pinCodeSchema,
+    confirmPin: pinCodeSchema,
+  })
+  .refine((data) => data.pin === data.confirmPin, {
+    path: ["confirmPin"],
+    message: "Os PINs introduzidos não coincidem.",
+  });
+
+export const pinVerifySchema = z.object({
+  pin: pinCodeSchema,
 });
 
 export const resetPasswordSchema = z.object({

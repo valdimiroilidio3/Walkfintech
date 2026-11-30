@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   Fingerprint,
   KeyRound,
   Laptop,
+  Lock,
   LogOut,
   Shield,
   Sliders,
@@ -22,6 +24,7 @@ import {
 import { setIframeFallbackToken } from "@/lib/client-auth";
 import { formatMinorMoney } from "@/lib/money";
 import { formatDatePt } from "@/lib/utils";
+import { registerPlatformBiometricCredential } from "@/lib/webauthn-client";
 import type {
   AuditEventRecord,
   SecurityEventRecord,
@@ -48,6 +51,11 @@ export default function SegurancaAppPage() {
   const [dailyLimit, setDailyLimit] = useState(user.dailyTransferLimitMinor);
   const [limitSaving, setLimitSaving] = useState(false);
 
+  // Quick PIN access status
+  const [pinDeviceActive, setPinDeviceActive] = useState(false);
+  const [pinDeviceCount, setPinDeviceCount] = useState(0);
+  const [pinActionLoading, setPinActionLoading] = useState(false);
+
   // Feedback
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,10 +63,11 @@ export default function SegurancaAppPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [sesRes, webRes, evtRes] = await Promise.all([
+      const [sesRes, webRes, evtRes, pinRes] = await Promise.all([
         fetch("/api/auth/sessions", { credentials: "include", cache: "no-store" }),
         fetch("/api/auth/webauthn", { credentials: "include", cache: "no-store" }),
         fetch("/api/security/events", { credentials: "include", cache: "no-store" }),
+        fetch("/api/auth/pin/status", { credentials: "include", cache: "no-store" }),
       ]);
       if (sesRes.status === 401 || webRes.status === 401 || evtRes.status === 401) {
         setIframeFallbackToken(null);
@@ -77,6 +86,14 @@ export default function SegurancaAppPage() {
         const e = await evtRes.json();
         setSecEvents(e.securityEvents || []);
         setAuditEvents(e.auditEvents || []);
+      }
+      if (pinRes.ok) {
+        const p = (await pinRes.json()) as {
+          devicePinBoundToCurrentUser?: boolean;
+          activeDeviceCount?: number;
+        };
+        setPinDeviceActive(Boolean(p.devicePinBoundToCurrentUser));
+        setPinDeviceCount(typeof p.activeDeviceCount === "number" ? p.activeDeviceCount : 0);
       }
     } catch {
       setError("Erro de rede ao carregar dados de segurança.");
@@ -169,63 +186,63 @@ export default function SegurancaAppPage() {
   async function handleAddPasskey() {
     setError(null);
     setFeedback(null);
-    if (typeof window === "undefined" || !("PublicKeyCredential" in window)) {
-      setError(
-        "Este navegador ou contexto não suporta WebAuthn/Passkeys. Não simulamos biometria falsa."
-      );
+    const result = await registerPlatformBiometricCredential(
+      `Passkey (${new Date().toLocaleDateString("pt-PT")})`
+    );
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
+    setFeedback("Passkey WebAuthn registada com sucesso.");
+    await loadAll();
+  }
 
+  async function handleLockWithPin() {
+    setPinActionLoading(true);
+    setError(null);
+    setFeedback(null);
     try {
-      const chRes = await fetch("/api/auth/webauthn?action=challenge");
-      const chData = await chRes.json();
-      if (!chRes.ok) throw new Error(chData.error);
-
-      const challengeBytes = Uint8Array.from(
-        atob(chData.challenge.replace(/-/g, "+").replace(/_/g, "/")),
-        (c) => c.charCodeAt(0)
-      );
-
-      const cred = (await navigator.credentials.create({
-        publicKey: {
-          challenge: challengeBytes,
-          rp: { name: "WALK Fintech" },
-          user: {
-            id: new TextEncoder().encode(chData.user.id),
-            name: chData.user.email,
-            displayName: chData.user.fullName,
-          },
-          pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-          authenticatorSelection: { userVerification: "preferred" },
-          timeout: 60000,
-        },
-      })) as PublicKeyCredential | null;
-
-      if (!cred) {
-        setError("Registo de Passkey cancelado.");
+      const res = await fetch("/api/auth/pin/lock", {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        redirectTo?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setError(data?.error || "Não foi possível bloquear a sessão.");
         return;
       }
+      setIframeFallbackToken(null);
+      window.location.assign(data.redirectTo || "/pin");
+    } catch {
+      setError("Erro de rede ao bloquear a sessão.");
+    } finally {
+      setPinActionLoading(false);
+    }
+  }
 
-      const saveRes = await fetch("/api/auth/webauthn", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challenge: chData.challenge,
-          credentialId: cred.id,
-          publicKeyB64: btoa(cred.id),
-          label: `Passkey (${new Date().toLocaleDateString("pt-PT")})`,
-        }),
+  async function handleDisableAllPins() {
+    setPinActionLoading(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/auth/pin?scope=all", {
+        method: "DELETE",
+        credentials: "include",
       });
-      const saveData = await saveRes.json();
-      if (!saveRes.ok) throw new Error(saveData.error);
-      setFeedback("Passkey WebAuthn registada com sucesso.");
+      if (!res.ok) {
+        setError("Não foi possível revogar o PIN.");
+        return;
+      }
+      setFeedback("PIN de acesso rápido revogado com sucesso.");
       await loadAll();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `WebAuthn indisponível neste contexto: ${err.message}`
-          : "Falha ao registar Passkey."
-      );
+    } catch {
+      setError("Erro de rede ao revogar o PIN.");
+    } finally {
+      setPinActionLoading(false);
     }
   }
 
@@ -310,8 +327,55 @@ export default function SegurancaAppPage() {
             </ul>
           </Card>
 
-          {/* Daily Limit + WebAuthn */}
+          {/* Daily Limit + PIN Quick Access + WebAuthn */}
           <div className="lg:col-span-5 space-y-6">
+            <Card className="p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-walk-ink flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-walk-green" /> Acesso rápido por PIN
+                </h2>
+                <StatusBadge tone={pinDeviceActive ? "success" : "neutral"}>
+                  {pinDeviceActive ? "Ativo neste dispositivo" : "Não configurado"}
+                </StatusBadge>
+              </div>
+              <p className="text-xs text-walk-ink-secondary leading-relaxed">
+                O PIN de 4 dígitos é encriptado no servidor e vinculado a este
+                dispositivo por cookie HttpOnly seguro, com bloqueio progressivo em
+                tentativas inválidas.
+                {pinDeviceCount > 0
+                  ? ` (${pinDeviceCount} dispositivo${pinDeviceCount > 1 ? "s" : ""} autorizado${pinDeviceCount > 1 ? "s" : ""})`
+                  : ""}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/configurar-pin?from=seguranca"
+                  className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[#075B3C] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#087A4B]"
+                >
+                  {pinDeviceActive ? "Alterar PIN" : "Configurar PIN de 4 dígitos"}
+                </Link>
+                {pinDeviceActive && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={pinActionLoading}
+                    onClick={() => void handleLockWithPin()}
+                  >
+                    <Lock className="h-3.5 w-3.5" /> Bloquear agora
+                  </Button>
+                )}
+                {pinDeviceCount > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pinActionLoading}
+                    onClick={() => void handleDisableAllPins()}
+                  >
+                    Desativar PIN
+                  </Button>
+                )}
+              </div>
+            </Card>
+
             <Card className="p-6 space-y-4">
               <h2 className="text-base font-bold text-walk-ink flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-walk-green" /> Limite diário de

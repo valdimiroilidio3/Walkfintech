@@ -194,9 +194,42 @@ export function createSessionForUser(params: {
   return { rawToken, sessionId, expiresAt };
 }
 
+function normalizePhoneDigits(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+function findUserRowByEmailOrPhone(
+  identifier: string
+): Record<string, unknown> | undefined {
+  const db = getDb();
+  const trimmed = identifier.trim();
+  if (!trimmed) return undefined;
+
+  if (trimmed.includes("@")) {
+    return db
+      .prepare("SELECT * FROM users WHERE email = ?")
+      .get(trimmed.toLowerCase());
+  }
+
+  const targetDigits = normalizePhoneDigits(trimmed);
+  if (targetDigits.length < 7 || targetDigits.length > 15) {
+    return undefined;
+  }
+
+  const rows = db
+    .prepare("SELECT * FROM users WHERE phone IS NOT NULL AND phone != ''")
+    .all();
+  const matches = rows.filter(
+    (r) => normalizePhoneDigits(String(r.phone || "")) === targetDigits
+  );
+  // Only allow unambiguous unique phone matches
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function registerUser(input: {
   fullName: string;
   email: string;
+  phone?: string | null;
   password: string;
   country: string;
   ipAddress: string;
@@ -217,6 +250,7 @@ export function registerUser(input: {
     throw new Error("Já existe uma conta registada com este endereço de e-mail.");
   }
 
+  const normalizedPhone = input.phone?.trim() ? input.phone.trim() : null;
   const verificationTokenDev = generateOpaqueToken(24);
 
   const user = runInTransaction((tx) => {
@@ -231,12 +265,13 @@ export function registerUser(input: {
         verification_status, daily_transfer_limit_minor, travel_mode_country,
         travel_mode_currency, marketing_consent, analytics_consent,
         terms_accepted_at, privacy_accepted_at, is_demo_account, created_at, updated_at
-      ) VALUES (?, ?, ?, 0, ?, NULL, ?, 'EUR', 0, 1, 0, 'demo_only', 500000, NULL, NULL, 0, 1, ?, ?, 0, ?, ?)
+      ) VALUES (?, ?, ?, 0, ?, ?, ?, 'EUR', 0, 1, 0, 'demo_only', 500000, NULL, NULL, 0, 1, ?, ?, 0, ?, ?)
     `).run(
       userId,
       input.email.toLowerCase(),
       passwordHash,
       input.fullName,
+      normalizedPhone,
       input.country,
       now,
       now,
@@ -310,10 +345,7 @@ export function authenticateUser(input: {
   userAgent: string;
 }): { user: UserProfile; sessionToken: string; expiresAt: string } {
   ensureDemoSeeded();
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM users WHERE email = ?")
-    .get(input.email.toLowerCase());
+  const row = findUserRowByEmailOrPhone(input.email);
 
   if (!row || !verifyPassword(input.password, String(row.password_hash))) {
     if (row) {
@@ -326,7 +358,7 @@ export function authenticateUser(input: {
         userAgent: input.userAgent,
       });
     }
-    throw new Error("E-mail ou palavra-passe incorretos.");
+    throw new Error("E-mail/telefone ou palavra-passe incorretos.");
   }
 
   if (row.closed_at) {
@@ -580,12 +612,9 @@ export function createPasswordReset(
 } {
   ensureDemoSeeded();
   const db = getDb();
-  const normalizedEmail = email.trim().toLowerCase();
-  const userRow = db
-    .prepare("SELECT id, email, full_name, closed_at FROM users WHERE email = ?")
-    .get(normalizedEmail);
+  const userRow = findUserRowByEmailOrPhone(email);
 
-  // Never disclose whether an email exists in public API responses.
+  // Never disclose whether an account exists in public API responses.
   if (!userRow || userRow.closed_at) {
     return {
       devResetToken: null,
@@ -665,8 +694,12 @@ export function executePasswordReset(
       now,
       String(row.id)
     );
-    // Revoke existing sessions on password reset
+    // Revoke existing sessions and quick-access PIN credentials on password reset
     tx.prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(
+      now,
+      userId
+    );
+    tx.prepare("UPDATE pin_credentials SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(
       now,
       userId
     );
@@ -915,6 +948,9 @@ export function changeUserPassword(params: {
     tx.prepare(
       "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL"
     ).run(now, params.userId, params.currentSessionId);
+    tx.prepare(
+      "UPDATE pin_credentials SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+    ).run(now, params.userId);
   });
 
   logSecurityEvent({

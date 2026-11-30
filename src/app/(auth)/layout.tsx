@@ -1,42 +1,45 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate min-h-[100dvh] flex flex-col text-white overflow-x-clip">
-      <AuthBackdrop />
-
+    <div
+      className="relative isolate flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#FFFFFF] text-[#050807] selection:bg-[#075B3C] selection:text-[#FFFFFF] sm:bg-[#F5F7F6]"
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
+    >
       <a
         href="#auth-main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-[#008542] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-[#075B3C] focus:px-4 py-2 focus:text-xs focus:font-semibold focus:text-[#FFFFFF] focus:shadow-lg focus:outline-none"
       >
         Saltar para o conteúdo principal
       </a>
 
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-2 flex items-center justify-between gap-4">
+      <header className="relative z-10 mx-auto hidden w-full max-w-5xl items-center justify-between gap-4 px-5 pb-2 pt-5 sm:flex sm:px-8">
         <Link
           href="/"
           aria-label="WALK — Página inicial"
-          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07130F]"
+          className="inline-flex min-h-[40px] items-center rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7F6]"
         >
-          <WalkLogo variant="light" size="sm" />
+          <WalkLogo variant="dark" size="sm" />
         </Link>
 
         <nav
           aria-label="Navegação de autenticação"
-          className="flex items-center gap-4 text-xs sm:text-sm font-medium text-white/70"
+          className="flex items-center gap-4 text-xs font-medium text-[#5B6660] sm:text-sm"
         >
           <Link
-            href="/boas-vindas"
-            className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] rounded-md px-1 py-0.5"
+            href="/boas-vindas?replay=1"
+            className="rounded-lg px-2 py-1 transition-colors hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
           >
             Boas-vindas
           </Link>
           <Link
             href="/"
-            className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A] rounded-md px-1 py-0.5"
+            className="rounded-lg px-2 py-1 transition-colors hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
           >
             Voltar ao site
           </Link>
@@ -45,34 +48,34 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       <main
         id="auth-main-content"
-        className="relative z-10 flex-1 flex flex-col justify-center w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8"
+        className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-4 sm:px-6 sm:py-8"
       >
         {children}
       </main>
 
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-white/55">
+      <footer className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-5 pt-2 text-center text-xs text-[#6B7670] sm:px-6">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
           <Link
             href="/legal/privacidade"
-            className="hover:text-white transition-colors"
+            className="rounded px-1 py-0.5 transition-colors hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
           >
             Privacidade
           </Link>
-          <span aria-hidden="true" className="text-white/25">
+          <span aria-hidden="true" className="text-[#C7D1CC]">
             ·
           </span>
           <Link
             href="/legal/termos"
-            className="hover:text-white transition-colors"
+            className="rounded px-1 py-0.5 transition-colors hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
           >
             Termos
           </Link>
-          <span aria-hidden="true" className="text-white/25">
+          <span aria-hidden="true" className="text-[#C7D1CC]">
             ·
           </span>
           <Link
             href="/seguranca"
-            className="hover:text-white transition-colors"
+            className="rounded px-1 py-0.5 transition-colors hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
           >
             Segurança
           </Link>

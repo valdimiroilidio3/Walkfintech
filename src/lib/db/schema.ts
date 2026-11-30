@@ -450,4 +450,19 @@ CREATE TABLE IF NOT EXISTS kyc_webhook_events (
   payload_hash TEXT NOT NULL,
   processed_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pin_credentials (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_token_hash TEXT NOT NULL UNIQUE,
+  pin_hash TEXT NOT NULL,
+  device_label TEXT NOT NULL,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_pin_credentials_user ON pin_credentials(user_id);
 `;

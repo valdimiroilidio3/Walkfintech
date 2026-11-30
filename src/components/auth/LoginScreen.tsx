@@ -3,8 +3,18 @@
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
-import { ExternalLink, Eye, EyeOff, Link2, Lock } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Link2,
+  Lock,
+  PlayCircle,
+  User,
+} from "lucide-react";
+import { WalkLogo } from "@/components/brand/WalkLogo";
 import {
   installIframeAuthFetchPatch,
   isEmbeddedInIframe,
@@ -12,9 +22,10 @@ import {
 } from "@/lib/client-auth";
 import {
   getSafeNextPath,
-  validateEmailClient,
+  validateIdentifierClient,
 } from "./auth-helpers";
 import {
+  AuthBackButton,
   AuthButton,
   AuthCardTransition,
   AuthFeedback,
@@ -26,7 +37,6 @@ import {
   OAuthProviderButtons,
   type ClientAuthProvidersStatus,
 } from "./OAuthProviderButtons";
-import { WalkAuthPhoneMockup } from "./WalkAuthPhoneMockup";
 
 export interface PendingOAuthLinkInfo {
   provider: "google" | "apple";
@@ -40,6 +50,8 @@ export function LoginScreen({
   initialOAuthError = null,
   initialOAuthProvider = null,
   initialLinkPending = null,
+  initialHasQuickPin = false,
+  initialResetPin = false,
   providers = DEFAULT_PROVIDERS_STATUS,
 }: {
   initialExpired?: boolean;
@@ -48,16 +60,20 @@ export function LoginScreen({
   initialOAuthError?: string | null;
   initialOAuthProvider?: string | null;
   initialLinkPending?: PendingOAuthLinkInfo | null;
+  initialHasQuickPin?: boolean;
+  initialResetPin?: boolean;
   providers?: ClientAuthProvidersStatus;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-  const [email, setEmail] = useState(initialWantDemo ? "daniel@walk.demo" : "");
+  const [identifier, setIdentifier] = useState(
+    initialWantDemo ? "daniel@walk.demo" : ""
+  );
   const [password, setPassword] = useState(
     initialWantDemo ? "WalkDemo2026!" : ""
   );
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -74,22 +90,26 @@ export function LoginScreen({
   const [linkError, setLinkError] = useState<string | null>(null);
   const linkSubmittingRef = useRef(false);
 
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const identifierInputRef = useRef<HTMLInputElement | null>(null);
   const oauthErrorNotice = describeOAuthError(
     initialOAuthError,
     initialOAuthProvider
   );
 
-  async function submitCredentials(targetEmail: string, targetPassword: string) {
+  async function submitCredentials(
+    targetIdentifier: string,
+    targetPassword: string,
+    targetRemember: boolean
+  ) {
     if (submittingRef.current) return;
 
-    const emailErr = validateEmailClient(targetEmail);
+    const idErr = validateIdentifierClient(targetIdentifier);
     const passErr =
       targetPassword.length === 0 ? "Introduz a tua palavra-passe." : null;
-    setEmailError(emailErr);
+    setIdentifierError(idErr);
     setPasswordError(passErr);
 
-    if (emailErr || passErr) {
+    if (idErr || passErr) {
       return;
     }
 
@@ -107,9 +127,10 @@ export function LoginScreen({
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: targetEmail.trim(),
+          identifier: targetIdentifier.trim(),
+          email: targetIdentifier.trim(),
           password: targetPassword,
-          rememberMe: true,
+          rememberMe: targetRemember,
           iframeFallback: inIframe,
         }),
       });
@@ -117,6 +138,7 @@ export function LoginScreen({
       let data: {
         error?: string;
         user?: { onboardingCompleted?: boolean };
+        hasQuickPin?: boolean;
         fallbackSessionToken?: string;
       } | null = null;
       try {
@@ -128,7 +150,7 @@ export function LoginScreen({
       if (!res.ok) {
         setFormError(
           data?.error ||
-            "Credenciais inválidas. Verifica o teu e-mail e palavra-passe."
+            "Credenciais inválidas. Verifica o teu e-mail/telefone e palavra-passe."
         );
         return;
       }
@@ -176,9 +198,11 @@ export function LoginScreen({
 
       setSuccessMessage("Sessão confirmada. A abrir a tua conta WALK...");
       const safeTarget = getSafeNextPath(initialNext);
-      const nextPath = data.user.onboardingCompleted
-        ? safeTarget || "/app"
-        : "/onboarding";
+      const nextPath = initialResetPin
+        ? "/configurar-pin"
+        : data.user.onboardingCompleted
+          ? safeTarget || "/app"
+          : "/onboarding";
       window.location.assign(nextPath);
     } catch {
       setFormError(
@@ -249,132 +273,249 @@ export function LoginScreen({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    void submitCredentials(email, password);
+    void submitCredentials(identifier, password, rememberMe);
   }
 
   function handleDemoLogin() {
     if (loading || submittingRef.current) return;
-    setEmail("daniel@walk.demo");
+    setIdentifier("daniel@walk.demo");
     setPassword("WalkDemo2026!");
-    setEmailError(null);
+    setIdentifierError(null);
     setPasswordError(null);
-    void submitCredentials("daniel@walk.demo", "WalkDemo2026!");
+    void submitCredentials("daniel@walk.demo", "WalkDemo2026!", true);
   }
 
   const providerDisplayName =
     linkPending?.provider === "google" ? "Google" : "Apple";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12 w-full">
-      {/* Desktop Showcase Column */}
-      <div className="hidden lg:flex lg:col-span-6 flex-col items-start space-y-6 pr-4">
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="space-y-3"
-        >
-          <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#21F58A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#21F58A]" aria-hidden="true" />
-            Acesso seguro WALK
-          </p>
-          <h2 className="text-4xl font-extrabold tracking-tight text-white leading-[1.08]">
-            O teu dinheiro.{" "}
-            <span className="block text-white/75 mt-1">
-              Mais controlo. Mais possibilidades.
-            </span>
-          </h2>
-        </motion.div>
+    <div className="mx-auto w-full max-w-[430px]">
+      <AuthCardTransition className="space-y-6">
+        {/* Top back navigation */}
+        <div className="flex items-center justify-between">
+          <AuthBackButton
+            href="/boas-vindas?replay=1"
+            label="Voltar às boas-vindas"
+          />
+          {initialHasQuickPin && !linkPending && (
+            <Link
+              href="/pin"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DCE2DF] bg-[#F5F7F6] px-3.5 text-xs font-semibold text-[#075B3C] transition-colors hover:border-[#075B3C]/35 hover:bg-[#EBF2EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Entrar com PIN</span>
+            </Link>
+          )}
+        </div>
 
-        <WalkAuthPhoneMockup className="mx-0" />
-      </div>
-
-      {/* Login Card Column */}
-      <div className="lg:col-span-6 w-full max-w-[440px] mx-auto">
-        <AuthCardTransition className="space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              {linkPending ? "Confirmar associação" : "Entrar na WALK"}
-            </h1>
-            <p className="text-sm text-white/65 leading-relaxed">
-              {linkPending
-                ? `Encontrámos uma conta WALK existente (${linkPending.maskedEmail}). Por segurança, confirma a tua palavra-passe atual para associar ${providerDisplayName}.`
-                : "Acede às tuas contas multimoeda, cartões e movimentos com segurança."}
-            </p>
+        {/* Official WALK Logo + Clean Centered Header */}
+        <div className="space-y-4">
+          <div className="flex justify-center">
+            <WalkLogo variant="dark" size="md" />
           </div>
 
-          {initialExpired && !linkPending && (
-            <AuthFeedback
-              tone="warning"
-              title="Sessão expirada"
-              description="Por segurança, inicia sessão novamente para continuar."
+          <div className="space-y-1 text-center sm:text-left">
+            <h1 className="text-[1.75rem] font-bold tracking-[-0.025em] text-[#050807] sm:text-[1.9rem]">
+              {linkPending ? "Confirmar associação" : "Bem-vindo de volta"}
+            </h1>
+            <p className="text-sm text-[#5B6660] leading-relaxed">
+              {linkPending
+                ? `Encontrámos uma conta WALK existente (${linkPending.maskedEmail}). Por segurança, confirma a tua palavra-passe atual para associar ${providerDisplayName}.`
+                : initialResetPin
+                  ? "Inicia sessão com a tua palavra-passe para definir um novo PIN de 4 dígitos."
+                  : "Entre para continuar"}
+            </p>
+            <span className="sr-only">Entrar na WALK</span>
+          </div>
+        </div>
+
+        {initialExpired && !linkPending && (
+          <AuthFeedback
+            tone="warning"
+            title="Sessão expirada"
+            description="Por segurança, inicia sessão novamente para continuar."
+          />
+        )}
+
+        {oauthErrorNotice && !linkPending && (
+          <AuthFeedback
+            tone="warning"
+            title={oauthErrorNotice.title}
+            description={oauthErrorNotice.description}
+          />
+        )}
+
+        {successMessage && (
+          <AuthFeedback tone="success" title={successMessage} />
+        )}
+
+        {linkPending ? (
+          <form
+            onSubmit={handleConfirmOAuthLink}
+            noValidate
+            className="space-y-4"
+          >
+            <div className="space-y-1.5 rounded-2xl border border-[#CBE7D7] bg-[#F2FBF6] p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#075B3C]">
+                <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Proteção contra associação automática</span>
+              </div>
+              <p className="text-xs leading-relaxed text-[#38433E]">
+                A WALK nunca associa contas externas apenas por coincidência de
+                e-mail. O teu perfil e histórico financeiro serão preservados
+                integralmente após a confirmação.
+              </p>
+            </div>
+
+            {linkError && (
+              <AuthFeedback
+                tone="error"
+                title="Não foi possível associar"
+                description={linkError}
+              />
+            )}
+
+            <AuthField
+              id="link-existing-password"
+              label={`Palavra-passe da conta ${linkPending.maskedEmail}`}
+              type={showLinkPassword ? "text" : "password"}
+              name="link-password"
+              autoComplete="current-password"
+              required
+              leftIcon={<Lock className="h-[18px] w-[18px]" />}
+              value={linkPassword}
+              onChange={(e) => {
+                setLinkPassword(e.target.value);
+                if (linkError) setLinkError(null);
+              }}
+              placeholder="Introduz a tua palavra-passe WALK"
+              rightSlot={
+                <button
+                  type="button"
+                  onClick={() => setShowLinkPassword((v) => !v)}
+                  aria-label={
+                    showLinkPassword
+                      ? "Ocultar palavra-passe"
+                      : "Mostrar palavra-passe"
+                  }
+                  aria-pressed={showLinkPassword}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#6B7670] transition-colors hover:bg-[#F3F6F4] hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
+                >
+                  {showLinkPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
             />
-          )}
 
-          {oauthErrorNotice && !linkPending && (
-            <AuthFeedback
-              tone="warning"
-              title={oauthErrorNotice.title}
-              description={oauthErrorNotice.description}
-            />
-          )}
+            <div className="space-y-2.5 pt-1">
+              <AuthButton type="submit" loading={linkLoading}>
+                Confirmar e associar {providerDisplayName}
+              </AuthButton>
+              <AuthButton
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={linkLoading}
+                onClick={() => {
+                  setLinkPending(null);
+                  setLinkPassword("");
+                  setLinkError(null);
+                }}
+              >
+                Cancelar e entrar com e-mail
+              </AuthButton>
+            </div>
+          </form>
+        ) : (
+          <>
+            {formError && (
+              <AuthFeedback
+                tone="error"
+                title="Não foi possível iniciar sessão"
+                description={formError}
+              >
+                {cookieBlockedInFrame && (
+                  <div className="pt-2">
+                    <AuthButton
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => {
+                        window.open(
+                          "/entrar?demo=1",
+                          "_blank",
+                          "noopener,noreferrer"
+                        );
+                      }}
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      Abrir WALK num novo separador
+                    </AuthButton>
+                  </div>
+                )}
+              </AuthFeedback>
+            )}
 
-          {successMessage && (
-            <AuthFeedback tone="success" title={successMessage} />
-          )}
-
-          {linkPending ? (
             <form
-              onSubmit={handleConfirmOAuthLink}
+              onSubmit={handleSubmit}
               noValidate
+              aria-label="Formulário de início de sessão"
               className="space-y-4"
             >
-              <div className="rounded-2xl border border-[#21F58A]/25 bg-[#008542]/12 p-4 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#21F58A]">
-                  <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Proteção contra associação automática</span>
-                </div>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  A WALK nunca associa contas externas apenas por coincidência de
-                  e-mail. O teu perfil e histórico financeiro serão preservados
-                  integralmente após a confirmação.
-                </p>
-              </div>
-
-              {linkError && (
-                <AuthFeedback
-                  tone="error"
-                  title="Não foi possível associar"
-                  description={linkError}
-                />
-              )}
+              <AuthField
+                ref={identifierInputRef}
+                id="login-email"
+                label="E-mail ou número de telefone"
+                hideLabel
+                type="text"
+                name="identifier"
+                autoComplete="username"
+                inputMode="email"
+                required
+                leftIcon={<User className="h-[18px] w-[18px]" />}
+                value={identifier}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  if (identifierError) setIdentifierError(null);
+                  if (formError) setFormError(null);
+                }}
+                error={identifierError}
+                placeholder="E-mail ou número de telefone"
+              />
 
               <AuthField
-                id="link-existing-password"
-                label={`Palavra-passe da conta ${linkPending.maskedEmail}`}
-                type={showLinkPassword ? "text" : "password"}
-                name="link-password"
+                id="login-password"
+                label="Palavra-passe"
+                hideLabel
+                type={showPassword ? "text" : "password"}
+                name="password"
                 autoComplete="current-password"
                 required
-                value={linkPassword}
+                leftIcon={<Lock className="h-[18px] w-[18px]" />}
+                value={password}
                 onChange={(e) => {
-                  setLinkPassword(e.target.value);
-                  if (linkError) setLinkError(null);
+                  setPassword(e.target.value);
+                  if (passwordError) setPasswordError(null);
+                  if (formError) setFormError(null);
                 }}
-                placeholder="Introduz a tua palavra-passe WALK"
+                error={passwordError}
+                placeholder="Palavra-passe"
                 rightSlot={
                   <button
                     type="button"
-                    onClick={() => setShowLinkPassword((v) => !v)}
+                    onClick={() => setShowPassword((v) => !v)}
                     aria-label={
-                      showLinkPassword
+                      showPassword
                         ? "Ocultar palavra-passe"
                         : "Mostrar palavra-passe"
                     }
-                    aria-pressed={showLinkPassword}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A]"
+                    aria-pressed={showPassword}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#6B7670] transition-colors hover:bg-[#F3F6F4] hover:text-[#050807] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
                   >
-                    {showLinkPassword ? (
+                    {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
                     ) : (
                       <Eye className="h-4 w-4" aria-hidden="true" />
@@ -383,175 +524,85 @@ export function LoginScreen({
                 }
               />
 
-              <div className="space-y-2.5 pt-1">
-                <AuthButton type="submit" loading={linkLoading}>
-                  Confirmar e associar {providerDisplayName}
-                </AuthButton>
-                <AuthButton
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  disabled={linkLoading}
-                  onClick={() => {
-                    setLinkPending(null);
-                    setLinkPassword("");
-                    setLinkError(null);
-                  }}
+              {/* Remember session + Forgot password row matching Reference Image */}
+              <div className="flex items-center justify-between gap-3 pt-0.5">
+                <label
+                  htmlFor="login-remember"
+                  className="inline-flex min-h-[36px] cursor-pointer select-none items-center gap-2.5 text-[13px] font-medium text-[#38433E]"
                 >
-                  Cancelar e entrar com e-mail
+                  <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+                    <input
+                      id="login-remember"
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="peer sr-only"
+                    />
+                    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border border-[#C5D0CA] bg-[#FFFFFF] transition-colors peer-checked:border-[#075B3C] peer-checked:bg-[#075B3C] peer-focus-visible:ring-2 peer-focus-visible:ring-[#075B3C] peer-focus-visible:ring-offset-2">
+                      {rememberMe && (
+                        <Check
+                          className="h-3 w-3 stroke-[3] text-[#FFFFFF]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                  </span>
+                  <span>Manter sessão</span>
+                </label>
+
+                <Link
+                  href="/recuperar-password"
+                  className="rounded-md px-1 py-1 text-[13px] font-semibold text-[#075B3C] transition-colors hover:text-[#087A4B] hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
+                >
+                  Esqueceu a senha?
+                </Link>
+              </div>
+
+              <div className="pt-2">
+                <AuthButton type="submit" loading={loading}>
+                  {loading ? "A entrar..." : "Entrar"}
                 </AuthButton>
               </div>
             </form>
-          ) : (
-            <>
-              <OAuthProviderButtons
-                providers={providers}
-                nextPath={initialNext}
+
+            {/* Social OAuth — rendered ONLY for providers truly configured on the server */}
+            <OAuthProviderButtons
+              providers={providers}
+              nextPath={initialNext}
+              disabled={loading}
+              position="below"
+              onContinueWithEmail={() => identifierInputRef.current?.focus()}
+            />
+
+            {/* Discreet Demo Account Access */}
+            <div className="pt-1">
+              <button
+                type="button"
                 disabled={loading}
-                onContinueWithEmail={() => emailInputRef.current?.focus()}
-              />
-
-              {formError && (
-                <AuthFeedback
-                  tone="error"
-                  title="Não foi possível iniciar sessão"
-                  description={formError}
-                >
-                  {cookieBlockedInFrame && (
-                    <div className="pt-2">
-                      <AuthButton
-                        type="button"
-                        variant="secondary"
-                        size="md"
-                        onClick={() => {
-                          window.open(
-                            "/entrar?demo=1",
-                            "_blank",
-                            "noopener,noreferrer"
-                          );
-                        }}
-                      >
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        Abrir WALK num novo separador
-                      </AuthButton>
-                    </div>
-                  )}
-                </AuthFeedback>
-              )}
-
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                <AuthField
-                  ref={emailInputRef}
-                  id="login-email"
-                  label="E-mail"
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (emailError) setEmailError(null);
-                    if (formError) setFormError(null);
-                  }}
-                  error={emailError}
-                  placeholder="nome@exemplo.com"
-                />
-
-                <AuthField
-                  id="login-password"
-                  label="Palavra-passe"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (passwordError) setPasswordError(null);
-                    if (formError) setFormError(null);
-                  }}
-                  error={passwordError}
-                  placeholder="Introduz a tua palavra-passe"
-                  labelRight={
-                    <Link
-                      href="/recuperar-password"
-                      className="text-xs font-medium text-white/65 hover:text-[#21F58A] underline underline-offset-4 transition-colors"
-                    >
-                      Esqueci a palavra-passe
-                    </Link>
-                  }
-                  rightSlot={
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={
-                        showPassword
-                          ? "Ocultar palavra-passe"
-                          : "Mostrar palavra-passe"
-                      }
-                      aria-pressed={showPassword}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A]"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  }
-                />
-
-                <div className="pt-1">
-                  <AuthButton type="submit" loading={loading}>
-                    Continuar com email
-                  </AuthButton>
-                </div>
-              </form>
-
-              {/* Honest Demo Access Box */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-white/85">
-                  <Lock className="h-3.5 w-3.5 text-[#21F58A]" aria-hidden="true" />
-                  <span>Ambiente de demonstração isolado</span>
-                </div>
-                <p className="text-xs text-white/60 leading-relaxed">
-                  Sessões protegidas por cookies HttpOnly assinados no servidor.
-                  Podes explorar a conta demo sem criar registo.
-                </p>
-                <AuthButton
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  disabled={loading}
-                  onClick={handleDemoLogin}
-                >
-                  Entrar na conta de demonstração
-                </AuthButton>
-              </div>
-            </>
-          )}
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1 text-xs sm:text-sm text-white/65">
-            <span>
-              Ainda não tens conta?{" "}
-              <Link
-                href="/registar"
-                className="font-semibold text-[#21F58A] hover:underline underline-offset-4"
+                onClick={handleDemoLogin}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E6ECE9] bg-[#F7F9F8] px-4 text-xs font-semibold text-[#38433E] transition-colors hover:border-[#C5D0CA] hover:bg-[#EFF3F1] hover:text-[#050807] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
               >
-                Criar conta
-              </Link>
-            </span>
-            <Link
-              href="/boas-vindas"
-              className="text-xs font-medium text-white/55 hover:text-white underline underline-offset-4"
-            >
-              Boas-vindas
-            </Link>
-          </div>
-        </AuthCardTransition>
-      </div>
+                <PlayCircle
+                  className="h-4 w-4 text-[#075B3C]"
+                  aria-hidden="true"
+                />
+                <span>Explorar conta de demonstração</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* Footer create-account prompt matching Reference Image */}
+        <p className="pt-2 text-center text-[13px] text-[#5B6660]">
+          Não tem uma conta?{" "}
+          <Link
+            href="/registar"
+            className="font-semibold text-[#075B3C] transition-colors hover:text-[#087A4B] hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C] rounded"
+          >
+            Criar conta
+          </Link>
+        </p>
+      </AuthCardTransition>
     </div>
   );
 }
@@ -564,13 +615,16 @@ export function LoginScreenFromParams({
   const searchParams = useSearchParams();
   const expired = searchParams.get("expired") === "1";
   const wantDemo = searchParams.get("demo") === "1";
+  const resetPin = searchParams.get("reset_pin") === "1";
   const safeNext = getSafeNextPath(searchParams.get("next"));
   const oauthError = searchParams.get("oauth_error");
   const oauthProvider = searchParams.get("provider");
   const isLink = searchParams.get("link") === "1";
   const linkEmail = searchParams.get("email");
   const linkPending: PendingOAuthLinkInfo | null =
-    isLink && (oauthProvider === "google" || oauthProvider === "apple") && linkEmail
+    isLink &&
+    (oauthProvider === "google" || oauthProvider === "apple") &&
+    linkEmail
       ? { provider: oauthProvider, maskedEmail: linkEmail }
       : null;
 
@@ -578,6 +632,7 @@ export function LoginScreenFromParams({
     <LoginScreen
       initialExpired={expired}
       initialWantDemo={wantDemo}
+      initialResetPin={resetPin}
       initialNext={safeNext}
       initialOAuthError={oauthError}
       initialOAuthProvider={oauthProvider}

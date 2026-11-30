@@ -5,71 +5,74 @@ import { WalkLogo } from "@/components/brand/WalkLogo";
 export default function WelcomeLayout({ children }: { children: ReactNode }) {
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#F7F8F7] text-[#141716] selection:bg-[#003328] selection:text-[#F7F8F7]"
+      className="relative isolate flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#050807] text-[#FFFFFF] selection:bg-[#B9FF00] selection:text-[#050807]"
       style={{
         paddingTop: "env(safe-area-inset-top, 0px)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
-      {/* Accessible skip link */}
+      {/* Controlled WALK dark-emerald ambient lighting inspired by Reference Image 1 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(ellipse 75% 48% at 15% 18%, rgba(8, 122, 75, 0.34) 0%, rgba(7, 91, 60, 0.14) 42%, rgba(5, 8, 7, 0) 75%), radial-gradient(ellipse 68% 45% at 88% 82%, rgba(7, 91, 60, 0.32) 0%, rgba(5, 8, 7, 0) 72%)",
+        }}
+      />
+
       <a
         href="#welcome-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#003328] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#F7F8F7] focus:shadow-lg focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#B9FF00] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#050807] focus:shadow-lg focus:outline-none"
       >
         Saltar para o conteúdo principal
       </a>
 
-      {/* Minimal editorial header */}
       <header className="relative z-10 w-full">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-5 sm:h-16 sm:px-8 lg:h-20 lg:px-12">
+        <div className="mx-auto flex h-14 max-w-[1160px] items-center justify-between px-5 sm:h-16 sm:px-8 lg:h-20 lg:px-12">
           <Link
-            href="/boas-vindas"
+            href="/boas-vindas?replay=1"
             aria-label="WALK Fintech — Boas-vindas"
-            className="inline-flex min-h-[44px] items-center rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
+            className="inline-flex min-h-[44px] items-center rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807]"
           >
-            <WalkLogo variant="dark" size="sm" className="sm:hidden" />
-            <WalkLogo variant="dark" size="md" className="hidden sm:inline-flex" />
+            <WalkLogo variant="light" size="sm" className="sm:hidden" />
+            <WalkLogo variant="light" size="md" className="hidden sm:inline-flex" />
           </Link>
 
-          <nav
-            aria-label="Acesso rápido"
-            className="flex items-center gap-1.5 sm:gap-2"
-          >
+          <nav aria-label="Acesso rápido" className="flex items-center gap-2">
             <Link
               href="/entrar?demo=1"
-              className="inline-flex min-h-[40px] items-center rounded-full border border-[#DCE2DF] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#003328] transition-colors hover:border-[#008542]/45 hover:bg-[#E9EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-white/15 bg-white/[0.06] px-3.5 text-[13px] font-semibold text-white/90 transition-colors hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
             >
               Demo
             </Link>
             <Link
               href="/entrar"
-              className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-[13px] font-semibold text-[#141716] transition-colors hover:bg-[#ECEFED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8F7]"
+              className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-[13px] font-semibold text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
             >
-              Entrar
+              Saltar
             </Link>
           </nav>
         </div>
       </header>
 
-      {/* Main viewport-balanced onboarding stage */}
       <main id="welcome-main" className="relative z-10 flex flex-1 flex-col">
         {children}
       </main>
 
-      {/* Discreet legal footer */}
       <footer className="relative z-10 w-full">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-3 text-[11px] text-[#69746E] sm:px-8 sm:py-4 sm:text-xs lg:px-12">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-5 py-3 text-[11px] text-white/55 sm:px-8 sm:py-4 sm:text-xs lg:px-12">
           <span>WALK Fintech</span>
           <div className="flex items-center gap-4">
             <Link
               href="/legal/privacidade"
-              className="rounded px-1 py-0.5 transition-colors hover:text-[#141716] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328]"
+              className="rounded px-1 py-0.5 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
             >
               Privacidade
             </Link>
             <Link
               href="/legal/termos"
-              className="rounded px-1 py-0.5 transition-colors hover:text-[#141716] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003328]"
+              className="rounded px-1 py-0.5 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
             >
               Termos
             </Link>

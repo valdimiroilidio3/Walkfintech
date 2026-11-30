@@ -15,7 +15,7 @@ import { sendPasswordResetMessage } from "@/lib/services/email.service";
 import { forgotPasswordSchema } from "@/lib/validation";
 
 const GENERIC_RECOVERY_MESSAGE =
-  "Se existir uma conta associada a este e-mail, enviámos instruções de recuperação.";
+  "Se existir uma conta associada a estes dados, enviámos instruções de recuperação.";
 
 export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "auth_forgot", 8, 60_000);
@@ -26,13 +26,14 @@ export async function POST(request: NextRequest) {
     const parsed = forgotPasswordSchema.safeParse(body);
     if (!parsed.success) {
       return jsonError(
-        parsed.error.issues[0]?.message || "E-mail inválido.",
+        parsed.error.issues[0]?.message ||
+          "Introduz um e-mail ou número de telefone válido.",
         400
       );
     }
 
-    // Per-email rate limiting evaluated BEFORE account lookup so account existence cannot be enumerated
-    const emailBucket = hashToken(parsed.data.email).slice(0, 24);
+    // Per-identifier rate limiting evaluated BEFORE account lookup so account existence cannot be enumerated
+    const emailBucket = hashToken(parsed.data.identifier).slice(0, 24);
     const perEmailLimit = checkRateLimit(
       `auth_forgot_email:${emailBucket}`,
       4,
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
 
     const { ipAddress, userAgent } = getClientMeta(request);
     const { devResetToken, recipientName, recipientEmail, userId } =
-      createPasswordReset(parsed.data.email, ipAddress, userAgent);
+      createPasswordReset(parsed.data.identifier, ipAddress, userAgent);
 
     if (devResetToken && recipientEmail) {
       const dispatch = await sendPasswordResetMessage({

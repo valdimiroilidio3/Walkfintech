@@ -409,20 +409,20 @@ export function VerifyEmailScreen({
   if (isOtpMode) {
     return (
       <div className="w-full max-w-[460px] mx-auto">
-        <AuthCardTransition className="space-y-6 bg-[#111713]/92 border-white/12">
+        <AuthCardTransition className="space-y-6">
           {verified ? (
             <div className="text-center space-y-5" role="status">
-              <div className="mx-auto h-14 w-14 rounded-2xl border border-[#21F58A]/35 bg-[#003328] text-[#21F58A] flex items-center justify-center">
+              <div className="mx-auto h-14 w-14 rounded-2xl border border-[#CBE7D7] bg-[#EEF8F2] text-[#075B3C] flex items-center justify-center">
                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#21F58A]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#075B3C]">
                   Etapa 2 concluída
                 </p>
-                <h1 className="text-2xl font-extrabold text-[#FFFFFF]">
+                <h1 className="text-2xl font-extrabold text-[#050807]">
                   E-mail confirmado
                 </h1>
-                <p className="text-sm text-[#A7B0AA] leading-relaxed">
+                <p className="text-sm text-[#5B6660] leading-relaxed">
                   {email
                     ? `O endereço ${email} foi validado com segurança no servidor.`
                     : "O teu endereço de e-mail foi validado com segurança no servidor."}
@@ -431,13 +431,13 @@ export function VerifyEmailScreen({
               <div className="pt-2 space-y-2.5">
                 <Link
                   href="/onboarding"
-                  className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-[#FFFFFF] shadow-[0_10px_28px_rgba(0,133,66,0.34)] hover:bg-[#00994C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21F58A]"
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#075B3C] px-6 text-sm font-semibold text-[#FFFFFF] shadow-[0_8px_22px_rgba(7,91,60,0.22)] hover:bg-[#087A4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
                 >
                   Continuar para verificação de identidade
                 </Link>
                 <Link
                   href="/app"
-                  className="flex min-h-[46px] w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.04] px-6 text-sm font-semibold text-white/85 hover:bg-white/10 transition-colors"
+                  className="flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#DCE2DF] bg-[#FFFFFF] px-6 text-sm font-semibold text-[#050807] hover:bg-[#F5F7F6] transition-colors"
                 >
                   Ir para o Dashboard
                 </Link>
@@ -446,18 +446,18 @@ export function VerifyEmailScreen({
           ) : (
             <>
               <div className="space-y-2 text-center">
-                <div className="mx-auto h-12 w-12 rounded-2xl border border-[#21F58A]/25 bg-[#003328] text-[#21F58A] flex items-center justify-center">
+                <div className="mx-auto h-12 w-12 rounded-2xl border border-[#CBE7D7] bg-[#EEF8F2] text-[#075B3C] flex items-center justify-center">
                   <Mail className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#21F58A]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#075B3C]">
                   Etapa 2 de verificação
                 </p>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FFFFFF]">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#050807]">
                   Confirma o teu email.
                 </h1>
-                <p className="text-sm text-[#A7B0AA] leading-relaxed">
+                <p className="text-sm text-[#5B6660] leading-relaxed">
                   Introduz o código de 6 dígitos emitido para{" "}
-                  <span className="font-semibold text-[#FFFFFF] break-all">
+                  <span className="font-semibold text-[#050807] break-all">
                     {email || "o teu endereço de e-mail"}
                   </span>
                   . O código é válido durante 10 minutos.
@@ -467,10 +467,10 @@ export function VerifyEmailScreen({
               {!transactionalEmailConfigured && (
                 <div
                   role="note"
-                  className="rounded-2xl border border-[#21F58A]/25 bg-[#003328]/45 px-4 py-3 text-xs text-[#A7B0AA] space-y-1.5"
+                  className="rounded-2xl border border-[#CBE7D7] bg-[#F2FBF6] px-4 py-3 text-xs text-[#38433E] space-y-1.5"
                 >
-                  <div className="flex items-center gap-2 font-semibold text-[#FFFFFF]">
-                    <ShieldCheck className="h-4 w-4 text-[#21F58A] shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-2 font-semibold text-[#075B3C]">
+                    <ShieldCheck className="h-4 w-4 text-[#075B3C] shrink-0" aria-hidden="true" />
                     <span>Envio de e-mail em modo isolado</span>
                   </div>
                   <p className="leading-relaxed">
@@ -478,9 +478,9 @@ export function VerifyEmailScreen({
                     Sem provedor SMTP/Resend configurado neste ambiente, nenhum e-mail externo é enviado.
                   </p>
                   {demoOtpHint && (
-                    <p className="pt-1 text-[#FFFFFF] font-mono">
+                    <p className="pt-1 text-[#050807] font-mono">
                       Código de demonstração desta sessão:{" "}
-                      <strong className="text-[#21F58A] tracking-widest">
+                      <strong className="text-[#075B3C] tracking-widest">
                         {demoOtpHint}
                       </strong>
                     </p>
@@ -519,7 +519,7 @@ export function VerifyEmailScreen({
                 <form
                   onSubmit={handleCorrectEmail}
                   noValidate
-                  className="space-y-4 rounded-2xl border border-white/12 bg-[#080B0A]/65 p-4"
+                  className="space-y-4 rounded-2xl border border-[#E6ECE9] bg-[#F7F9F8] p-4"
                 >
                   <AuthField
                     id="otp-correct-email"
@@ -580,7 +580,7 @@ export function VerifyEmailScreen({
                       type="button"
                       disabled={resending || cooldown > 0}
                       onClick={handleResendOtp}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[#21F58A] hover:underline underline-offset-4 disabled:text-[#A7B0AA] disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#075B3C] hover:underline underline-offset-4 disabled:text-[#8A9590] disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`}
@@ -598,7 +598,7 @@ export function VerifyEmailScreen({
                         setEmailFieldError(null);
                         setEditingEmail(true);
                       }}
-                      className="inline-flex items-center gap-1.5 font-medium text-[#A7B0AA] hover:text-[#FFFFFF] underline underline-offset-4 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-medium text-[#5B6660] hover:text-[#050807] underline underline-offset-4 cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       Corrigir endereço de e-mail
@@ -607,10 +607,10 @@ export function VerifyEmailScreen({
                 </form>
               )}
 
-              <div className="border-t border-white/10 pt-4 text-center">
+              <div className="border-t border-[#E6ECE9] pt-4 text-center">
                 <Link
                   href="/onboarding"
-                  className="text-xs font-medium text-[#A7B0AA] hover:text-[#FFFFFF] underline underline-offset-4"
+                  className="text-xs font-medium text-[#5B6660] hover:text-[#050807] underline underline-offset-4"
                 >
                   Voltar ao onboarding
                 </Link>
@@ -631,10 +631,10 @@ export function VerifyEmailScreen({
         {tokenStatus === "loading" && (
           <div className="flex flex-col items-center gap-3.5 py-8" role="status">
             <Loader2
-              className="h-9 w-9 animate-spin text-[#21F58A]"
+              className="h-9 w-9 animate-spin text-[#075B3C]"
               aria-hidden="true"
             />
-            <p className="text-sm text-white/75">
+            <p className="text-sm text-[#5B6660]">
               A validar verificação de e-mail...
             </p>
           </div>
@@ -642,25 +642,25 @@ export function VerifyEmailScreen({
 
         {tokenStatus === "success" && (
           <div className="space-y-4" role="status">
-            <div className="mx-auto h-14 w-14 rounded-2xl border border-[#21F58A]/30 bg-[#008542]/20 text-[#21F58A] flex items-center justify-center">
+            <div className="mx-auto h-14 w-14 rounded-2xl border border-[#CBE7D7] bg-[#EEF8F2] text-[#075B3C] flex items-center justify-center">
               <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-2xl font-extrabold text-white">
+              <h1 className="text-2xl font-extrabold text-[#050807]">
                 E-mail verificado
               </h1>
-              <p className="text-sm text-white/70">{tokenMessage}</p>
+              <p className="text-sm text-[#5B6660]">{tokenMessage}</p>
             </div>
             <div className="pt-2 space-y-2.5">
               <Link
                 href="/onboarding"
-                className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-white hover:bg-[#00994C] transition-colors"
+                className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#075B3C] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#087A4B] transition-colors"
               >
                 Continuar onboarding
               </Link>
               <Link
                 href="/app"
-                className="flex min-h-[46px] w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.05] px-6 text-sm font-semibold text-white/85 hover:bg-white/10 transition-colors"
+                className="flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#DCE2DF] bg-[#FFFFFF] px-6 text-sm font-semibold text-[#050807] hover:bg-[#F5F7F6] transition-colors"
               >
                 Ir para o Dashboard
               </Link>
@@ -670,14 +670,14 @@ export function VerifyEmailScreen({
 
         {tokenStatus === "error" && (
           <div className="space-y-4" role="alert">
-            <div className="mx-auto h-14 w-14 rounded-2xl border border-[#F87171]/35 bg-[#7F1D1D]/25 text-[#FCA5A5] flex items-center justify-center">
+            <div className="mx-auto h-14 w-14 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] flex items-center justify-center">
               <XCircle className="h-8 w-8" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-2xl font-extrabold text-white">
+              <h1 className="text-2xl font-extrabold text-[#050807]">
                 Verificação inválida
               </h1>
-              <p className="text-sm text-white/70">{tokenMessage}</p>
+              <p className="text-sm text-[#5B6660]">{tokenMessage}</p>
             </div>
 
             {otpError && (
@@ -696,7 +696,7 @@ export function VerifyEmailScreen({
                 <form
                   onSubmit={handlePublicResendByEmail}
                   noValidate
-                  className="text-left space-y-3 rounded-2xl border border-white/12 bg-[#080B0A]/65 p-4"
+                  className="text-left space-y-3 rounded-2xl border border-[#E6ECE9] bg-[#F7F9F8] p-4"
                 >
                   <AuthField
                     id="verify-public-resend-email"
@@ -745,13 +745,13 @@ export function VerifyEmailScreen({
               )}
               <Link
                 href="/entrar"
-                className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#008542] px-6 text-sm font-semibold text-white hover:bg-[#00994C] transition-colors"
+                className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-[#075B3C] px-6 text-sm font-semibold text-[#FFFFFF] hover:bg-[#087A4B] transition-colors"
               >
                 Entrar na WALK
               </Link>
               <Link
-                href="/boas-vindas"
-                className="inline-block text-xs font-medium text-white/60 hover:text-white underline underline-offset-4 pt-1"
+                href="/boas-vindas?replay=1"
+                className="inline-block text-xs font-medium text-[#5B6660] hover:text-[#050807] underline underline-offset-4 pt-1"
               >
                 Voltar às boas-vindas
               </Link>

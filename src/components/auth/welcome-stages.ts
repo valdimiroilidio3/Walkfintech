@@ -1,22 +1,22 @@
 export const WALK_WELCOME_PALETTE = {
-  background: "#F7F8F7",
-  ink: "#141716",
-  mutedInk: "#48524D",
-  green: "#008542",
-  greenHover: "#006E36",
-  greenPressed: "#005A2C",
-  luminousGreen: "#21F58A",
-  deepForest: "#003328",
-  border: "#DCE2DF",
+  background: "#050807",
+  darkGreen: "#075B3C",
+  primaryGreen: "#087A4B",
+  limeAccent: "#B9FF00",
+  white: "#FFFFFF",
+  mutedInk: "#A8B5AF",
+  border: "rgba(255, 255, 255, 0.14)",
 } as const;
 
-export type WelcomeStageVisualKey = "globe" | "card" | "shield";
+export type WelcomeStageVisualKey = "card" | "globe" | "shield";
 
 export interface WelcomeStage {
   readonly id: string;
   readonly stepNumber: 1 | 2 | 3;
   readonly stepCode: "01" | "02" | "03";
   readonly label: string;
+  readonly titlePrefix: string;
+  readonly titleHighlight: string;
   readonly title: string;
   readonly description: string;
   readonly visualKey: WelcomeStageVisualKey;
@@ -32,32 +32,36 @@ export const WELCOME_STAGES: readonly [
   WelcomeStage,
 ] = [
   {
-    id: "dinheiro-sem-fronteiras",
+    id: "carteira-inteligente",
     stepNumber: 1,
     stepCode: "01",
-    label: "Dinheiro sem fronteiras",
-    title: "O teu dinheiro. O teu mundo.",
+    label: "Carteira digital WALK",
+    titlePrefix: "A sua carteira digital, mais ",
+    titleHighlight: "inteligente.",
+    title: "A sua carteira digital, mais inteligente.",
     description:
-      "Descobre uma forma mais simples de gerir o teu dinheiro e acompanhar as tuas moedas num só lugar.",
-    visualKey: "globe",
-    imageSrc: "/images/onboarding/stage-1-globe.webp",
+      "Pague, transfira, receba e controle o seu dinheiro num só lugar.",
+    visualKey: "card",
+    imageSrc: "/images/onboarding/stage-2-card.webp",
     imageAlt:
-      "Globo metálico 3D em grafite escuro com ligações luminosas em verde WALK e moedas discretas em órbita",
+      "Cartão digital metálico preto WALK com detalhes verdes luminosos e moedas flutuantes",
     imageWidth: 960,
     imageHeight: 768,
   },
   {
-    id: "envia-converte-vive",
+    id: "dinheiro-sem-fronteiras",
     stepNumber: 2,
     stepCode: "02",
-    label: "Envia. Converte. Vive.",
-    title: "O mundo financeiro, nas tuas mãos.",
+    label: "Multimoeda num só lugar",
+    titlePrefix: "O teu dinheiro. ",
+    titleHighlight: "O teu mundo.",
+    title: "O teu dinheiro. O teu mundo.",
     description:
-      "Explora a experiência WALK para gerir cartões e acompanhar as tuas operações.",
-    visualKey: "card",
-    imageSrc: "/images/onboarding/stage-2-card.webp",
+      "Acompanha saldos em EUR, USD, GBP e MZN e gere os teus movimentos com transparência.",
+    visualKey: "globe",
+    imageSrc: "/images/onboarding/stage-1-globe.webp",
     imageAlt:
-      "Cartão metálico preto mate WALK com detalhes em verde luminoso e moedas flutuantes em ambiente editorial claro",
+      "Globo metálico 3D com ligações em verde WALK e moedas em órbita",
     imageWidth: 960,
     imageHeight: 768,
   },
@@ -65,14 +69,16 @@ export const WELCOME_STAGES: readonly [
     id: "seguranca-em-cada-passo",
     stepNumber: 3,
     stepCode: "03",
-    label: "Segurança em cada passo",
+    label: "Acesso seguro",
+    titlePrefix: "Controlo que ",
+    titleHighlight: "te acompanha.",
     title: "Controlo que te acompanha.",
     description:
-      "Consulta a tua atividade e gere as definições de segurança disponíveis na tua conta.",
+      "Protege o acesso com PIN de 4 dígitos, biometria suportada e gestão de sessões no servidor.",
     visualKey: "shield",
     imageSrc: "/images/onboarding/stage-3-shield.webp",
     imageAlt:
-      "Escudo metálico 3D em titânio escuro com visto luminoso em verde WALK sobre superfície clara",
+      "Escudo metálico 3D escuro com visto luminoso verde simbolizando segurança WALK",
     imageWidth: 960,
     imageHeight: 768,
   },
@@ -80,7 +86,10 @@ export const WELCOME_STAGES: readonly [
 
 export const WELCOME_TOTAL_STAGES = WELCOME_STAGES.length;
 
-export function clampWelcomeStep(index: number, total = WELCOME_TOTAL_STAGES): number {
+export function clampWelcomeStep(
+  index: number,
+  total = WELCOME_TOTAL_STAGES
+): number {
   if (!Number.isFinite(index)) return 0;
   return Math.max(0, Math.min(total - 1, Math.trunc(index)));
 }

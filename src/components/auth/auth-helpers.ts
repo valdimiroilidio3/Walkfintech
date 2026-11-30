@@ -7,6 +7,19 @@ export const WALK_AUTH_TOKENS = {
   darkCanvas: "#07130F",
 } as const;
 
+export const WALK_AUTH_PALETTE = {
+  darkGreen: "#075B3C",
+  primaryGreen: "#087A4B",
+  limeAccent: "#B9FF00",
+  deepBlack: "#050807",
+  white: "#FFFFFF",
+  surfaceSubtle: "#F5F7F6",
+  borderLight: "#E2E8E5",
+  mutedText: "#5B6660",
+} as const;
+
+export const ONBOARDING_SEEN_COOKIE = "walk_onboarding_seen";
+
 export const AUTH_COUNTRIES = [
   "Portugal",
   "Moçambique",
@@ -32,12 +45,53 @@ export interface PasswordStrengthResult {
 }
 
 const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_CHARS_REGEX = /^\+?[0-9\s\-()]+$/;
 
 export function validateEmailClient(email: string): string | null {
   const trimmed = email.trim();
   if (!trimmed) return "Introduz o teu endereço de e-mail.";
   if (!BASIC_EMAIL_REGEX.test(trimmed)) {
     return "Introduz um endereço de e-mail válido.";
+  }
+  return null;
+}
+
+export function validatePhoneOptionalClient(phone: string): string | null {
+  const trimmed = phone.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 32 || !PHONE_CHARS_REGEX.test(trimmed)) {
+    return "Introduz um número de telefone válido (ex.: +351 912 345 678).";
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 15) {
+    return "O número de telefone deve ter entre 7 e 15 dígitos.";
+  }
+  return null;
+}
+
+export function validateIdentifierClient(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "Introduz o teu e-mail ou número de telefone.";
+  }
+  if (trimmed.includes("@")) {
+    return BASIC_EMAIL_REGEX.test(trimmed)
+      ? null
+      : "Introduz um endereço de e-mail válido.";
+  }
+  if (!PHONE_CHARS_REGEX.test(trimmed)) {
+    return "Introduz um e-mail ou número de telefone válido.";
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 15) {
+    return "Introduz um e-mail ou número de telefone válido.";
+  }
+  return null;
+}
+
+export function validatePinDigits(pin: string): string | null {
+  if (!/^\d{4}$/.test(pin)) {
+    return "O PIN deve ter exatamente 4 dígitos numéricos.";
   }
   return null;
 }
@@ -74,17 +128,36 @@ export function evaluatePasswordStrength(
 
 /**
  * Strictly guards post-authentication redirects against open redirects.
- * Permits only internal /app/* paths and /onboarding.
+ * Permits only internal /app/* paths, /onboarding, and /configurar-pin.
  */
 export function getSafeNextPath(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith("//") || trimmed.includes("://") || trimmed.includes("\\")) {
+  if (
+    trimmed.startsWith("//") ||
+    trimmed.includes("://") ||
+    trimmed.includes("\\")
+  ) {
     return null;
   }
   if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null;
-  if (trimmed === "/onboarding") return "/onboarding";
+  if (trimmed === "/onboarding" || trimmed === "/configurar-pin") {
+    return trimmed;
+  }
   if (trimmed === "/app" || trimmed.startsWith("/app/")) return trimmed;
   return null;
+}
+
+export function markOnboardingSeenClient(): void {
+  if (typeof document === "undefined") return;
+  try {
+    const secureFlag =
+      typeof window !== "undefined" && window.location.protocol === "https:"
+        ? "; Secure"
+        : "";
+    document.cookie = `${ONBOARDING_SEEN_COOKIE}=1; Path=/; Max-Age=${60 * 60 * 24 * 180}; SameSite=Lax${secureFlag}`;
+  } catch {
+    // ignore restricted cookie environments
+  }
 }

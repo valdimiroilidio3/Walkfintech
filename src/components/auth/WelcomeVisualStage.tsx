@@ -10,6 +10,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
+import { Wifi } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WELCOME_STAGES, type WelcomeStage } from "./welcome-stages";
@@ -20,6 +21,84 @@ interface WelcomeVisualStageProps {
 }
 
 const STAGE_EASE = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Pure sculptural digital WALK metallic card rendered natively in vector/CSS
+ * on the dark obsidian onboarding stage (zero box seams, razor-sharp at any DPI).
+ */
+function DigitalWalkCardShowcase() {
+  return (
+    <div className="relative mx-auto flex h-full w-full items-center justify-center p-2 sm:p-4">
+      {/* Subtle back frosted green card layer */}
+      <div
+        aria-hidden="true"
+        className="absolute h-[56%] w-[78%] -rotate-[8deg] rounded-[24px] border border-[#B9FF00]/20 bg-gradient-to-br from-[#087A4B]/55 via-[#075B3C]/45 to-[#050807]/60 shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+      />
+
+      {/* Primary brushed-obsidian WALK digital card */}
+      <div
+        role="img"
+        aria-label="Cartão digital WALK em acabamento preto metálico com detalhes verdes"
+        className="relative flex aspect-[1.586/1] w-[86%] max-w-[380px] -rotate-[2deg] flex-col justify-between overflow-hidden rounded-[22px] border border-white/18 bg-gradient-to-br from-[#121A17] via-[#0B120F] to-[#050807] p-5 shadow-[0_28px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.16)] sm:p-6"
+      >
+        {/* Subtle luminous emerald edge light */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(185,255,0,0.22) 0%, rgba(8,122,75,0.14) 45%, transparent 72%)",
+          }}
+        />
+
+        <div className="relative z-10 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <WalkBrandMark
+              variant="card"
+              size={22}
+              decorative
+              className="text-[#B9FF00]"
+            />
+            <WalkLogo variant="light" showMark={false} size="sm" className="!h-4" />
+          </div>
+          <Wifi
+            className="h-4 w-4 rotate-90 text-white/60"
+            aria-hidden="true"
+          />
+        </div>
+
+        {/* Metallic EMV chip */}
+        <div className="relative z-10 flex items-center justify-between py-2">
+          <div
+            aria-hidden="true"
+            className="h-7 w-10 rounded-md border border-white/25 bg-gradient-to-br from-[#D8E2DD] via-[#9EABA4] to-[#6E7A74] opacity-90"
+          />
+          <span className="rounded-full border border-[#B9FF00]/30 bg-[#075B3C]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#B9FF00]">
+            VIRTUAL
+          </span>
+        </div>
+
+        <div className="relative z-10 flex items-end justify-between">
+          <div className="space-y-0.5">
+            <p className="font-mono text-[12px] tracking-[0.22em] text-white/85 sm:text-[13px]">
+              •••• •••• •••• 4820
+            </p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/50">
+              WALK MULTIMOEDA
+            </p>
+          </div>
+          <div className="flex items-center gap-1 text-[10px] font-semibold text-white/75">
+            <span>EUR</span>
+            <span className="text-[#B9FF00]">·</span>
+            <span>USD</span>
+            <span className="text-[#B9FF00]">·</span>
+            <span>GBP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function WelcomeVisualStage({
   stage,
@@ -45,8 +124,8 @@ export function WelcomeVisualStage({
 
   const translateX = useTransform(springX, [-0.5, 0.5], [-8, 8]);
   const translateY = useTransform(springY, [-0.5, 0.5], [-6, 6]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-2.5, 2.5]);
-  const rotateX = useTransform(springY, [-0.5, 0.5], [2.2, -2.2]);
+  const rotateY = useTransform(springX, [-0.5, 0.5], [-3, 3]);
+  const rotateX = useTransform(springY, [-0.5, 0.5], [2.4, -2.4]);
 
   const parallaxActive = finePointer && !prefersReducedMotion;
 
@@ -77,8 +156,8 @@ export function WelcomeVisualStage({
     : {
         enter: (dir: 1 | -1) => ({
           opacity: 0,
-          x: dir > 0 ? 34 : -34,
-          scale: 0.965,
+          x: dir > 0 ? 30 : -30,
+          scale: 0.96,
         }),
         center: {
           opacity: 1,
@@ -87,29 +166,19 @@ export function WelcomeVisualStage({
         },
         exit: (dir: 1 | -1) => ({
           opacity: 0,
-          x: dir > 0 ? -28 : 28,
-          scale: 0.975,
+          x: dir > 0 ? -24 : 24,
+          scale: 0.97,
         }),
       };
 
   return (
     <div
-      className="relative mx-auto flex w-full max-w-[360px] items-center justify-center sm:max-w-[430px] lg:max-w-[560px]"
+      className="relative mx-auto flex w-full max-w-[360px] items-center justify-center sm:max-w-[440px] lg:max-w-[520px]"
       style={{ perspective: 1100 }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
-      {/* Subtle controlled WALK emerald studio illumination behind the 3D artwork */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[8%] inset-y-[10%] rounded-full"
-        style={{
-          background:
-            "radial-gradient(ellipse 68% 62% at 50% 52%, rgba(33, 245, 138, 0.13) 0%, rgba(0, 133, 66, 0.045) 46%, rgba(247, 248, 247, 0) 76%)",
-        }}
-      />
-
-      {/* Hidden preload references for instant stage transitions without image flash */}
+      {/* Preload lightweight WebP visuals */}
       <div aria-hidden="true" className="sr-only">
         {WELCOME_STAGES.map((item) => (
           <Image
@@ -124,7 +193,6 @@ export function WelcomeVisualStage({
         ))}
       </div>
 
-      {/* Aspect-locked stage frame so 3D illustrations never consume the entire mobile viewport */}
       <motion.div
         style={
           parallaxActive
@@ -166,43 +234,29 @@ export function WelcomeVisualStage({
                 prefersReducedMotion
                   ? undefined
                   : {
-                      duration: 6.4,
+                      duration: 6.2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }
               }
-              className="relative aspect-[5/4] w-full max-w-[min(100%,calc(34dvh*1.25))] sm:max-w-[min(100%,calc(39dvh*1.25))] lg:max-w-[min(100%,560px)]"
+              className="relative flex aspect-[5/4] w-full max-w-[min(100%,calc(33dvh*1.25))] items-center justify-center sm:max-w-[min(100%,calc(38dvh*1.25))] lg:max-w-[480px]"
             >
-              <Image
-                src={stage.imageSrc}
-                alt={stage.imageAlt}
-                width={stage.imageWidth}
-                height={stage.imageHeight}
-                unoptimized
-                priority
-                draggable={false}
-                className="h-full w-full select-none object-contain mix-blend-multiply"
-              />
-
-              {/* Stage 2: official WALK geometric brand etching aligned in exact perspective on the brushed-titanium card */}
               {stage.visualKey === "card" ? (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[25.2%] top-[39.2%] flex h-[4.2%] origin-top-left -rotate-[15.6deg] items-center gap-[0.35rem] opacity-[0.94] sm:gap-2"
-                >
-                  <WalkBrandMark
-                    variant="card"
-                    size={24}
-                    decorative
-                    className="h-full w-auto text-[#21F58A] drop-shadow-[0_1px_6px_rgba(33,245,138,0.28)]"
-                  />
-                  <WalkLogo
-                    variant="light"
-                    showMark={false}
-                    className="!h-[72%] w-auto opacity-95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+                <DigitalWalkCardShowcase />
+              ) : (
+                <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#F4F6F5] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+                  <Image
+                    src={stage.imageSrc}
+                    alt={stage.imageAlt}
+                    width={stage.imageWidth}
+                    height={stage.imageHeight}
+                    unoptimized
+                    priority
+                    draggable={false}
+                    className="h-full w-full select-none object-contain mix-blend-multiply"
                   />
                 </div>
-              ) : null}
+              )}
             </motion.div>
           </motion.figure>
         </AnimatePresence>
