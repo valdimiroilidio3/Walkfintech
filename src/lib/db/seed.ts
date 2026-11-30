@@ -26,17 +26,29 @@ export function createDefaultAccountsForUser(
   db: SqlDatabase,
   userId: string,
   primaryCurrency: CurrencyCode = "EUR",
-  createdAt: string = new Date().toISOString()
+  createdAt: string = new Date().toISOString(),
+  deterministicDemo = false
 ): Record<CurrencyCode, string> {
   const stmt = db.prepare(`
     INSERT INTO accounts (id, user_id, currency, account_number, status, is_primary, created_at)
     VALUES (?, ?, ?, ?, 'active', ?, ?)
   `);
 
+  const demoAccountSuffixes: Record<CurrencyCode, string> = {
+    EUR: "WALK0001",
+    USD: "WALK0002",
+    GBP: "WALK0003",
+    MZN: "WALK0004",
+  };
+
   const ids = {} as Record<CurrencyCode, string>;
   for (const currency of SUPPORTED_CURRENCIES) {
-    const id = generateId("acc");
-    const suffix = id.slice(-8).toUpperCase();
+    const id = deterministicDemo
+      ? `acc_walk_demo_${currency.toLowerCase()}`
+      : generateId("acc");
+    const suffix = deterministicDemo
+      ? demoAccountSuffixes[currency]
+      : id.slice(-8).toUpperCase();
     stmt.run(
       id,
       userId,
@@ -71,12 +83,16 @@ function insertSeedTransactionWithLedger(
   accountId: string,
   spec: SeedTxSpec,
   cardId: string | null,
-  seq: number
+  seq: number,
+  deterministicDemo: boolean
 ): void {
-  const txId = generateId("tx");
+  const codeNum = String(1000 + seq);
+  const txId = deterministicDemo
+    ? `tx_walk_demo_${codeNum}`
+    : generateId("tx");
   const createdAt = daysAgoIso(spec.daysAgo, spec.hoursOffset ?? 11);
   const feeMinor = spec.feeMinor ?? 0;
-  const reference = `WLK-DEMO-${String(1000 + seq)}`;
+  const reference = `WLK-DEMO-${codeNum}`;
 
   db.prepare(`
     INSERT INTO transactions (
@@ -116,8 +132,15 @@ function insertSeedTransactionWithLedger(
   const systemCode =
     spec.direction === "credit" ? "SYS_DEMO_INFLOW" : "SYS_DEMO_SETTLEMENT";
 
-  ledgerStmt.run(generateId("ldg"), txId, accountId, null, spec.currency, userDelta, createdAt);
-  ledgerStmt.run(generateId("ldg"), txId, null, systemCode, spec.currency, -userDelta, createdAt);
+  const userLedgerId = deterministicDemo
+    ? `ldg_walk_demo_${codeNum}_u`
+    : generateId("ldg");
+  const sysLedgerId = deterministicDemo
+    ? `ldg_walk_demo_${codeNum}_s`
+    : generateId("ldg");
+
+  ledgerStmt.run(userLedgerId, txId, accountId, null, spec.currency, userDelta, createdAt);
+  ledgerStmt.run(sysLedgerId, txId, null, systemCode, spec.currency, -userDelta, createdAt);
 }
 
 /**
@@ -145,9 +168,11 @@ export function seedDemoUserAccount(
   password: string,
   fullName: string
 ): string {
+  const isCanonicalDemo = email.toLowerCase() === DEMO_USER_EMAIL;
+
   return runInTransaction((db) => {
     const now = new Date().toISOString();
-    const userId = generateId("usr");
+    const userId = isCanonicalDemo ? "usr_walk_demo_daniel" : generateId("usr");
     const passwordHash = hashPassword(password);
 
     db.prepare(`
@@ -160,11 +185,21 @@ export function seedDemoUserAccount(
       ) VALUES (?, ?, ?, 1, ?, ?, 'Portugal', 'EUR', 0, 6, 1, 'demo_only', 500000, NULL, NULL, 0, 1, ?, ?, 1, ?, ?)
     `).run(userId, email, passwordHash, fullName, "+351 910 000 000", now, now, daysAgoIso(65), now);
 
-    const accounts = createDefaultAccountsForUser(db, userId, "EUR", daysAgoIso(65));
+    const accounts = createDefaultAccountsForUser(
+      db,
+      userId,
+      "EUR",
+      daysAgoIso(65),
+      isCanonicalDemo
+    );
 
-    // Create 2 conceptual WALK cards (1 physical WALK Dark, 1 virtual WALK Plus)
-    const cardPhysicalId = generateId("crd");
-    const cardVirtualId = generateId("crd");
+    // Create conceptual WALK cards (physical, virtual, disposable)
+    const cardPhysicalId = isCanonicalDemo
+      ? "crd_walk_demo_physical"
+      : generateId("crd");
+    const cardVirtualId = isCanonicalDemo
+      ? "crd_walk_demo_virtual"
+      : generateId("crd");
 
     db.prepare(`
       INSERT INTO cards (
@@ -234,7 +269,9 @@ export function seedDemoUserAccount(
       daysAgoIso(45)
     );
 
-    const cardDisposableId = crypto.randomUUID();
+    const cardDisposableId = isCanonicalDemo
+      ? "crd_walk_demo_disposable"
+      : crypto.randomUUID();
     db.prepare(`
       INSERT INTO cards (
         id, user_id, account_id, label, holder_name, tier, kind,
@@ -582,7 +619,8 @@ export function seedDemoUserAccount(
         accounts[spec.currency],
         spec,
         cardId,
-        idx + 1
+        idx + 1,
+        isCanonicalDemo
       );
     });
 
@@ -594,7 +632,7 @@ export function seedDemoUserAccount(
     `);
 
     benStmt.run(
-      generateId("ben"),
+      isCanonicalDemo ? "ben_walk_demo_1" : generateId("ben"),
       userId,
       "João Matola",
       "Millennium BIM (Demo)",
@@ -606,7 +644,7 @@ export function seedDemoUserAccount(
       daysAgoIso(40)
     );
     benStmt.run(
-      generateId("ben"),
+      isCanonicalDemo ? "ben_walk_demo_2" : generateId("ben"),
       userId,
       "Sofia Almeida",
       "Banco BPI (Demo)",
@@ -618,7 +656,7 @@ export function seedDemoUserAccount(
       daysAgoIso(35)
     );
     benStmt.run(
-      generateId("ben"),
+      isCanonicalDemo ? "ben_walk_demo_3" : generateId("ben"),
       userId,
       "Elena Vance",
       "Barclays UK (Demo)",
@@ -630,7 +668,7 @@ export function seedDemoUserAccount(
       daysAgoIso(22)
     );
     benStmt.run(
-      generateId("ben"),
+      isCanonicalDemo ? "ben_walk_demo_4" : generateId("ben"),
       userId,
       "Northbridge Studio",
       "Mercury US (Demo)",
@@ -654,9 +692,16 @@ export function seedDemoUserAccount(
       ["Compras", 25000],
       ["Outros", 20000],
     ];
-    for (const [cat, limit] of budgetSeed) {
-      budgetStmt.run(generateId("bdg"), userId, cat, limit, daysAgoIso(30), now);
-    }
+    budgetSeed.forEach(([cat, limit], idx) => {
+      budgetStmt.run(
+        isCanonicalDemo ? `bdg_walk_demo_${idx + 1}` : generateId("bdg"),
+        userId,
+        cat,
+        limit,
+        daysAgoIso(30),
+        now
+      );
+    });
 
     // Seed Scheduled Payment
     const nextWeek = new Date(Date.now() + 7 * 86400 * 1000).toISOString();
@@ -666,7 +711,7 @@ export function seedDemoUserAccount(
         currency, amount_minor, frequency, next_run_at, status, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, 'EUR', ?, 'monthly', ?, 'scheduled', ?)
     `).run(
-      generateId("spay"),
+      isCanonicalDemo ? "spay_walk_demo_1" : generateId("spay"),
       userId,
       accounts.EUR,
       "EDP Comercial (Demo)",
@@ -683,7 +728,7 @@ export function seedDemoUserAccount(
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     notifStmt.run(
-      generateId("ntf"),
+      isCanonicalDemo ? "ntf_walk_demo_1" : generateId("ntf"),
       userId,
       "system",
       "Ambiente de Demonstração WALK ativo",
@@ -693,7 +738,7 @@ export function seedDemoUserAccount(
       daysAgoIso(0, 7)
     );
     notifStmt.run(
-      generateId("ntf"),
+      isCanonicalDemo ? "ntf_walk_demo_2" : generateId("ntf"),
       userId,
       "transaction",
       "Transferência recebida de +500,00 EUR",
@@ -703,7 +748,7 @@ export function seedDemoUserAccount(
       daysAgoIso(1, 15)
     );
     notifStmt.run(
-      generateId("ntf"),
+      isCanonicalDemo ? "ntf_walk_demo_3" : generateId("ntf"),
       userId,
       "security",
       "Recomendação: ativa uma Passkey",
@@ -718,7 +763,7 @@ export function seedDemoUserAccount(
       INSERT INTO security_events (id, user_id, event_type, severity, summary, ip_address, user_agent, created_at)
       VALUES (?, ?, 'account_initialized', 'info', ?, '127.0.0.1', 'WALK Demo Seeder', ?)
     `).run(
-      generateId("sec"),
+      isCanonicalDemo ? "sec_walk_demo_1" : generateId("sec"),
       userId,
       "Conta de demonstração inicializada com ledger equilibrado em 4 moedas.",
       daysAgoIso(65)
@@ -728,7 +773,7 @@ export function seedDemoUserAccount(
       INSERT INTO audit_events (id, user_id, action, entity_type, entity_id, status, details, created_at)
       VALUES (?, ?, 'demo.seed', 'user', ?, 'success', ?, ?)
     `).run(
-      generateId("aud"),
+      isCanonicalDemo ? "aud_walk_demo_1" : generateId("aud"),
       userId,
       userId,
       "Contas EUR, USD, GBP e MZN criadas com 24 movimentos auditáveis no ledger.",

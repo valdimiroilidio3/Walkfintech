@@ -317,6 +317,65 @@ export interface TransactionRecord {
   updatedAt: string;
 }
 
+export interface TransactionAccountContext {
+  currency: CurrencyCode;
+  accountLabel: string;
+  maskedNumber: string;
+  isPrimary: boolean;
+}
+
+export interface TransactionCardContext {
+  label: string;
+  last4: string;
+  kind: CardKind;
+}
+
+export interface TransactionBeneficiaryContext {
+  id: string;
+  name: string;
+  bankName: string;
+  country: string;
+  currency: CurrencyCode;
+  maskedAccount: string;
+}
+
+export interface TransactionFxContext {
+  fromCurrency: CurrencyCode;
+  toCurrency: CurrencyCode;
+  sourceAmountMinor: number;
+  feeMinor: number;
+  netSourceAmountMinor: number;
+  receiveAmountMinor: number;
+  offeredRateDisplay: string;
+  providerName: string;
+  isSynthetic: boolean;
+}
+
+export interface TransactionCapabilities {
+  canSettle: boolean;
+  canCancel: boolean;
+  canFail: boolean;
+  canDownloadReceipt: boolean;
+  canShare: boolean;
+  canCopyReference: boolean;
+  canReportProblem: boolean;
+  canViewBeneficiary: boolean;
+  canRetry: boolean;
+  retryHref: string | null;
+}
+
+export interface TransactionDetailPayload {
+  transaction: TransactionRecord;
+  ledgerEntries: LedgerEntryRecord[];
+  account: TransactionAccountContext | null;
+  card: TransactionCardContext | null;
+  beneficiary: TransactionBeneficiaryContext | null;
+  fxConversion: TransactionFxContext | null;
+  failureReason: string | null;
+  completedAt: string | null;
+  capabilities: TransactionCapabilities;
+}
+
 export interface BeneficiaryRecord {
   id: string;
   userId: string;

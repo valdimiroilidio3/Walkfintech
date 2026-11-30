@@ -407,6 +407,9 @@ export default function MovimentosPage() {
 
       <TransactionDetailModal
         transactionId={selectedTxId}
+        previewTransaction={
+          items.find((item) => item.id === selectedTxId) ?? null
+        }
         onClose={() => setSelectedTxId(null)}
         onUpdated={() => {
           notifyFinancialMutation();
