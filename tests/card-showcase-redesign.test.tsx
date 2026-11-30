@@ -1,0 +1,336 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NextRequest } from "next/server";
+import { WalkCard } from "@/components/cards/WalkCard";
+import { WalkWalletCardSelector } from "@/components/cards/WalkCardSelector";
+import { CardWalletDeck } from "@/components/app/CardWalletDeck";
+import { POST as revealCardPOST } from "@/app/api/cards/[id]/reveal/route";
+import { getDb, resetDbConnectionForTests } from "@/lib/db";
+import { registerUser } from "@/lib/services/auth.service";
+import {
+  createUserCard,
+  listUserCards,
+  updateUserCard,
+} from "@/lib/services/card.service";
+import { getUserAccounts } from "@/lib/services/ledger.service";
+import type { AccountSummary, CardRecord } from "@/lib/types";
+
+const SAMPLE_ACCOUNTS: AccountSummary[] = [
+  {
+    id: "acc_eur",
+    userId: "usr_demo",
+    currency: "EUR",
+    accountNumber: "DEMO-PT50-0000-1234-5678",
+    status: "active",
+    balanceMinor: 342050,
+    pendingDebitMinor: 0,
+    availableMinor: 342050,
+    isPrimary: true,
+    createdAt: "2026-01-01T10:00:00.000Z",
+  },
+];
+
+const SAMPLE_CARDS: CardRecord[] = [
+  {
+    id: "crd_travel",
+    userId: "usr_demo",
+    accountId: "acc_eur",
+    label: "WALK Online & Viagens",
+    holderName: "INES FERREIRA",
+    tier: "walk_black",
+    kind: "virtual",
+    network: "visa",
+    cardFunction: "debit",
+    planTier: "premium",
+    colorPreset: "midnight_blue",
+    customIcon: "plane",
+    customIconPosition: "top-right",
+    status: "active",
+    last4: "9047",
+    expiryDisplay: "11/28",
+    material: "matte_titanium",
+    accent: "silver",
+    monthlyLimitMinor: 150000,
+    dailyLimitMinor: 50000,
+    spentThisMonthMinor: 24500,
+    onlinePaymentsEnabled: true,
+    internationalEnabled: true,
+    contactlessEnabled: true,
+    atmEnabled: false,
+    orderStatus: null,
+    shippingCity: null,
+    createdAt: "2026-01-10T10:00:00.000Z",
+  },
+  {
+    id: "crd_pearl",
+    userId: "usr_demo",
+    accountId: "acc_eur",
+    label: "WALK Cartão Principal com Nome Muito Longo para Truncagem",
+    holderName: "INES FERREIRA",
+    tier: "walk_pearl",
+    kind: "physical",
+    network: "mastercard",
+    cardFunction: "credit",
+    planTier: "metal",
+    colorPreset: "classic_pearl",
+    status: "frozen",
+    last4: "4829",
+    expiryDisplay: "08/29",
+    material: "polymer",
+    accent: "emerald",
+    monthlyLimitMinor: 250000,
+    dailyLimitMinor: 80000,
+    spentThisMonthMinor: 12000,
+    onlinePaymentsEnabled: true,
+    internationalEnabled: true,
+    contactlessEnabled: false,
+    atmEnabled: true,
+    orderStatus: "delivered_demo",
+    shippingCity: "Lisboa",
+    createdAt: "2026-01-05T10:00:00.000Z",
+  },
+];
+
+function authedRevealRequest(cardId: string, token?: string) {
+  const headers = new Headers();
+  headers.set("content-type", "application/json");
+  headers.set("origin", "http://localhost:3000");
+  headers.set("host", "localhost:3000");
+  if (token) {
+    headers.set("cookie", `walk_session=${token}`);
+  }
+  return new NextRequest(`http://localhost:3000/api/cards/${cardId}/reveal`, {
+    method: "POST",
+    headers,
+  });
+}
+
+describe("WALK Fintech — Cards Showcase Redesign", () => {
+  let tempDbPath = "";
+
+  beforeEach(() => {
+    resetDbConnectionForTests();
+    tempDbPath = path.join(
+      os.tmpdir(),
+      `walk-card-showcase-test-${Date.now()}-${Math.random().toString(36).slice(2)}.sqlite`
+    );
+    process.env.WALK_DB_PATH = tempDbPath;
+  });
+
+  afterEach(() => {
+    resetDbConnectionForTests();
+    delete process.env.WALK_DB_PATH;
+    if (tempDbPath && fs.existsSync(tempDbPath)) {
+      fs.rmSync(tempDbPath, { force: true });
+    }
+  });
+
+  it("removes WALK ONLINE & VIAGENS from the card face while preserving essential elements", () => {
+    const html = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_black"
+        material="matte_titanium"
+        accent="silver"
+        holderName="INES FERREIRA"
+        last4="9047"
+        expiryDisplay="11/28"
+        label="WALK Online & Viagens"
+        currency="EUR"
+        kind="virtual"
+        network="visa"
+        cardFunction="debit"
+        planTier="premium"
+        colorPreset="midnight_blue"
+        customIcon="plane"
+        customIconPosition="top-right"
+        contactlessEnabled={true}
+        showcase
+      />
+    );
+
+    // Card nickname clutter must never appear on the physical card face
+    expect(html.toUpperCase()).not.toContain("ONLINE & VIAGENS");
+    expect(html).not.toContain("WALK Online &amp; Viagens");
+
+    // Essential elements remain intact with crisp typography
+    expect(html).toContain("•••• •••• •••• 9047");
+    expect(html).toContain("INES FERREIRA");
+    expect(html).toContain("11/28");
+    expect(html).toContain("Titular");
+    expect(html).toContain("Val.");
+    expect(html).toContain("tabular-nums");
+    expect(html).toContain("whitespace-nowrap truncate");
+    expect(html).toContain('data-testid="walk-card-contactless"');
+    expect(html).toContain('data-testid="walk-card-brand-watermark"');
+    expect(html).toContain('data-engraved="true"');
+    expect(html).toContain('stroke-width="1.45"');
+    expect(html).toContain('data-showcase="true"');
+    expect(html).toContain("aspect-[1.586/1]");
+
+    // Security invariant: never fabricate real 16-digit PAN or 3-digit CVV
+    expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+    expect(html).not.toMatch(/CVV\s+\d{3}/i);
+  });
+
+  it("hides contactless icon when contactlessEnabled is false and keeps high contrast on Pearl light cards", () => {
+    const html = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_pearl"
+        material="polymer"
+        accent="emerald"
+        holderName="INES FERREIRA"
+        last4="4829"
+        expiryDisplay="08/29"
+        label="WALK Principal"
+        currency="EUR"
+        kind="physical"
+        network="mastercard"
+        cardFunction="credit"
+        colorPreset="classic_pearl"
+        contactlessEnabled={false}
+        showcase
+      />
+    );
+
+    expect(html).not.toContain('data-testid="walk-card-contactless"');
+    expect(html).toContain("#003328");
+    expect(html).toContain("4829");
+  });
+
+  it("renders refined responsive selector strip with truncation, network, last4, and active green highlight", () => {
+    const html = renderToStaticMarkup(
+      <WalkWalletCardSelector
+        cards={SAMPLE_CARDS}
+        accounts={SAMPLE_ACCOUNTS}
+        selectedId="crd_travel"
+        onSelect={() => {}}
+      />
+    );
+
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain("md:grid md:grid-cols-2 xl:grid-cols-3");
+    expect(html).toContain("WALK Online &amp; Viagens");
+    expect(html).toContain("•••• 9047");
+    expect(html).toContain("VISA");
+    expect(html).toContain("MC");
+    expect(html).toContain("Ativo");
+    expect(html).toContain("Bloqueado");
+    expect(html).toContain("border-walk-green");
+    expect(html).toContain("ring-2 ring-walk-green/25");
+  });
+
+  it("renders dominant showcase stage and Ver números control in CardWalletDeck", () => {
+    const html = renderToStaticMarkup(
+      <CardWalletDeck
+        cards={SAMPLE_CARDS}
+        accounts={SAMPLE_ACCOUNTS}
+        selectedId="crd_travel"
+        onSelect={() => {}}
+      />
+    );
+
+    expect(html).toContain('data-testid="walk-card-showcase-stage"');
+    expect(html).toContain('data-showcase="true"');
+    expect(html).toContain('data-testid="wallet-deck-view-numbers"');
+    expect(html).toContain("Ver números");
+    expect(html).toContain("Detalhes autorizados");
+    expect(html).toContain("Personalizar cartão");
+    expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+    expect(html).not.toMatch(/CVV\s+\d{3}/i);
+  });
+
+  it("enforces auth, ownership, cancelled guard, no-store headers, and honest Demo PCI disclosure on POST /api/cards/[id]/reveal", async () => {
+    const ownerAuth = await registerUser({
+      fullName: "Inês Ferreira",
+      email: "ines.reveal@walkfintech.test",
+      password: "WalkPassword123!",
+      country: "Portugal",
+      ipAddress: "127.0.0.1",
+      userAgent: "vitest",
+    });
+    const otherAuth = await registerUser({
+      fullName: "Outro Utilizador",
+      email: "other.reveal@walkfintech.test",
+      password: "WalkPassword123!",
+      country: "Portugal",
+      ipAddress: "127.0.0.1",
+      userAgent: "vitest",
+    });
+
+    const ownerAccounts = getUserAccounts(ownerAuth.user.id);
+    const created = createUserCard({
+      userId: ownerAuth.user.id,
+      accountId: ownerAccounts[0].id,
+      label: "WALK Online & Viagens",
+      tier: "walk_black",
+      kind: "virtual",
+      network: "visa",
+      cardFunction: "debit",
+      monthlyLimitMinor: 150000,
+      dailyLimitMinor: 50000,
+    });
+
+    // 1. Unauthenticated -> 401
+    const unauthRes = await revealCardPOST(authedRevealRequest(created.id), {
+      params: Promise.resolve({ id: created.id }),
+    });
+    expect(unauthRes.status).toBe(401);
+
+    // 2. Another user -> 403
+    const forbiddenRes = await revealCardPOST(
+      authedRevealRequest(created.id, otherAuth.sessionToken),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(forbiddenRes.status).toBe(403);
+
+    // 3. Authenticated owner -> 200 with honest Demo PCI disclosure & no-store headers
+    const okRes = await revealCardPOST(
+      authedRevealRequest(created.id, ownerAuth.sessionToken),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get("cache-control")).toContain("no-store");
+
+    const okJson = await okRes.json();
+    expect(okJson.details.cardId).toBe(created.id);
+    expect(okJson.details.last4).toBe(created.last4);
+    expect(okJson.details.maskedPan).toBe(`•••• •••• •••• ${created.last4}`);
+    expect(okJson.details.expiryDisplay).toBe(created.expiryDisplay);
+    expect(okJson.details.holderName).toBe(created.holderName);
+    expect(okJson.details.isDemoMode).toBe(true);
+    expect(okJson.details.fullPanAvailable).toBe(false);
+    expect(okJson.details.cvvAvailable).toBe(false);
+    expect(okJson.details.ttlSeconds).toBe(60);
+    expect(Date.parse(okJson.details.expiresAt)).toBeGreaterThan(
+      Date.parse(okJson.details.revealedAt)
+    );
+
+    // Audit log recorded without leaking PAN/CVV
+    const db = getDb();
+    const audit = db
+      .prepare(
+        "SELECT action, details FROM audit_events WHERE user_id = ? AND entity_id = ? AND action = 'card_details_revealed'"
+      )
+      .get(ownerAuth.user.id, created.id) as
+      | { action: string; details: string }
+      | undefined;
+    expect(audit).toBeDefined();
+    expect(audit?.details).not.toMatch(/\b\d{16}\b/);
+    expect(audit?.details).not.toMatch(/CVV\s+\d{3}/i);
+
+    // 4. Cancelled card -> 400
+    const cards = listUserCards(ownerAuth.user.id);
+    const cardToCancel = cards.find((c) => c.id === created.id)!;
+    updateUserCard(ownerAuth.user.id, cardToCancel.id, { status: "cancelled" });
+    const cancelledRes = await revealCardPOST(
+      authedRevealRequest(created.id, ownerAuth.sessionToken),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(cancelledRes.status).toBe(400);
+  });
+});

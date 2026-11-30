@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
+  Check,
+  Clock,
+  Copy,
+  EyeOff,
   Info,
   Lock,
   Plus,
@@ -38,7 +42,12 @@ import {
   resolveCardCurrency,
   resolveCardEffectiveStatus,
 } from "@/lib/wallet-helpers";
-import type { AccountSummary, CardRecord, CurrencyCode } from "@/lib/types";
+import type {
+  AccountSummary,
+  AuthorizedCardRevealData,
+  CardRecord,
+  CurrencyCode,
+} from "@/lib/types";
 
 export interface CardWalletDeckProps {
   cards: CardRecord[];
@@ -81,12 +90,69 @@ export function CardWalletDeck({
   const [flipped, setFlipped] = useState(false);
   const [localMaskSensitive, setLocalMaskSensitive] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [revealedNumbers, setRevealedNumbers] =
+    useState<AuthorizedCardRevealData | null>(null);
+  const [revealLoading, setRevealLoading] = useState(false);
+  const [revealError, setRevealError] = useState<string | null>(null);
+  const [revealSecondsLeft, setRevealSecondsLeft] = useState(0);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     card: CardRecord;
     nextStatus: "active" | "frozen" | "cancelled";
   } | null>(null);
 
   const maskSensitive = hideBalances || localMaskSensitive;
+
+  const hideRevealedNumbers = useCallback(() => {
+    setRevealedNumbers(null);
+    setRevealError(null);
+    setRevealSecondsLeft(0);
+    setCopiedField(null);
+  }, []);
+
+  // Controlled exposure timeout: automatically hides authorized card numbers
+  // once the server-issued TTL expires and clears memory on unmount.
+  useEffect(() => {
+    if (!revealedNumbers) return;
+    const expiresMs = Date.parse(revealedNumbers.expiresAt);
+    if (!Number.isFinite(expiresMs)) return;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((expiresMs - Date.now()) / 1000));
+      setRevealSecondsLeft(remaining);
+      if (remaining <= 0) {
+        setRevealedNumbers(null);
+        setCopiedField(null);
+      }
+    };
+
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [revealedNumbers]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyValue = useCallback(async (field: string, value: string) => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedField(null);
+      }, 2000);
+    } catch {
+      // Clipboard access denied by browser policy; keep UI calm without leaking data.
+    }
+  }, []);
 
   if (loading) {
     return (
@@ -147,17 +213,61 @@ export function CardWalletDeck({
     accounts,
     "EUR"
   );
+  const activeRevealed =
+    revealedNumbers &&
+    revealedNumbers.cardId === activeCard.id &&
+    !hideBalances
+      ? revealedNumbers
+      : null;
+
+  async function handleToggleNumbers() {
+    if (activeRevealed) {
+      hideRevealedNumbers();
+      return;
+    }
+
+    setRevealLoading(true);
+    setRevealError(null);
+    try {
+      const res = await fetch(
+        `/api/cards/${encodeURIComponent(activeCard.id)}/reveal`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.details) {
+        setRevealError(
+          data.error ||
+            "Não foi possível autorizar a visualização dos números do cartão."
+        );
+        return;
+      }
+      setLocalMaskSensitive(false);
+      setRevealedNumbers(data.details as AuthorizedCardRevealData);
+      setRevealSecondsLeft(data.details.ttlSeconds ?? 60);
+    } catch {
+      setRevealError(
+        "Falha de ligação ao validar a autorização para visualizar os dados."
+      );
+    } finally {
+      setRevealLoading(false);
+    }
+  }
 
   async function executeConfirmedStatusChange() {
     if (!confirmAction || !onChangeStatus) return;
     const { card, nextStatus } = confirmAction;
     setConfirmAction(null);
+    hideRevealedNumbers();
     await onChangeStatus(card, nextStatus);
   }
 
   return (
     <div className="space-y-4">
-      {/* Keyboard-Accessible Horizontal Card Selector Rail */}
+      {/* Keyboard-Accessible Responsive Card Selector Rail */}
       <WalkWalletCardSelector
         cards={cards}
         accounts={accounts}
@@ -167,6 +277,7 @@ export function CardWalletDeck({
         onSelect={(cardId) => {
           onSelect(cardId);
           setFlipped(false);
+          hideRevealedNumbers();
         }}
       />
 
@@ -176,42 +287,71 @@ export function CardWalletDeck({
         className="overflow-hidden border-walk-border bg-walk-surface"
       >
         {/* Deep Forest Showcase Stage */}
-        <div className="walk-balance-hero relative px-5 sm:px-7 py-6 sm:py-8 text-white space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+        <div
+          data-testid="walk-card-showcase-stage"
+          className="walk-balance-hero relative px-4 sm:px-8 lg:px-10 py-6 sm:py-9 text-white space-y-6"
+        >
+          {/* Subtle calibrated ambient spotlight behind the featured card */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(62% 54% at 50% 42%, rgba(25, 216, 63, 0.10) 0%, rgba(0, 133, 66, 0.04) 44%, transparent 74%)",
+            }}
+          />
+
+          {/* Clean Top Context Header (card name lives here, never cluttering the card face) */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h2 className="text-sm sm:text-[15px] font-semibold text-white tracking-tight truncate max-w-[240px] sm:max-w-[320px]">
+                {activeCard.label}
+              </h2>
               <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
-              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-                {activeCard.kind === "virtual" ? "Cartão virtual" : "Cartão físico"}{" "}
+              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90">
+                {activeCard.kind === "disposable"
+                  ? "Descartável"
+                  : activeCard.kind === "virtual"
+                    ? "Cartão virtual"
+                    : "Cartão físico"}{" "}
                 · {cardCurrency}
               </span>
-              <span className="hidden sm:inline-flex rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+              <span className="hidden md:inline-flex rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-white/75">
                 {activeSpec.name} — {activeSpec.edition}
               </span>
             </div>
 
-            <span className="text-[11px] font-mono text-white/60">
+            <span className="text-[11px] font-mono text-white/65 tabular-nums">
               {flipped ? "Verso" : "Frente"} ·{" "}
               {maskSensitive ? "Dados ocultos" : "Últimos 4 visíveis"}
             </span>
           </div>
 
-          <div className="flex justify-center py-2">
+          {/* Dominant Centerpiece Card Display (1.586:1 physical ratio) */}
+          <div className="relative z-10 flex justify-center py-2 sm:py-4">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeCard.id}
                 initial={
                   prefersReducedMotion
                     ? false
-                    : { opacity: 0.45, scale: 0.97, y: 8 }
+                    : { opacity: 0.45, scale: 0.98, y: 6 }
                 }
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={
                   prefersReducedMotion
                     ? undefined
-                    : { opacity: 0.45, scale: 0.97, y: -6 }
+                    : { opacity: 0.45, scale: 0.98, y: -4 }
                 }
-                transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" }}
-                className="w-full flex justify-center"
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.2,
+                  ease: "easeOut",
+                }}
+                className={`w-full flex justify-center ${
+                  prefersReducedMotion
+                    ? ""
+                    : "transition-[filter,opacity] duration-300"
+                } ${effectiveStatus === "frozen" ? "saturate-[0.82]" : ""}`}
               >
                 <WalkCard
                   tier={activeCard.tier}
@@ -235,9 +375,11 @@ export function CardWalletDeck({
                   customImageData={activeCard.customImageData}
                   customImageOpacity={activeCard.customImageOpacity}
                   studioDesign={activeCard.studioDesign}
+                  contactlessEnabled={activeCard.contactlessEnabled}
                   disposableUsesCount={activeCard.disposableUsesCount}
                   flipped={flipped}
                   maskSensitive={maskSensitive}
+                  showcase
                 />
               </motion.div>
             </AnimatePresence>
@@ -245,7 +387,7 @@ export function CardWalletDeck({
 
           {/* Identity Pills: Network + Debit/Credit + Plan + Format */}
           {(activeCard.network || activeCard.planTier || activeCard.kind === "disposable") && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
               {activeCard.network && (
                 <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-semibold text-white">
                   {CARD_NETWORK_SPECS[activeCard.network].name} ·{" "}
@@ -260,16 +402,23 @@ export function CardWalletDeck({
               <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-medium text-white/85">
                 {CARD_FORMAT_SPECS[activeCard.kind].name}
               </span>
-              {getCardColorPreset(activeCard.colorPreset) && (
+              {getCardColorPreset(
+                activeCard.studioDesign?.colorPreset ?? activeCard.colorPreset
+              ) && (
                 <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-white/80">
-                  {getCardColorPreset(activeCard.colorPreset)?.name}
+                  {
+                    getCardColorPreset(
+                      activeCard.studioDesign?.colorPreset ??
+                        activeCard.colorPreset
+                    )?.name
+                  }
                 </span>
               )}
             </div>
           )}
 
           {/* Status Context Message */}
-          <p className="text-center text-xs text-white/75 max-w-md mx-auto">
+          <p className="relative z-10 text-center text-xs text-white/75 max-w-md mx-auto">
             {statusMeta.shortDesc}
           </p>
 
@@ -277,7 +426,7 @@ export function CardWalletDeck({
           {activeCard.kind === "disposable" &&
             effectiveStatus === "active" &&
             onRegenerateDisposable && (
-              <div className="rounded-2xl border border-[#19D83F]/30 bg-[#00291F]/80 p-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative z-10 rounded-2xl border border-[#19D83F]/30 bg-[#00291F]/80 p-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs font-semibold flex items-center gap-1.5 text-[#7CF0B2]">
                     <RefreshCw className="h-3.5 w-3.5" />
@@ -286,7 +435,7 @@ export function CardWalletDeck({
                   <p className="text-[11px] text-white/75">
                     Os dados regeneram-se automaticamente após cada compra online.
                     Regenerações efetuadas:{" "}
-                    <strong className="font-mono text-white">
+                    <strong className="font-mono text-white tabular-nums">
                       {activeCard.disposableUsesCount ?? 0}
                     </strong>
                     .
@@ -316,40 +465,254 @@ export function CardWalletDeck({
             )}
 
           {/* Accessible Action Bar wired strictly to real card endpoints & safe toggles */}
-          <WalkCardActions
-            accountId={activeCard.accountId}
-            currency={cardCurrency}
-            effectiveStatus={effectiveStatus}
-            flipped={flipped}
-            onToggleFlip={() => setFlipped((v) => !v)}
-            sensitiveHidden={maskSensitive}
-            onToggleSensitive={() => setLocalMaskSensitive((v) => !v)}
-            detailsOpen={detailsOpen}
-            onToggleDetails={() => setDetailsOpen((v) => !v)}
-            customizeHref={`/app/cartoes/personalizar/${encodeURIComponent(activeCard.id)}`}
-            hasDraft={Boolean(activeCard.studioDraft)}
-            saving={saving}
-            onRequestFreezeToggle={
-              onChangeStatus
-                ? () =>
-                    setConfirmAction({
-                      card: activeCard,
-                      nextStatus:
-                        effectiveStatus === "frozen" ? "active" : "frozen",
-                    })
-                : undefined
-            }
-            onRequestCancel={
-              onChangeStatus
-                ? () =>
-                    setConfirmAction({
-                      card: activeCard,
-                      nextStatus: "cancelled",
-                    })
-                : undefined
-            }
-          />
+          <div className="relative z-10">
+            <WalkCardActions
+              accountId={activeCard.accountId}
+              currency={cardCurrency}
+              effectiveStatus={effectiveStatus}
+              flipped={flipped}
+              onToggleFlip={() => setFlipped((v) => !v)}
+              sensitiveHidden={maskSensitive}
+              onToggleSensitive={() => {
+                setLocalMaskSensitive((v) => {
+                  const next = !v;
+                  if (next) hideRevealedNumbers();
+                  return next;
+                });
+              }}
+              detailsOpen={detailsOpen}
+              onToggleDetails={() => setDetailsOpen((v) => !v)}
+              numbersRevealed={Boolean(activeRevealed)}
+              numbersLoading={revealLoading}
+              onToggleNumbers={handleToggleNumbers}
+              customizeHref={`/app/cartoes/personalizar/${encodeURIComponent(activeCard.id)}`}
+              hasDraft={Boolean(activeCard.studioDraft)}
+              saving={saving}
+              onRequestFreezeToggle={
+                onChangeStatus
+                  ? () =>
+                      setConfirmAction({
+                        card: activeCard,
+                        nextStatus:
+                          effectiveStatus === "frozen" ? "active" : "frozen",
+                      })
+                  : undefined
+              }
+              onRequestCancel={
+                onChangeStatus
+                  ? () =>
+                      setConfirmAction({
+                        card: activeCard,
+                        nextStatus: "cancelled",
+                      })
+                  : undefined
+              }
+            />
+          </div>
+
+          {revealError && (
+            <div
+              role="alert"
+              className="relative z-10 mx-auto max-w-xl rounded-xl border border-red-400/35 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-100 flex items-center justify-between gap-3"
+            >
+              <span>{revealError}</span>
+              <button
+                type="button"
+                onClick={() => setRevealError(null)}
+                className="shrink-0 text-[11px] font-semibold underline hover:text-white"
+              >
+                Fechar
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Controlled "Ver números" Authorized Panel (Time-Bounded, Copyable, Zero Fake PAN/CVV) */}
+        <AnimatePresence initial={false}>
+          {activeRevealed && (
+            <motion.div
+              data-testid="walk-card-numbers-panel"
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              animate={{ height: "auto", opacity: 1, y: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? undefined
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.22,
+                ease: "easeOut",
+              }}
+              className="overflow-hidden border-t border-walk-border bg-walk-surface"
+            >
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-walk-green-text">
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      Números e credenciais autorizadas
+                    </span>
+                    {activeRevealed.isDemoMode && (
+                      <span className="rounded-full border border-walk-green/25 bg-walk-green-soft px-2.5 py-0.5 text-[11px] font-semibold text-walk-green-text">
+                        Modo Demo · Proteção PCI
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-walk-ink-muted"
+                      aria-live="polite"
+                    >
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      Oculta em {revealSecondsLeft}s
+                    </span>
+                    <button
+                      type="button"
+                      onClick={hideRevealedNumbers}
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-walk-border bg-walk-surface-alt px-2.5 text-xs font-semibold text-walk-ink hover:border-walk-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                    >
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      Ocultar agora
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {/* Protected Card Number */}
+                  <div className="rounded-xl border border-walk-border bg-walk-surface-alt p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-walk-ink-muted">
+                        Número do cartão
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyValue("last4", activeRevealed.last4)
+                        }
+                        aria-label="Copiar últimos 4 dígitos do cartão"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                      >
+                        {copiedField === "last4" ? (
+                          <>
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Copiado
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Últimos 4
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="font-mono text-sm font-semibold tabular-nums text-walk-ink">
+                      {activeRevealed.maskedPan}
+                    </p>
+                    <p className="text-[11px] text-walk-ink-muted leading-snug">
+                      {activeRevealed.fullPanNotice}
+                    </p>
+                  </div>
+
+                  {/* Expiry Date */}
+                  <div className="rounded-xl border border-walk-border bg-walk-surface-alt p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-walk-ink-muted">
+                        Validade
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyValue("expiry", activeRevealed.expiryDisplay)
+                        }
+                        aria-label="Copiar validade do cartão"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                      >
+                        {copiedField === "expiry" ? (
+                          <>
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Copiado
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Copiar
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="font-mono text-sm font-semibold tabular-nums text-walk-ink">
+                      {activeRevealed.expiryDisplay}
+                    </p>
+                    <p className="text-[11px] text-walk-ink-muted">
+                      Formato MM/AA autorizado
+                    </p>
+                  </div>
+
+                  {/* Protected CVV */}
+                  <div className="rounded-xl border border-walk-border bg-walk-surface-alt p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-walk-ink-muted">
+                        Código de segurança (CVV)
+                      </p>
+                      <Lock
+                        className="h-3.5 w-3.5 text-walk-ink-muted"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="font-mono text-sm font-semibold tabular-nums text-walk-ink">
+                      CVV •••
+                    </p>
+                    <p className="text-[11px] text-walk-ink-muted leading-snug">
+                      {activeRevealed.cvvNotice}
+                    </p>
+                  </div>
+
+                  {/* Card Holder */}
+                  <div className="rounded-xl border border-walk-border bg-walk-surface-alt p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-walk-ink-muted">
+                        Titular
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyValue("holder", activeRevealed.holderName)
+                        }
+                        aria-label="Copiar nome do titular do cartão"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-walk-green-text hover:bg-walk-green-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green transition-colors"
+                      >
+                        {copiedField === "holder" ? (
+                          <>
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Copiado
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Copiar
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-sm font-semibold text-walk-ink truncate">
+                      {activeRevealed.holderName}
+                    </p>
+                    <p className="text-[11px] text-walk-ink-muted">
+                      {activeRevealed.network
+                        ? `${CARD_NETWORK_SPECS[activeRevealed.network].name} · ${CARD_FUNCTION_SPECS[activeRevealed.cardFunction].label}`
+                        : CARD_FORMAT_SPECS[activeRevealed.kind].name}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Authorized Details Expandable Drawer (Never exposes PAN/CVV) */}
         <AnimatePresence initial={false}>
