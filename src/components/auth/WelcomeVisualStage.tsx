@@ -100,6 +100,135 @@ function DigitalWalkCardShowcase() {
   );
 }
 
+/**
+ * Transparent 3D Digital Globe Showcase for stage 02/03 ("O teu dinheiro. O teu mundo.").
+ * Blends seamlessly into the #050907 background with zero white/grey box, featuring
+ * rotating meridians, independent orbital rings, floating currency nodes, and
+ * emerald/lime rim lighting — respecting `prefers-reduced-motion`.
+ */
+function DigitalWalkGlobeShowcase({
+  reducedMotion,
+}: {
+  reducedMotion: boolean;
+}) {
+  return (
+    <div
+      data-testid="welcome-globe-showcase"
+      role="img"
+      aria-label="Globo digital 3D WALK com órbitas financeiras e moedas globais"
+      className="relative flex h-full w-full items-center justify-center select-none"
+    >
+      {/* Subtle emerald ambient backlight integrated into #050907 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-4 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 48%, rgba(0, 133, 66, 0.24) 0%, rgba(0, 51, 40, 0.12) 48%, transparent 74%)",
+        }}
+      />
+
+      {/* Outer tilted orbital ring */}
+      <motion.div
+        aria-hidden="true"
+        animate={reducedMotion ? undefined : { rotate: 360 }}
+        transition={
+          reducedMotion
+            ? undefined
+            : { duration: 28, repeat: Infinity, ease: "linear" }
+        }
+        className="pointer-events-none absolute h-[84%] w-[84%] rounded-full border border-walk-green/25"
+        style={{
+          transform: "rotateX(68deg) rotateY(-14deg)",
+        }}
+      />
+
+      {/* Secondary counter-rotating orbital ring */}
+      <motion.div
+        aria-hidden="true"
+        animate={reducedMotion ? undefined : { rotate: -360 }}
+        transition={
+          reducedMotion
+            ? undefined
+            : { duration: 22, repeat: Infinity, ease: "linear" }
+        }
+        className="pointer-events-none absolute h-[74%] w-[74%] rounded-full border border-[#B9FF00]/20"
+        style={{
+          transform: "rotateX(72deg) rotateY(22deg)",
+        }}
+      />
+
+      {/* 3D Digital Globe Sphere */}
+      <div
+        className="relative h-[64%] aspect-square rounded-full overflow-hidden border border-walk-green/35 shadow-[0_24px_64px_rgba(0,0,0,0.65),inset_0_1px_24px_rgba(185,255,0,0.08)]"
+        style={{
+          background:
+            "radial-gradient(circle at 34% 28%, #0E3B27 0%, #071A12 46%, #040907 100%)",
+        }}
+      >
+        {/* Rotating latitude/longitude wireframe */}
+        <motion.svg
+          viewBox="0 0 200 200"
+          fill="none"
+          aria-hidden="true"
+          animate={reducedMotion ? undefined : { rotate: 360 }}
+          transition={
+            reducedMotion
+              ? undefined
+              : { duration: 42, repeat: Infinity, ease: "linear" }
+          }
+          className="absolute inset-0 h-full w-full opacity-55"
+        >
+          <circle cx="100" cy="100" r="98" stroke="#008542" strokeOpacity="0.35" strokeWidth="1" />
+          <ellipse cx="100" cy="100" rx="64" ry="98" stroke="#008542" strokeOpacity="0.38" strokeWidth="1" />
+          <ellipse cx="100" cy="100" rx="30" ry="98" stroke="#B9FF00" strokeOpacity="0.22" strokeWidth="1" />
+          <ellipse cx="100" cy="100" rx="98" ry="64" stroke="#008542" strokeOpacity="0.32" strokeWidth="1" />
+          <ellipse cx="100" cy="100" rx="98" ry="28" stroke="#B9FF00" strokeOpacity="0.2" strokeWidth="1" />
+          <line x1="2" y1="100" x2="198" y2="100" stroke="#008542" strokeOpacity="0.35" strokeWidth="1" />
+          <line x1="100" y1="2" x2="100" y2="198" stroke="#008542" strokeOpacity="0.35" strokeWidth="1" />
+        </motion.svg>
+
+        {/* Subtle emerald surface sheen */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 28% 24%, rgba(185, 255, 0, 0.14) 0%, rgba(0, 133, 66, 0.08) 38%, transparent 66%)",
+          }}
+        />
+      </div>
+
+      {/* Floating currency nodes */}
+      {[
+        { symbol: "€", pos: "top-[12%] left-[16%]", delay: 0 },
+        { symbol: "$", pos: "top-[18%] right-[14%]", delay: 0.8 },
+        { symbol: "£", pos: "bottom-[16%] left-[18%]", delay: 1.4 },
+        { symbol: "MT", pos: "bottom-[14%] right-[16%]", delay: 2.0 },
+      ].map((node) => (
+        <motion.div
+          key={node.symbol}
+          aria-hidden="true"
+          animate={reducedMotion ? undefined : { y: [0, -6, 0] }}
+          transition={
+            reducedMotion
+              ? undefined
+              : {
+                  duration: 4.2,
+                  delay: node.delay,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+          }
+          className={`absolute ${node.pos} flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#0B1510]/90 font-mono text-xs font-bold text-[#B9FF00] shadow-[0_8px_20px_rgba(0,0,0,0.45)]`}
+        >
+          {node.symbol}
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 export function WelcomeVisualStage({
   stage,
   direction,
@@ -243,8 +372,10 @@ export function WelcomeVisualStage({
             >
               {stage.visualKey === "card" ? (
                 <DigitalWalkCardShowcase />
+              ) : stage.visualKey === "globe" ? (
+                <DigitalWalkGlobeShowcase reducedMotion={Boolean(prefersReducedMotion)} />
               ) : (
-                <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#F4F6F5] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+                <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0B1510] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
                   <Image
                     src={stage.imageSrc}
                     alt={stage.imageAlt}
@@ -253,7 +384,7 @@ export function WelcomeVisualStage({
                     unoptimized
                     priority
                     draggable={false}
-                    className="h-full w-full select-none object-contain mix-blend-multiply"
+                    className="h-full w-full select-none object-contain"
                   />
                 </div>
               )}
