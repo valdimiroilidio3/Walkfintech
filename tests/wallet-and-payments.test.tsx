@@ -451,7 +451,7 @@ describe("Recipient Selection, Validation & Premium Payment UI", () => {
     expect(flowHtml).toContain("3. Rever");
     expect(flowHtml).toContain("4. Resultado");
     expect(flowHtml).toContain("Sofia Almeida");
-    expect(flowHtml).toContain('data-testid="amount-keypad"');
+    expect(flowHtml).toContain('data-testid="native-amount-input"');
 
     const receiptDone = renderToStaticMarkup(
       <PaymentReceiptView

@@ -8,7 +8,6 @@ import { formatMinorMoney } from "@/lib/money";
 import type { AccountSummary, CurrencyCode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
-  AmountKeypad,
   appendAmountDecimal,
   appendAmountDigit,
   backspaceAmount,
@@ -276,12 +275,25 @@ export function AmountEntryView({
         ))}
       </div>
 
-      {/* 6. Custom Numeric Keypad */}
-      <AmountKeypad
-        value={amountInput}
-        onChange={onAmountChange}
-        disabled={submitting}
-      />
+      {/* 6. Native Mobile Decimal Input */}
+      <div className="mb-3 flex justify-center">
+        <input
+          type="text"
+          inputMode="decimal"
+          enterKeyHint="done"
+          autoComplete="off"
+          aria-label={`Montante em ${currency}`}
+          data-testid="native-amount-input"
+          value={amountInput}
+          disabled={submitting}
+          onChange={(e) => {
+            const raw = e.target.value.replace(/[^0-9.,]/g, "");
+            onAmountChange(raw);
+          }}
+          placeholder="0,00"
+          className="w-full max-w-[240px] rounded-2xl border border-walk-border bg-walk-surface-elevated px-4 py-3 text-center text-lg font-semibold tabular-nums text-walk-ink-primary placeholder:text-walk-ink-muted focus:border-walk-green focus:outline-none focus:ring-2 focus:ring-walk-green/30"
+        />
+      </div>
 
       {/* 7. Primary Continue Button (safe-area aware) */}
       <div className="mt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
