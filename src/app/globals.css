@@ -198,6 +198,7 @@ html.dark {
   --status-danger-bg: #F6E9E9;
   --status-info: #154E52;
   --status-info-bg: #E6EFEF;
+  /* Brand decision: public informational pages use light color-scheme intentionally; / uses obsidian #050505 and /app supports user theme preference. */
   color-scheme: light;
 }
 
