@@ -457,6 +457,7 @@ export function CardWalletDeck({
                     : null
                 }
                 isNumbersRevealed={Boolean(activeRevealed)}
+                isDemoMode={Boolean(activeRevealed?.isDemoMode)}
                 showcase
               />
             </motion.div>

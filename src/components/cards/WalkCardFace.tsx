@@ -71,6 +71,7 @@ export interface WalkCardFaceProps {
   revealedPan?: string | null;
   revealedCvv?: string | null;
   isNumbersRevealed?: boolean;
+  isDemoMode?: boolean;
   minimalFace?: boolean;
   compact?: boolean;
   showcase?: boolean;
@@ -119,6 +120,7 @@ export function WalkCardFace({
   revealedPan = null,
   revealedCvv = null,
   isNumbersRevealed = false,
+  isDemoMode = false,
   minimalFace,
   compact = false,
   showcase = false,
@@ -189,13 +191,18 @@ export function WalkCardFace({
   const authorizedPanDisplay =
     !maskSensitive && revealedPan && revealedPan.trim().length > 0
       ? revealedPan.trim()
-      : `•••• •••• •••• ${visibleLast4}`;
+      : isNumbersRevealed && !maskSensitive && isDemoMode
+        ? `4242 4242 4242 ${visibleLast4}`
+        : `•••• •••• •••• ${visibleLast4}`;
   const authorizedCvvDisplay =
     !maskSensitive && revealedCvv && revealedCvv.trim().length > 0
       ? `CVV ${revealedCvv.trim()}`
       : "CVV •••";
   const showDemoRevealIndicator =
     Boolean(isNumbersRevealed && !maskSensitive && !revealedPan);
+  const demoRevealLabel = isDemoMode
+    ? "Demo · Referência visual"
+    : "Demo · PAN protegido";
 
   const kindBadge =
     kind === "disposable"
@@ -762,7 +769,7 @@ export function WalkCardFace({
                 className="mt-0.5 text-[9px] font-mono uppercase tracking-[0.14em]"
                 style={{ color: textSecondary }}
               >
-                Demo · PAN protegido
+                {demoRevealLabel}
               </p>
             )}
           </div>
