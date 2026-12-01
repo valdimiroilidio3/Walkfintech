@@ -79,7 +79,7 @@ describe("WALK Premium Authentication Experience", () => {
 
     expect(stage2Html).toContain("O teu dinheiro. ");
     expect(stage2Html).toContain("O teu mundo.");
-    expect(stage2Html).toContain("/images/onboarding/stage-1-globe.webp");
+    expect(stage2Html).toContain("/images/onboarding/stage-2-multicurrency.png");
     expect(stage2Html).toContain("Seguinte");
     expect(stage2Html).toContain("Anterior");
 
@@ -91,7 +91,7 @@ describe("WALK Premium Authentication Experience", () => {
 
     expect(stage3Html).toContain("Controlo que ");
     expect(stage3Html).toContain("te acompanha.");
-    expect(stage3Html).toContain("/images/onboarding/stage-3-shield.webp");
+    expect(stage3Html).toContain("/images/onboarding/stage-3-shield-v2.png");
     expect(stage3Html).toContain("Anterior");
     expect(stage3Html).toContain("Começar");
     expect(stage3Html).toContain("Já tenho uma conta");

@@ -59,9 +59,9 @@ export const WELCOME_STAGES: readonly [
     description:
       "Acompanha saldos em EUR, USD, GBP e MZN e gere os teus movimentos com transparência.",
     visualKey: "globe",
-    imageSrc: "/images/onboarding/stage-1-globe.webp",
+    imageSrc: "/images/onboarding/stage-2-multicurrency.png",
     imageAlt:
-      "Globo metálico 3D com ligações em verde WALK e moedas em órbita",
+      "Globo metálico 3D escuro com anéis orbitais em verde WALK e moedas EUR, USD, GBP e MZN",
     imageWidth: 960,
     imageHeight: 768,
   },
@@ -76,7 +76,7 @@ export const WELCOME_STAGES: readonly [
     description:
       "Protege o acesso com PIN de 4 dígitos, biometria suportada e gestão de sessões no servidor.",
     visualKey: "shield",
-    imageSrc: "/images/onboarding/stage-3-shield.webp",
+    imageSrc: "/images/onboarding/stage-3-shield-v2.png",
     imageAlt:
       "Escudo metálico 3D escuro com visto luminoso verde simbolizando segurança WALK",
     imageWidth: 960,
