@@ -197,10 +197,7 @@ export default function DashboardPage() {
       label: "Adicionar dinheiro",
       icon: Plus,
       primary: true,
-      onClick: () => {
-        setReceiveMode("topup");
-        setReceiveOpen(true);
-      },
+      href: "/app/adicionar",
     },
     {
       id: "transfer",
