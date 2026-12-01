@@ -200,10 +200,11 @@ describe("WALK Fintech — Cards Showcase Redesign", () => {
     expect(html).not.toContain("walk-card-living-float");
     expect(html).not.toContain("walk-card-living-shadow");
 
-    // Back face carries full protected card reference + expiry cleanly
-    expect(backHtml).toContain("•••• •••• •••• 9047");
-    expect(backHtml).toContain("VAL. 11/28");
+    // Back face carries clean digital security module + protected CVV without duplicating front PAN/expiry
+    expect(backHtml).toContain("PROTEÇÃO DIGITAL · 3D SECURE");
     expect(backHtml).toContain("CVV •••");
+    expect(backHtml).not.toContain("•••• •••• •••• 9047");
+    expect(backHtml).not.toContain("VAL. 11/28");
 
     // Security invariant: never fabricate real 16-digit PAN or 3-digit CVV
     expect(html).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);

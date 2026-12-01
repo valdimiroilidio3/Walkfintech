@@ -436,6 +436,50 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(primitivesSrc).toContain("overscroll-contain");
   });
 
+  it("renders independent realistic CardBack adapted to physical vs virtual/disposable cards without mirrored text or duplicated front elements", () => {
+    const physicalHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_obsidian"
+        material="matte_titanium"
+        accent="emerald"
+        kind="physical"
+        network="visa"
+        holderName="DANIEL MATOLA"
+        last4="4821"
+        expiryDisplay="08/29"
+        showcase
+        flipped
+      />
+    );
+    expect(physicalHtml).toContain('data-card-side="back"');
+    expect(physicalHtml).toContain('data-testid="walk-card-back-magstripe"');
+    expect(physicalHtml).toContain('data-testid="walk-card-back-signature"');
+    expect(physicalHtml).toContain('data-testid="walk-card-back-cvv"');
+    expect(physicalHtml).not.toContain('data-testid="walk-card-back-digits"');
+    expect(physicalHtml).not.toContain('data-testid="walk-card-back-expiry"');
+    expect(physicalHtml).not.toContain("scaleX(-1)");
+
+    const virtualHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_emerald"
+        material="brushed_metal"
+        accent="emerald"
+        kind="virtual"
+        network="mastercard"
+        holderName="DANIEL MATOLA"
+        last4="9546"
+        expiryDisplay="11/28"
+        showcase
+        flipped
+      />
+    );
+    expect(virtualHtml).toContain('data-card-side="back"');
+    expect(virtualHtml).toContain('data-testid="walk-card-back-digital-panel"');
+    expect(virtualHtml).toContain('data-testid="walk-card-back-cvv"');
+    expect(virtualHtml).not.toContain('data-testid="walk-card-back-magstripe"');
+    expect(virtualHtml).not.toContain('data-testid="walk-card-back-signature"');
+  });
+
   it("defines editorial typography tokens in globals.css without pure black/white or radial glows", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
     const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");

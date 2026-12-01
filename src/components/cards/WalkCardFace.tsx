@@ -208,29 +208,65 @@ export function WalkCardFace({
     ? CARD_PLAN_CATALOG[effectivePlanTier].name.toUpperCase()
     : spec.badgeText;
 
+  const isMetallicMaterial =
+    effectiveMaterial === "brushed_metal" ||
+    effectiveMaterial === "matte_titanium" ||
+    effectiveMaterial === "platinum_plated";
+
   if (side === "back") {
+    const isPhysicalCard = kind === "physical";
+    const isDisposableCard = kind === "disposable";
+
     return (
       <div
         data-card-side="back"
         data-card-variant={spec.id}
-        className="absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between [backface-visibility:hidden] [transform:rotateY(180deg)]"
+        data-card-kind={kind}
+        data-card-material={effectiveMaterial}
+        data-color-preset={effectiveColorPreset ?? undefined}
+        className="absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between font-sans [backface-visibility:hidden]"
         style={{
           background: backGradient,
           border: `1px solid ${borderColor}`,
           color: textPrimary,
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
+          transform: "rotateY(180deg) translateZ(1px)",
         }}
       >
+        {/* Subtle material micro-texture & finish matching the front */}
+        <WalkCardArtwork
+          variant={spec.id}
+          material={effectiveMaterial}
+          accent={accent}
+          parallaxX={0}
+          parallaxY={0}
+        />
+
         {/* Subtle top rim highlight matching the front */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px z-10"
           style={{
             background: `linear-gradient(90deg, transparent, ${topHighlightColor}, transparent)`,
           }}
         />
 
+        {/* Metallic inner specular rim for metal/titanium/platinum editions */}
+        {isMetallicMaterial && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[1px] rounded-[inherit] z-10"
+            style={{
+              boxShadow: effectiveIsLight
+                ? "inset 0 1px 0 rgba(255,255,255,0.65), inset 0 -1px 0 rgba(0,35,24,0.12)"
+                : "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.45)",
+            }}
+          />
+        )}
+
         {/* Top header strip */}
-        <div className="px-5 sm:px-6 pt-3.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em]">
+        <div className="relative z-10 px-5 sm:px-6 pt-3.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em]">
           <span style={{ color: textMuted }}>
             {planBadge}
             {effectiveNetwork
@@ -243,106 +279,140 @@ export function WalkCardFace({
           </span>
         </div>
 
-        {/* Recessed Brushed Magnetic Stripe */}
-        <div
-          aria-hidden="true"
-          className="mt-2 h-9 sm:h-10 w-full relative"
-          style={{
-            background: effectiveIsLight
-              ? "linear-gradient(180deg, #1E2723 0%, #111614 55%, #1A231F 100%)"
-              : "linear-gradient(180deg, #060807 0%, #0D110F 50%, #050706 100%)",
-            borderTop: "1px solid rgba(255,255,255,0.08)",
-            borderBottom: "1px solid rgba(255,255,255,0.1)",
-          }}
-        />
+        {/* Physical-only: Recessed Brushed Magnetic Stripe */}
+        {isPhysicalCard ? (
+          <div
+            aria-hidden="true"
+            data-testid="walk-card-back-magstripe"
+            className="relative z-10 mt-2 h-9 sm:h-10 w-full"
+            style={{
+              background: effectiveIsLight
+                ? "linear-gradient(180deg, #1E2723 0%, #111614 55%, #1A231F 100%)"
+                : "linear-gradient(180deg, #060807 0%, #0D110F 50%, #050706 100%)",
+              borderTop: "1px solid rgba(255,255,255,0.08)",
+              borderBottom: "1px solid rgba(255,255,255,0.1)",
+              boxShadow: "inset 0 2px 4px rgba(0,0,0,0.45)",
+            }}
+          />
+        ) : null}
 
-        {/* Signature Panel + Protected CVV Badge */}
-        <div className="px-5 sm:px-6 py-3 flex-1 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2.5">
+        {/* Back middle & footer */}
+        <div className="relative z-10 px-5 sm:px-6 py-3 flex-1 flex flex-col justify-between gap-2.5">
+          {isPhysicalCard ? (
+            /* Physical Card: Signature Strip + Protected CVV */
+            <div className="flex items-center justify-between gap-2.5">
+              <div
+                data-testid="walk-card-back-signature"
+                className="h-8 flex-1 rounded-md px-3 flex items-center justify-between overflow-hidden"
+                style={{
+                  background: effectiveIsLight
+                    ? "rgba(0, 51, 40, 0.08)"
+                    : "rgba(255, 255, 255, 0.12)",
+                  border: `1px solid ${borderColor}`,
+                }}
+              >
+                <span
+                  className="truncate text-[9.5px] font-mono tracking-[0.14em]"
+                  style={{ color: textSecondary }}
+                >
+                  ASSINATURA AUTORIZADA · WALK
+                </span>
+              </div>
+
+              <div
+                data-testid="walk-card-back-cvv"
+                className="h-8 px-3 rounded-md flex items-center gap-1.5 font-mono text-xs font-semibold shrink-0 tabular-nums motion-safe:transition-[opacity,filter] motion-safe:duration-200"
+                style={{
+                  background: effectiveIsLight
+                    ? "#003328"
+                    : "rgba(255, 255, 255, 0.14)",
+                  color: "#FFFFFF",
+                  border: `1px solid ${borderColor}`,
+                }}
+              >
+                <span className="text-[9px] uppercase tracking-[0.12em] opacity-75">
+                  CVV
+                </span>
+                <span>{authorizedCvvDisplay}</span>
+              </div>
+            </div>
+          ) : (
+            /* Virtual / Disposable Card: Clean Digital Security Module (no magstripe, no signature) */
             <div
-              className="h-8 flex-1 rounded-md px-3 flex items-center justify-between overflow-hidden"
+              data-testid="walk-card-back-digital-panel"
+              className="my-auto rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3"
               style={{
                 background: effectiveIsLight
                   ? "rgba(0, 51, 40, 0.07)"
-                  : "rgba(255, 255, 255, 0.11)",
+                  : "rgba(255, 255, 255, 0.09)",
                 border: `1px solid ${borderColor}`,
               }}
             >
-              <span
-                className="truncate text-[10px] font-mono tracking-[0.14em]"
-                style={{ color: textSecondary }}
-              >
-                {kind === "disposable"
-                  ? `AUTO-ROTAÇÃO · ${disposableUsesCount} REGENERAÇÕES`
-                  : "ASSINATURA AUTORIZADA · WALK"}
-              </span>
-              <span
-                className="hidden sm:inline font-mono text-[10px] tabular-nums"
-                style={{ color: textMuted }}
-              >
-                ••{visibleLast4}
-              </span>
-            </div>
+              <div className="min-w-0">
+                <p
+                  className="text-[9px] font-mono uppercase tracking-[0.14em]"
+                  style={{ color: textMuted }}
+                >
+                  {isDisposableCard ? "Uso único" : "Cartão digital"}
+                </p>
+                <p
+                  className="truncate text-[10.5px] font-mono tracking-[0.1em] mt-0.5"
+                  style={{ color: textSecondary }}
+                >
+                  {isDisposableCard
+                    ? `AUTO-ROTAÇÃO · ${disposableUsesCount} REGENERAÇÕES`
+                    : "PROTEÇÃO DIGITAL · 3D SECURE"}
+                </p>
+              </div>
 
-            <div
-              data-testid="walk-card-back-cvv"
-              className="h-8 px-3 rounded-md flex items-center font-mono text-xs font-semibold shrink-0 tabular-nums motion-safe:transition-[opacity,filter] motion-safe:duration-200"
-              style={{
-                background: effectiveIsLight
-                  ? "#003328"
-                  : "rgba(255, 255, 255, 0.12)",
-                color: "#FFFFFF",
-                border: `1px solid ${borderColor}`,
-              }}
-            >
-              {authorizedCvvDisplay}
-            </div>
-          </div>
-
-          {(showcase || isMinimalFace) && (
-            <div className="flex items-center justify-between gap-3 pt-0.5">
-              <p
-                data-testid="walk-card-back-digits"
-                className="font-mono text-xs sm:text-[13px] font-semibold tracking-[0.16em] tabular-nums"
-                style={{ color: textPrimary }}
+              <div
+                data-testid="walk-card-back-cvv"
+                className="h-8 px-3 rounded-md flex items-center gap-1.5 font-mono text-xs font-semibold shrink-0 tabular-nums motion-safe:transition-[opacity,filter] motion-safe:duration-200"
+                style={{
+                  background: effectiveIsLight
+                    ? "#003328"
+                    : "rgba(255, 255, 255, 0.14)",
+                  color: "#FFFFFF",
+                  border: `1px solid ${borderColor}`,
+                }}
               >
-                {authorizedPanDisplay}
-              </p>
-              <p
-                data-testid="walk-card-back-expiry"
-                className="font-mono text-[11px] sm:text-xs font-medium tabular-nums shrink-0"
-                style={{ color: textSecondary }}
-              >
-                VAL. {visibleExpiry}
-              </p>
+                <span className="text-[9px] uppercase tracking-[0.12em] opacity-75">
+                  CVV
+                </span>
+                <span>{authorizedCvvDisplay}</span>
+              </div>
             </div>
           )}
 
           <div className="flex items-end justify-between gap-3">
             <p
-              className="text-[9.5px] leading-relaxed max-w-[82%]"
+              className="text-[9.5px] leading-relaxed max-w-[78%]"
               style={{ color: textMuted }}
             >
               Cartão conceptual WALK em ambiente de demonstração. Números
               completos (PAN) e códigos CVV nunca são gerados nem armazenados em
               texto simples.
             </p>
-            <WalkBrandMark
-              variant="card"
-              size={22}
-              decorative
-              className="opacity-70 shrink-0"
-            />
+            <div className="flex items-center gap-2 shrink-0">
+              {effectiveNetwork && (
+                <WalkCardNetworkBadge
+                  network={effectiveNetwork}
+                  isLightSurface={effectiveIsLight}
+                  compact
+                />
+              )}
+              <WalkBrandMark
+                variant="card"
+                size={20}
+                decorative
+                className="opacity-75 shrink-0"
+              />
+            </div>
           </div>
         </div>
       </div>
     );
   }
-
-  const isMetallicMaterial =
-    effectiveMaterial === "brushed_metal" ||
-    effectiveMaterial === "matte_titanium" ||
-    effectiveMaterial === "platinum_plated";
 
   // FRONT FACE
   return (
@@ -364,6 +434,9 @@ export function WalkCardFace({
         background: surfaceGradient,
         border: `1px solid ${borderColor}`,
         color: textPrimary,
+        backfaceVisibility: "hidden",
+        WebkitBackfaceVisibility: "hidden",
+        transform: "rotateY(0deg) translateZ(1px)",
       }}
     >
       {/* Integrated bespoke edition artwork + subtle material micro-texture */}
