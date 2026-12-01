@@ -569,6 +569,7 @@ function CartoesAppInner() {
               </Card>
 
               {/* Limits & Channel Controls Card */}
+              <div id="cartoes-limits" className="scroll-mt-20" />
               <Card
                 padding="md"
                 data-testid="cartoes-limits-controls"

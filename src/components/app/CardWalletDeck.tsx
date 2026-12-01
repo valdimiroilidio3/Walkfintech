@@ -335,6 +335,52 @@ export function CardWalletDeck({
         }}
         className="relative border-b border-walk-border/70 bg-walk-surface-alt/75 dark:bg-[#0D1612] px-4 sm:px-6 pt-5 pb-6 space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-walk-green"
       >
+        {/* Mobile-First Compact Status & Available Balance Summary */}
+        {linkedAccount && (
+          <div
+            data-testid="walk-card-mobile-summary"
+            className="sm:hidden flex items-center justify-between gap-3 rounded-2xl border border-walk-border bg-walk-surface-elevated/85 px-3.5 py-2.5"
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-walk-ink-muted">
+                Saldo disponível ({linkedAccount.currency})
+              </p>
+              <p className="text-lg font-bold tabular-nums text-walk-ink leading-tight mt-0.5">
+                {formatMinorMoney(
+                  linkedAccount.availableMinor,
+                  linkedAccount.currency,
+                  { masked: maskSensitive }
+                )}
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <StatusBadge
+                tone={
+                  effectiveStatus === "active"
+                    ? "success"
+                    : effectiveStatus === "frozen"
+                      ? "warning"
+                      : "danger"
+                }
+              >
+                {effectiveStatus === "active"
+                  ? "Ativo"
+                  : effectiveStatus === "frozen"
+                    ? "Congelado"
+                    : effectiveStatus === "cancelled"
+                      ? "Cancelado"
+                      : "Expirado"}
+              </StatusBadge>
+              <a
+                href="#cartoes-limits"
+                className="text-[11px] font-semibold text-walk-green-text hover:underline"
+              >
+                Gerir limites
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Crisp Card Title + Status + Reveal Countdown + Interactive Flip Button */}
         <div className="flex flex-wrap items-start justify-between gap-2.5">
           <div className="min-w-0 space-y-1">
