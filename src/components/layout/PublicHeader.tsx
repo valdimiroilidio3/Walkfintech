@@ -9,17 +9,19 @@ import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
 
 const HOME_NAV_LINKS = [
-  { href: "#cartoes", label: "Cartão" },
-  { href: "#funcionalidades", label: "Funcionalidades" },
-  { href: "#seguranca", label: "Segurança" },
+  { href: "/produto", label: "Produto" },
+  { href: "/precos", label: "Preços" },
+  { href: "/seguranca", label: "Segurança" },
 ] as const;
 
 const HOME_MOBILE_SECONDARY_LINKS = [
-  { href: "#cartoes", label: "Cartão" },
-  { href: "#funcionalidades", label: "Funcionalidades" },
-  { href: "#seguranca", label: "Segurança" },
-  { href: "#como-funciona", label: "Como funciona" },
-  { href: "/seguranca", label: "Detalhes de segurança" },
+  { href: "/produto", label: "Produto" },
+  { href: "/contas", label: "Contas" },
+  { href: "/cartoes", label: "Cartões" },
+  { href: "/pagamentos", label: "Pagamentos" },
+  { href: "/viagens", label: "Viagens" },
+  { href: "/precos", label: "Preços" },
+  { href: "/seguranca", label: "Segurança" },
   { href: "/legal/privacidade", label: "Privacidade" },
   { href: "/legal/termos", label: "Termos de utilização" },
   { href: "/ajuda", label: "Suporte" },

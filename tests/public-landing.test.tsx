@@ -434,12 +434,12 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(homeHeaderHtml).toContain("#B9FF00");
     expect(homeHeaderHtml).toContain("Saltar para o conteúdo principal");
     expect(homeHeaderHtml).toContain('aria-label="WALK — Página inicial"');
-    expect(homeHeaderHtml).toContain("Cartão");
-    expect(homeHeaderHtml).toContain('href="#cartoes"');
-    expect(homeHeaderHtml).toContain("Funcionalidades");
-    expect(homeHeaderHtml).toContain('href="#funcionalidades"');
+    expect(homeHeaderHtml).toContain("Produto");
+    expect(homeHeaderHtml).toContain('href="/produto"');
+    expect(homeHeaderHtml).toContain("Preços");
+    expect(homeHeaderHtml).toContain('href="/precos"');
     expect(homeHeaderHtml).toContain("Segurança");
-    expect(homeHeaderHtml).toContain('href="#seguranca"');
+    expect(homeHeaderHtml).toContain('href="/seguranca"');
     expect(homeHeaderHtml).toContain("Entrar");
     expect(homeHeaderHtml).toContain("Obter o cartão");
     expect(homeHeaderHtml).toContain('href="/registar"');
