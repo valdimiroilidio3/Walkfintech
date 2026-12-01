@@ -260,6 +260,29 @@ export function WalkCardActions({
             </Link>
           )}
 
+          <div
+            data-testid="walk-card-apple-wallet-unavailable"
+            aria-disabled="true"
+            className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2.5 px-1.5 -mx-1.5 rounded-xl opacity-70 cursor-not-allowed"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-walk-surface-elevated border border-walk-border text-walk-ink-muted">
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-walk-ink truncate">
+                  Apple Wallet
+                </span>
+                <span className="block text-[11px] text-walk-ink-muted truncate">
+                  Indisponível — requer integração com emissor
+                </span>
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full border border-walk-border px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.1em] text-walk-ink-muted">
+              Em breve
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onToggleDetails}
