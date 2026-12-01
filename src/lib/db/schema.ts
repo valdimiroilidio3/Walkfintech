@@ -469,4 +469,32 @@ CREATE TABLE IF NOT EXISTS pin_credentials (
   revoked_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_pin_credentials_user ON pin_credentials(user_id);
+
+CREATE TABLE IF NOT EXISTS conversations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  contact_id TEXT NOT NULL REFERENCES beneficiaries(id) ON DELETE CASCADE,
+  last_message_preview TEXT,
+  last_message_at TEXT,
+  unread_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, contact_id)
+);
+CREATE INDEX IF NOT EXISTS idx_conversations_user_updated ON conversations(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  contact_id TEXT NOT NULL REFERENCES beneficiaries(id) ON DELETE CASCADE,
+  sender_role TEXT NOT NULL CHECK(sender_role IN ('user', 'contact', 'system')),
+  body TEXT NOT NULL,
+  client_message_id TEXT,
+  related_transfer_id TEXT,
+  status TEXT NOT NULL DEFAULT 'sent' CHECK(status IN ('sent', 'delivered', 'read', 'failed')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at ASC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_client_dedup ON messages(user_id, client_message_id) WHERE client_message_id IS NOT NULL;
 `;
