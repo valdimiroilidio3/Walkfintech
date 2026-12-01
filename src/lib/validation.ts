@@ -430,6 +430,16 @@ export const cardStudioImageLayerSchema = z
   })
   .strict();
 
+export const cardStudioWatermarkLayerSchema = z
+  .object({
+    visible: z.boolean().default(true),
+    x: z.number().min(10).max(90).default(50),
+    y: z.number().min(10).max(90).default(50),
+    scale: z.number().min(0.4).max(1.8).default(1),
+    opacity: z.number().int().min(20).max(100).default(100),
+  })
+  .strict();
+
 export const cardStudioDesignSchema = z
   .object({
     version: z.literal(1),
@@ -442,6 +452,7 @@ export const cardStudioDesignSchema = z
     textLayer: cardStudioTextLayerSchema.nullable().default(null),
     iconLayer: cardStudioIconLayerSchema.nullable().default(null),
     imageLayer: cardStudioImageLayerSchema.nullable().default(null),
+    watermarkLayer: cardStudioWatermarkLayerSchema.nullable().optional(),
   })
   .strict();
 
