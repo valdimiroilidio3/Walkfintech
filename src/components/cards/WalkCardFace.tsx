@@ -231,7 +231,7 @@ export function WalkCardFace({
           color: textPrimary,
           backfaceVisibility: "hidden",
           WebkitBackfaceVisibility: "hidden",
-          transform: "rotateY(180deg) translateZ(1px)",
+          transform: "rotateY(180deg)",
         }}
       >
         {/* Subtle material micro-texture & finish matching the front */}
@@ -436,7 +436,7 @@ export function WalkCardFace({
         color: textPrimary,
         backfaceVisibility: "hidden",
         WebkitBackfaceVisibility: "hidden",
-        transform: "rotateY(0deg) translateZ(1px)",
+        transform: "rotateY(0deg)",
       }}
     >
       {/* Integrated bespoke edition artwork + subtle material micro-texture */}
