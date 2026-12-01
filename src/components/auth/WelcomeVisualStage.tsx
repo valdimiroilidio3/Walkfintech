@@ -229,6 +229,93 @@ function DigitalWalkGlobeShowcase({
   );
 }
 
+/**
+ * Transparent 3D Metallic Graphite Shield Showcase for stage 03/03 ("O teu dinheiro. Sob o teu controlo.").
+ * Blends seamlessly into #050907 with zero white/grey box, featuring layered graphite
+ * bevels, controlled emerald/lime checkmark, and subtle ambient halo.
+ */
+function DigitalWalkShieldShowcase({
+  reducedMotion,
+}: {
+  reducedMotion: boolean;
+}) {
+  return (
+    <div
+      data-testid="welcome-shield-showcase"
+      role="img"
+      aria-label="Escudo metálico 3D WALK com símbolo de confirmação verde"
+      className="relative flex h-full w-full items-center justify-center select-none"
+    >
+      {/* Subtle emerald ambient halo integrated into #050907 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-6 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 52%, rgba(0, 133, 66, 0.22) 0%, rgba(0, 51, 40, 0.1) 48%, transparent 74%)",
+        }}
+      />
+
+      {/* 3D Layered Metallic Graphite Shield */}
+      <motion.svg
+        viewBox="0 0 240 260"
+        fill="none"
+        aria-hidden="true"
+        animate={reducedMotion ? undefined : { y: [0, -5, 0] }}
+        transition={
+          reducedMotion
+            ? undefined
+            : { duration: 5.4, repeat: Infinity, ease: "easeInOut" }
+        }
+        className="relative z-10 h-[76%] w-auto drop-shadow-[0_26px_48px_rgba(0,0,0,0.72)]"
+      >
+        <defs>
+          <linearGradient id="walkShieldOuter" x1="25" y1="15" x2="215" y2="245" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#2A3439" />
+            <stop offset="45%" stopColor="#141A1D" />
+            <stop offset="100%" stopColor="#070A0B" />
+          </linearGradient>
+          <linearGradient id="walkShieldInner" x1="40" y1="30" x2="200" y2="230" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1E262A" />
+            <stop offset="55%" stopColor="#101517" />
+            <stop offset="100%" stopColor="#080B0C" />
+          </linearGradient>
+          <linearGradient id="walkShieldCheck" x1="80" y1="95" x2="165" y2="165" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#C9FF42" />
+            <stop offset="55%" stopColor="#B9FF00" />
+            <stop offset="100%" stopColor="#008542" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer metallic bevel */}
+        <path
+          d="M120 14L208 46V118C208 176 170 222 120 246C70 222 32 176 32 118V46L120 14Z"
+          fill="url(#walkShieldOuter)"
+          stroke="rgba(255,255,255,0.16)"
+          strokeWidth="2"
+        />
+
+        {/* Inner recessed graphite plate */}
+        <path
+          d="M120 28L194 55V118C194 168 162 208 120 230C78 208 46 168 46 118V55L120 28Z"
+          fill="url(#walkShieldInner)"
+          stroke="rgba(0,133,66,0.32)"
+          strokeWidth="1.5"
+        />
+
+        {/* Crisp emerald-lime checkmark */}
+        <path
+          d="M84 128L109 153L158 102"
+          stroke="url(#walkShieldCheck)"
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </motion.svg>
+    </div>
+  );
+}
+
 export function WelcomeVisualStage({
   stage,
   direction,
