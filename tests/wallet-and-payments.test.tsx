@@ -446,12 +446,12 @@ describe("Recipient Selection, Validation & Premium Payment UI", () => {
         dailyTransferLimitMinor={500000}
       />
     );
-    expect(flowHtml).toContain("1. Preparar");
-    expect(flowHtml).toContain("2. Rever");
-    expect(flowHtml).toContain("3. Confirmar");
-    expect(flowHtml).toContain("4. Recibo");
+    expect(flowHtml).toContain("1. Montante");
+    expect(flowHtml).toContain("2. Destinatário");
+    expect(flowHtml).toContain("3. Rever");
+    expect(flowHtml).toContain("4. Resultado");
     expect(flowHtml).toContain("Sofia Almeida");
-    expect(flowHtml).toContain('role="radiogroup"');
+    expect(flowHtml).toContain('data-testid="amount-keypad"');
 
     const receiptDone = renderToStaticMarkup(
       <PaymentReceiptView
