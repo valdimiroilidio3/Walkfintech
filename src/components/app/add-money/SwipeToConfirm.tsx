@@ -83,8 +83,8 @@ export function SwipeToConfirm({
         data-testid="swipe-to-confirm-track"
         className={`relative flex h-14 w-full items-center overflow-hidden rounded-full border p-1 transition-colors ${
           disabled
-            ? "border-white/10 bg-white/5 opacity-50"
-            : "border-walk-green/40 bg-[#071F15]"
+            ? "border-white/10 bg-white/10 opacity-50"
+            : "border-[#B9FF00]/60 bg-[#B9FF00]"
         }`}
       >
         <motion.div
@@ -93,7 +93,7 @@ export function SwipeToConfirm({
           style={{ width: fillWidth }}
         />
 
-        <span className="pointer-events-none w-full text-center text-sm font-semibold text-white/85 select-none">
+        <span className="pointer-events-none w-full text-center text-sm font-semibold text-[#0B0D0B] select-none">
           {loading ? "A processar..." : label}
         </span>
 
