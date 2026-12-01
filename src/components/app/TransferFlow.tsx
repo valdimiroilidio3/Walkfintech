@@ -71,13 +71,11 @@ export interface TransferFlowProps {
 }
 
 const STEP_ITEMS = [
-  { id: "prepare", label: "Preparar" },
+  { id: "amount", label: "Montante" },
+  { id: "recipient", label: "Destinatário" },
   { id: "review", label: "Rever" },
-  { id: "confirm", label: "Confirmar" },
-  { id: "receipt", label: "Recibo" },
+  { id: "receipt", label: "Resultado" },
 ] as const;
-
-const QUICK_AMOUNTS = ["25,00", "50,00", "100,00", "250,00"];
 
 export function TransferFlow({
   accounts,
@@ -92,7 +90,7 @@ export function TransferFlow({
   onOpenTransactionDetail,
   requestTimeoutMs = 15_000,
 }: TransferFlowProps) {
-  const [step, setStep] = useState<"prepare" | "review" | "receipt">("prepare");
+  const [step, setStep] = useState<"amount" | "recipient" | "review" | "receipt">("amount");
   const [kind, setKind] = useState<"beneficiary" | "own_account">("beneficiary");
   const [fromAccountId, setFromAccountId] = useState<string>(
     initialAccountId || accounts[0]?.id || ""
@@ -168,7 +166,7 @@ export function TransferFlow({
   );
 
   const activeStepIndex =
-    step === "prepare" ? 0 : step === "review" ? (submitting ? 2 : 1) : 3;
+    step === "amount" ? 0 : step === "recipient" ? 1 : step === "review" ? 2 : 3;
 
   function handleProceedToReview() {
     setError(null);
@@ -334,7 +332,7 @@ export function TransferFlow({
     setAmountInput("");
     setDescription("");
     setIdempotencyKey("");
-    setStep("prepare");
+    setStep("amount");
   }
 
   return (
@@ -414,16 +412,74 @@ export function TransferFlow({
       )}
 
       <AnimatePresence mode="wait" initial={false}>
-        {/* ================= ETAPA A — PREPARAÇÃO ================= */}
-        {step === "prepare" && (
+        {/* ================= ETAPA 1 — MONTANTE ================= */}
+        {step === "amount" && (
           <motion.div
-            key="step-prepare"
+            key="step-amount"
+            initial={{ opacity: 0.4, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0.4, x: 6 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="space-y-4"
+          >
+            <AmountEntryView
+              accounts={accounts}
+              selectedAccount={fromAccount ?? null}
+              onSelectAccount={(nextId) => {
+                setFromAccountId(nextId);
+                setFieldErrors((prev) => ({ ...prev, fromAccount: "" }));
+              }}
+              recipientLabel={
+                kind === "beneficiary"
+                  ? selectedBen?.name ?? null
+                  : toAccount
+                    ? `Conta própria ${toAccount.currency}`
+                    : null
+              }
+              amountInput={amountInput}
+              onAmountChange={(next) => {
+                setAmountInput(next);
+                setFieldErrors((prev) => ({ ...prev, amount: "" }));
+              }}
+              amountMinor={liveValidation.amountMinor}
+              dailyTransferLimitMinor={dailyTransferLimitMinor}
+              feeMinor={feePreview.feeMinor}
+              feeExplanation={feePreview.explanation}
+              hideBalances={hideBalances}
+              error={fieldErrors.amount}
+              canContinue={Boolean(fromAccount) && liveValidation.amountMinor > 0}
+              submitting={submitting}
+              onContinue={() => setStep("recipient")}
+            />
+          </motion.div>
+        )}
+
+        {/* ================= ETAPA 2 — DESTINATÁRIO ================= */}
+        {step === "recipient" && (
+          <motion.div
+            key="step-recipient"
             initial={{ opacity: 0.4, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0.4, x: 6 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
             className="space-y-5"
           >
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setStep("amount")}
+                className="min-h-[38px]"
+              >
+                <ArrowLeft className="h-4 w-4" /> Alterar montante
+              </Button>
+              {fromAccount && (
+                <span className="text-xs font-mono font-semibold text-walk-ink-secondary tabular-nums">
+                  {amountInput || "0,00"} {fromAccount.currency}
+                </span>
+              )}
+            </div>
             {/* Transfer Kind Segmented Switch — Neutral High-Contrast (Accent reserved for primary CTA) */}
             <div
               className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--pay-recessed)] p-1 border border-walk-border"
@@ -725,56 +781,19 @@ export function TransferFlow({
               </div>
             )}
 
-            {/* Dedicated Mobile-First Amount Entry View */}
-            <div className="space-y-4">
-              <AmountEntryView
-                accounts={accounts}
-                selectedAccount={fromAccount ?? null}
-                onSelectAccount={(nextId) => {
-                  setFromAccountId(nextId);
-                  setFieldErrors((prev) => ({ ...prev, fromAccount: "" }));
-                }}
-                recipientLabel={
-                  kind === "beneficiary"
-                    ? selectedBen?.name ?? null
-                    : toAccount
-                      ? `Conta própria ${toAccount.currency}`
-                      : null
-                }
-                amountInput={amountInput}
-                onAmountChange={(next) => {
-                  setAmountInput(next);
-                  setFieldErrors((prev) => ({ ...prev, amount: "" }));
-                }}
-                amountMinor={liveValidation.amountMinor}
-                dailyTransferLimitMinor={dailyTransferLimitMinor}
-                feeMinor={feePreview.feeMinor}
-                feeExplanation={feePreview.explanation}
-                hideBalances={hideBalances}
-                error={fieldErrors.amount}
-                canContinue={
-                  Boolean(fromAccount) &&
-                  (kind === "beneficiary"
-                    ? Boolean(selectedBen)
-                    : Boolean(toAccount))
-                }
-                submitting={submitting}
-                onContinue={handleProceedToReview}
-              />
-
-              <Input
-                id="trf-description"
-                label="Nota ou referência (opcional)"
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, description: "" }));
-                }}
-                maxLength={140}
-                placeholder="Ex. Fatura #2026-11"
-                error={fieldErrors.description}
-              />
-            </div>
+            {/* Optional Description */}
+            <Input
+              id="trf-description"
+              label="Nota ou referência (opcional)"
+              value={description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, description: "" }));
+              }}
+              maxLength={140}
+              placeholder="Ex. Fatura #2026-11"
+              error={fieldErrors.description}
+            />
 
             {/* Real Fee & Daily Limit Summary Strip */}
             {fromAccount && (
@@ -884,7 +903,7 @@ export function TransferFlow({
                 onClick={() => {
                   setError(null);
                   setUncertainState(null);
-                  setStep("prepare");
+                  setStep("amount");
                 }}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink disabled:opacity-45"
                 aria-label="Voltar para editar dados"
@@ -1055,7 +1074,7 @@ export function TransferFlow({
                 onClick={() => {
                   setError(null);
                   setUncertainState(null);
-                  setStep("prepare");
+                  setStep("amount");
                 }}
                 className="flex-1"
               >
