@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { PaymentReceiptView } from "@/components/app/PaymentReceiptView";
 import { AmountEntryView } from "@/components/app/transfers/AmountEntryView";
+import { HoldToSendButton } from "@/components/app/transfers/HoldToSendButton";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
