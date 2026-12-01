@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "WALK Fintech",
+    "slug": "walk-fintech",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "walkfintech",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.walkfintech.app"
+    },
+    "android": {
+      "package": "com.walkfintech.app"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}
