@@ -399,12 +399,12 @@ export function WalkCardFace({
 
           <div className="flex items-end justify-between gap-3">
             <p
-              className="text-[9.5px] leading-relaxed max-w-[78%]"
+              className="text-[9.5px] font-mono uppercase tracking-[0.14em]"
               style={{ color: textMuted }}
             >
-              Cartão conceptual WALK em ambiente de demonstração. Números
-              completos (PAN) e códigos CVV nunca são gerados nem armazenados em
-              texto simples.
+              {isDemoMode
+                ? "Cartão demo · uso ilustrativo"
+                : "WALK · ambiente seguro"}
             </p>
             <div className="flex items-center gap-2 shrink-0">
               {effectiveNetwork && (
