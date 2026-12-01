@@ -341,11 +341,11 @@ export function TransferFlow({
       data-theme-scope="payment"
       className="walk-payment-theme overflow-hidden shadow-walk-sm"
     >
-      {/* Dedicated Payment Vault Header — Big Progress Number + Small Text Underneath */}
-      <div className="bg-[var(--pay-header)] text-[var(--pay-header-ink)] px-5 sm:px-6 py-5 space-y-4">
+      {/* Dedicated Payment Vault Header — Strong WALK Green (#56F1A3) on Obsidian (#050505) */}
+      <div className="bg-[#050505] text-[#F5F7F6] px-5 sm:px-6 py-5 space-y-4 border-b border-white/[0.08]">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none">
+            <p className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-[#56F1A3]">
               {activeStepIndex + 1}/4
             </p>
             <p className="mt-1.5 text-xs text-[#EEF2EF]/70">
