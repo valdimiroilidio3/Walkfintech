@@ -305,7 +305,7 @@ export function AmountEntryView({
           disabled={!canContinue || isZero || isInsufficientBalance || isOverDailyLimit || submitting}
           loading={submitting}
           onClick={onContinue}
-          className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
+          className="w-full min-h-[50px] rounded-2xl bg-[#D6FF38] text-[#071006] hover:bg-[#c8f22b] text-sm font-bold"
         >
           <span>Continuar</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
