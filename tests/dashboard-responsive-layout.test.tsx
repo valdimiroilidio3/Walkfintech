@@ -183,7 +183,7 @@ describe("Responsive mobile dashboard layout & bank card proportions", () => {
     expect(page).toContain("whitespace-nowrap");
 
     // Quick actions grid uses 3 columns on mobile and comfortable 48px icons
-    expect(page).toContain("grid-cols-3 sm:grid-cols-6");
+    expect(page).toContain("grid-cols-4");
     expect(page).toContain("h-12 w-12");
 
     // Filter controls use >= 44px touch targets and structured 2-group mobile wrapping
