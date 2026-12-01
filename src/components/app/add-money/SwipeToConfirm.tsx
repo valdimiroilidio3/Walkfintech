@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 interface SwipeToConfirmProps {
@@ -16,18 +17,27 @@ export function SwipeToConfirm({
   loading = false,
   onConfirm,
 }: SwipeToConfirmProps) {
+  const prefersReducedMotion = useReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [dragX, setDragX] = useState(0);
+  const x = useMotionValue(0);
+  const [maxTravel, setMaxTravel] = useState(200);
   const [dragging, setDragging] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
+
   const startXRef = useRef(0);
-  const maxTravelRef = useRef(0);
+  const grabOffsetRef = useRef(0);
   const triggeredRef = useRef(false);
+
+  const fillWidth = useTransform(x, (latest) =>
+    maxTravel > 0 ? `${Math.min(100, Math.max(0, (latest / maxTravel) * 100))}%` : "0%"
+  );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (disabled || loading || !trackRef.current) return;
-    const trackWidth = trackRef.current.clientWidth;
-    maxTravelRef.current = Math.max(1, trackWidth - 56);
-    startXRef.current = e.clientX - dragX;
+    const travel = Math.max(1, trackRef.current.clientWidth - 56);
+    setMaxTravel(travel);
+    grabOffsetRef.current = x.get();
+    startXRef.current = e.clientX;
     triggeredRef.current = false;
     setDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -35,16 +45,20 @@ export function SwipeToConfirm({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!dragging || disabled || loading) return;
-    const nextX = Math.max(
-      0,
-      Math.min(maxTravelRef.current, e.clientX - startXRef.current)
-    );
-    setDragX(nextX);
+    const delta = e.clientX - startXRef.current;
+    const nextX = Math.max(0, Math.min(maxTravel, grabOffsetRef.current + delta));
+    x.set(nextX);
+    setProgressPct(Math.round((nextX / maxTravel) * 100));
 
-    if (nextX >= maxTravelRef.current * 0.85 && !triggeredRef.current) {
+    if (nextX >= maxTravel * 0.85 && !triggeredRef.current) {
       triggeredRef.current = true;
       setDragging(false);
-      setDragX(maxTravelRef.current);
+      setProgressPct(100);
+      if (prefersReducedMotion) {
+        x.set(maxTravel);
+      } else {
+        animate(x, maxTravel, { type: "spring", bounce: 0, duration: 0.25 });
+      }
       onConfirm();
     }
   };
@@ -53,14 +67,14 @@ export function SwipeToConfirm({
     if (!dragging) return;
     setDragging(false);
     if (!triggeredRef.current) {
-      setDragX(0);
+      setProgressPct(0);
+      if (prefersReducedMotion) {
+        x.set(0);
+      } else {
+        animate(x, 0, { type: "spring", bounce: 0, duration: 0.35 });
+      }
     }
   };
-
-  const progressPct =
-    maxTravelRef.current > 0
-      ? Math.min(100, Math.round((dragX / maxTravelRef.current) * 100))
-      : 0;
 
   return (
     <div className="space-y-2.5 w-full">
@@ -73,17 +87,17 @@ export function SwipeToConfirm({
             : "border-walk-green/40 bg-[#071F15]"
         }`}
       >
-        <div
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 bg-walk-green/35 transition-all"
-          style={{ width: `${progressPct}%` }}
+          className="pointer-events-none absolute inset-y-0 left-0 bg-walk-green/35"
+          style={{ width: fillWidth }}
         />
 
         <span className="pointer-events-none w-full text-center text-sm font-semibold text-white/85 select-none">
           {loading ? "A processar..." : label}
         </span>
 
-        <button
+        <motion.button
           type="button"
           role="slider"
           aria-label={label}
@@ -95,13 +109,12 @@ export function SwipeToConfirm({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          style={{ transform: `translateX(${dragX}px)` }}
-          className={`absolute left-1 flex h-12 w-12 items-center justify-center rounded-full bg-walk-green text-white shadow-[0_4px_16px_rgba(0,133,66,0.45)] touch-none ${
-            dragging ? "" : "transition-transform duration-200"
-          } disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+          style={{ x }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+          className="absolute left-1 flex h-12 w-12 items-center justify-center rounded-full bg-walk-green text-white shadow-[0_4px_16px_rgba(0,133,66,0.45)] touch-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
-        </button>
+        </motion.button>
       </div>
 
       {/* Alternativa acessível por teclado / leitor de ecrã */}
