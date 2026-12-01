@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Sun,
   Target,
+  MessageSquare,
   Users,
   WifiOff,
   X,
@@ -64,6 +65,7 @@ const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/app/cambio", label: "Câmbio", walkIcon: "fx" },
       { href: "/app/pagamentos", label: "Pagamentos", icon: Receipt },
       { href: "/app/beneficiarios", label: "Beneficiários", icon: Users },
+      { href: "/app/mensagens", label: "Mensagens", icon: MessageSquare },
     ],
   },
   {
