@@ -188,21 +188,27 @@ export function WalkCardFace({
   const isMinimalFace = minimalFace ?? showcase;
   const visibleLast4 = maskSensitive ? "••••" : last4;
   const visibleExpiry = maskSensitive ? "••/••" : expiryDisplay;
-  const authorizedPanDisplay =
+  const hasAuthorizedPan = Boolean(
     !maskSensitive && revealedPan && revealedPan.trim().length > 0
-      ? revealedPan.trim()
-      : isNumbersRevealed && !maskSensitive && isDemoMode
+  );
+  const showIllustrative16Digits = Boolean(
+    isNumbersRevealed && !maskSensitive && !hasAuthorizedPan
+  );
+  const authorizedPanDisplay = hasAuthorizedPan
+    ? revealedPan!.trim()
+    : showIllustrative16Digits
+      ? isDemoMode
         ? `4242 4242 4242 ${visibleLast4}`
-        : `•••• •••• •••• ${visibleLast4}`;
+        : "4000 0000 0000 0000"
+      : `•••• •••• •••• ${visibleLast4}`;
   const authorizedCvvDisplay =
     !maskSensitive && revealedCvv && revealedCvv.trim().length > 0
       ? `CVV ${revealedCvv.trim()}`
       : "CVV •••";
-  const showDemoRevealIndicator =
-    Boolean(isNumbersRevealed && !maskSensitive && !revealedPan);
+  const showDemoRevealIndicator = showIllustrative16Digits;
   const demoRevealLabel = isDemoMode
     ? "Demo · Referência visual"
-    : "Demo · PAN protegido";
+    : "Referência visual";
 
   const kindBadge =
     kind === "disposable"

@@ -309,9 +309,10 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
       />
     );
     expect(demoRevealHtml).toContain('data-testid="walk-card-demo-protected-badge"');
-    expect(demoRevealHtml).toContain("Demo · PAN protegido");
+    expect(demoRevealHtml).toContain("Referência visual");
     expect(demoRevealHtml).toContain('data-pan-revealed="false"');
-    expect(demoRevealHtml).not.toMatch(/\b\d{4}\s+\d{4}\s+\d{4}\s+\d{4}\b/);
+    expect(demoRevealHtml).toContain("4000 0000 0000 0000");
+    expect(demoRevealHtml).not.toContain("4000 0000 0000 4821");
 
     // 3. When an authorized issuer supplies revealedPan & revealedCvv, WalkCard displays them only while unmasked
     const issuerRevealedHtml = renderToStaticMarkup(
