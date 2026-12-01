@@ -59,6 +59,7 @@ export interface WalkCardProps {
   revealedPan?: string | null;
   revealedCvv?: string | null;
   isNumbersRevealed?: boolean;
+  isDemoMode?: boolean;
   minimalFace?: boolean;
   sensorTilt?: { rx: number; ry: number } | null;
   compact?: boolean;
@@ -104,6 +105,7 @@ export function WalkCard({
   revealedPan = null,
   revealedCvv = null,
   isNumbersRevealed = false,
+  isDemoMode = false,
   minimalFace,
   sensorTilt = null,
   compact = false,
@@ -371,6 +373,7 @@ export function WalkCard({
             revealedPan={revealedPan}
             revealedCvv={revealedCvv}
             isNumbersRevealed={isNumbersRevealed}
+            isDemoMode={isDemoMode}
             minimalFace={minimalFace}
             compact={compact}
             showcase={showcase}

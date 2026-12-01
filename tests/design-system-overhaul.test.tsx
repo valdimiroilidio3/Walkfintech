@@ -478,6 +478,24 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
     expect(virtualHtml).toContain('data-testid="walk-card-back-cvv"');
     expect(virtualHtml).not.toContain('data-testid="walk-card-back-magstripe"');
     expect(virtualHtml).not.toContain('data-testid="walk-card-back-signature"');
+
+    // Explicit Demo mode reveal displays 16-digit visual demo reference without fabricating real card PANs
+    const explicitDemoHtml = renderToStaticMarkup(
+      <WalkCard
+        tier="walk_emerald"
+        material="brushed_metal"
+        accent="emerald"
+        kind="virtual"
+        holderName="DANIEL MATOLA"
+        last4="9546"
+        expiryDisplay="11/28"
+        isNumbersRevealed
+        isDemoMode
+        showcase
+      />
+    );
+    expect(explicitDemoHtml).toContain("4242 4242 4242 9546");
+    expect(explicitDemoHtml).toContain("Demo · Referência visual");
   });
 
   it("defines editorial typography tokens in globals.css without pure black/white or radial glows", () => {
