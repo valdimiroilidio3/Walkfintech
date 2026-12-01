@@ -21,6 +21,7 @@ import { WalkIcon } from "@/components/brand/WalkIcon";
 import { WalkCard } from "@/components/cards/WalkCard";
 import { WalkCardActions } from "@/components/cards/WalkCardActions";
 import { WalkWalletCardSelector } from "@/components/cards/WalkCardSelector";
+import { useMobileCardTilt } from "@/hooks/useMobileCardTilt";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
@@ -93,6 +94,7 @@ export function CardWalletDeck({
 }: CardWalletDeckProps) {
   const prefersReducedMotion = useReducedMotion();
   const [flipped, setFlipped] = useState(false);
+  const mobileTilt = useMobileCardTilt();
   const [localMaskSensitive, setLocalMaskSensitive] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [revealedNumbers, setRevealedNumbers] =
@@ -377,6 +379,23 @@ export function CardWalletDeck({
               <RotateCw className="h-3 w-3" aria-hidden="true" />
               <span>{flipped ? "Verso" : "Frente"}</span>
             </button>
+            {mobileTilt.supported &&
+              !mobileTilt.prefersReducedMotion &&
+              mobileTilt.permissionState !== "denied" && (
+                <button
+                  type="button"
+                  data-testid="walk-card-mobile-sensor-toggle"
+                  onClick={() => void mobileTilt.toggleSensor()}
+                  aria-pressed={mobileTilt.enabled}
+                  className={`sm:hidden inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors min-h-[34px] ${
+                    mobileTilt.enabled
+                      ? "border-walk-green/45 bg-walk-green/15 text-walk-green-text"
+                      : "border-walk-border bg-walk-surface text-walk-ink-muted hover:text-walk-ink"
+                  }`}
+                >
+                  <span>{mobileTilt.enabled ? "Sensor 3D ativo" : "Sensor 3D"}</span>
+                </button>
+              )}
           </div>
         </div>
 
@@ -458,6 +477,7 @@ export function CardWalletDeck({
                 }
                 isNumbersRevealed={Boolean(activeRevealed)}
                 isDemoMode={Boolean(activeRevealed?.isDemoMode)}
+                sensorTilt={mobileTilt.sensorTilt}
                 showcase
               />
             </motion.div>

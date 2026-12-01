@@ -142,7 +142,7 @@ export function WalkCard({
   }, [canLiquidReveal]);
 
   function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
-    if (!canTilt) return;
+    if (!canTilt || e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -185,7 +185,7 @@ export function WalkCard({
   }
 
   function handlePointerEnter(e: PointerEvent<HTMLDivElement>) {
-    if (!canTilt) return;
+    if (!canTilt || e.pointerType === "touch") return;
     setHovered(true);
     if (canLiquidReveal && isDesktopLiquidPointer(e.pointerType)) {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -207,6 +207,13 @@ export function WalkCard({
     !prefersReducedMotion && sensorTilt ? sensorTilt.rx : 0;
   const activeSensorRy =
     !prefersReducedMotion && sensorTilt ? sensorTilt.ry : 0;
+  const hasActiveSensor = Boolean(!prefersReducedMotion && sensorTilt && !hovered);
+  const effectiveGx = hasActiveSensor
+    ? Math.min(88, Math.max(12, 50 + activeSensorRy * 4))
+    : tilt.gx;
+  const effectiveGy = hasActiveSensor
+    ? Math.min(88, Math.max(12, 22 - activeSensorRx * 3.5))
+    : tilt.gy;
   const liftY =
     canTilt && hovered
       ? -(showcase ? 4 : WALK_BRAND_TOKENS.depth3d.hoverLiftPx)
@@ -380,8 +387,8 @@ export function WalkCard({
             hideLabel={showcase || studioMode || Boolean(minimalFace)}
             living={isHoverActive}
             interactive={canTilt}
-            specularX={tilt.gx}
-            specularY={tilt.gy}
+            specularX={effectiveGx}
+            specularY={effectiveGy}
             parallaxX={canTilt ? tilt.px : 0}
             parallaxY={canTilt ? tilt.py : 0}
             liquidRevealRef={liquidRevealRef}
