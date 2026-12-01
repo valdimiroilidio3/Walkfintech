@@ -462,17 +462,60 @@ export function WelcomeVisualStage({
               ) : stage.visualKey === "globe" ? (
                 <DigitalWalkGlobeShowcase reducedMotion={Boolean(prefersReducedMotion)} />
               ) : (
-                <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0B1510] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
-                  <Image
-                    src={stage.imageSrc}
-                    alt={stage.imageAlt}
-                    width={stage.imageWidth}
-                    height={stage.imageHeight}
-                    unoptimized
-                    priority
-                    draggable={false}
-                    className="h-full w-full select-none object-contain"
+                <div
+                  data-testid="welcome-shield-3d-stage"
+                  className="relative flex h-full w-full items-center justify-center"
+                  style={{ perspective: "1100px" }}
+                >
+                  {/* Halo de luz verde subtil com pulsação */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { opacity: [0.45, 0.78, 0.45], scale: [0.96, 1.04, 0.96] }
+                    }
+                    transition={
+                      prefersReducedMotion
+                        ? undefined
+                        : { duration: 5.5, repeat: Infinity, ease: "easeInOut" }
+                    }
+                    className="pointer-events-none absolute inset-4 rounded-full"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 50% 48%, rgba(185, 255, 0, 0.20) 0%, rgba(0, 133, 66, 0.16) 42%, transparent 72%)",
+                    }}
                   />
+
+                  {/* Escudo 3D com rotação lenta no eixo vertical e flutuação discreta */}
+                  <motion.div
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { rotateY: [-6, 6, -6], y: [0, -7, 0] }
+                    }
+                    transition={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            rotateY: { duration: 8, repeat: Infinity, ease: "easeInOut" },
+                            y: { duration: 6, repeat: Infinity, ease: "easeInOut" },
+                          }
+                    }
+                    className="relative h-full w-full flex items-center justify-center"
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    <Image
+                      src={stage.imageSrc}
+                      alt={stage.imageAlt}
+                      width={stage.imageWidth}
+                      height={stage.imageHeight}
+                      unoptimized
+                      priority
+                      draggable={false}
+                      className="h-full w-full select-none object-contain drop-shadow-[0_28px_56px_rgba(0,0,0,0.75)]"
+                    />
+                  </motion.div>
                 </div>
               )}
             </motion.div>
