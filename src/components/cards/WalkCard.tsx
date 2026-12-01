@@ -346,6 +346,8 @@ export function WalkCard({
                 backgroundColor: slice.color,
                 transform: `translateZ(${slice.z}px)`,
                 opacity: slice.opacity,
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
               }}
             />
           ))}
