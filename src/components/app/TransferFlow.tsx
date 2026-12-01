@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { PaymentReceiptView } from "@/components/app/PaymentReceiptView";
+import { AmountEntryView } from "@/components/app/transfers/AmountEntryView";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
@@ -724,58 +725,55 @@ export function TransferFlow({
               </div>
             )}
 
-            {/* Amount & Quick Amount Chips */}
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  id="trf-amount"
-                  label={`Montante (${fromAccount?.currency || "EUR"})`}
-                  value={amountInput}
-                  onChange={(e) => {
-                    setAmountInput(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, amount: "" }));
-                  }}
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  error={fieldErrors.amount}
-                  hint={
-                    fromAccount
-                      ? `Disponível: ${formatMinorMoney(fromAccount.availableMinor, fromAccount.currency, { masked: hideBalances })}`
-                      : undefined
-                  }
-                />
-                <Input
-                  id="trf-description"
-                  label="Nota ou referência (opcional)"
-                  value={description}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, description: "" }));
-                  }}
-                  maxLength={140}
-                  placeholder="Ex. Fatura #2026-11"
-                  error={fieldErrors.description}
-                />
-              </div>
+            {/* Dedicated Mobile-First Amount Entry View */}
+            <div className="space-y-4">
+              <AmountEntryView
+                accounts={accounts}
+                selectedAccount={fromAccount ?? null}
+                onSelectAccount={(nextId) => {
+                  setFromAccountId(nextId);
+                  setFieldErrors((prev) => ({ ...prev, fromAccount: "" }));
+                }}
+                recipientLabel={
+                  kind === "beneficiary"
+                    ? selectedBen?.name ?? null
+                    : toAccount
+                      ? `Conta própria ${toAccount.currency}`
+                      : null
+                }
+                amountInput={amountInput}
+                onAmountChange={(next) => {
+                  setAmountInput(next);
+                  setFieldErrors((prev) => ({ ...prev, amount: "" }));
+                }}
+                amountMinor={liveValidation.amountMinor}
+                dailyTransferLimitMinor={dailyTransferLimitMinor}
+                feeMinor={feePreview.feeMinor}
+                feeExplanation={feePreview.explanation}
+                hideBalances={hideBalances}
+                error={fieldErrors.amount}
+                canContinue={
+                  Boolean(fromAccount) &&
+                  (kind === "beneficiary"
+                    ? Boolean(selectedBen)
+                    : Boolean(toAccount))
+                }
+                submitting={submitting}
+                onContinue={handleProceedToReview}
+              />
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-walk-ink-muted mr-1">
-                  Valores rápidos:
-                </span>
-                {QUICK_AMOUNTS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setAmountInput(preset);
-                      setFieldErrors((prev) => ({ ...prev, amount: "" }));
-                    }}
-                    className="rounded-full border border-walk-border bg-walk-surface-alt px-3 py-1 font-mono text-[11px] font-semibold text-walk-ink hover:border-walk-green hover:text-walk-green-text transition-colors"
-                  >
-                    {preset} {fromAccount?.currency || "EUR"}
-                  </button>
-                ))}
-              </div>
+              <Input
+                id="trf-description"
+                label="Nota ou referência (opcional)"
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, description: "" }));
+                }}
+                maxLength={140}
+                placeholder="Ex. Fatura #2026-11"
+                error={fieldErrors.description}
+              />
             </div>
 
             {/* Real Fee & Daily Limit Summary Strip */}
