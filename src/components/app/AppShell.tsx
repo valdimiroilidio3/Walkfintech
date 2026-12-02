@@ -185,12 +185,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const isDedicatedCardStudio = pathname?.startsWith("/app/cartoes/personalizar/");
+  const isFullScreenFlow =
+    pathname === "/app/transferencias" || pathname === "/app/adicionar";
 
-  if (isDedicatedCardStudio) {
+  if (isDedicatedCardStudio || isFullScreenFlow) {
     return (
       <div
-        data-studio-shell="true"
-        className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex flex-col"
+        data-studio-shell={isDedicatedCardStudio ? "true" : undefined}
+        data-fullscreen-flow={isFullScreenFlow ? "true" : undefined}
+        className={
+          isFullScreenFlow
+            ? "min-h-[100dvh] w-full max-w-full overflow-x-clip bg-[#050505] text-white flex flex-col"
+            : "min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-surface-alt text-walk-ink flex flex-col"
+        }
       >
         {isOffline && (
           <div
