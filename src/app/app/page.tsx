@@ -17,6 +17,7 @@ import {
   Search,
   Send,
 } from "lucide-react";
+import { requestCommandPalette } from "@/components/app/CommandPalette";
 import { useAppContext } from "@/components/app/AppContext";
 import { DashboardCardsStrip } from "@/components/app/DashboardCardsStrip";
 import { ReceiveFundsModal } from "@/components/app/ReceiveFundsModal";
@@ -252,13 +253,14 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <Link
-            href="/app/movimentos"
-            aria-label="Pesquisar movimentos"
+          <button
+            type="button"
+            onClick={() => requestCommandPalette()}
+            aria-label="Pesquisar na WALK"
             className="flex h-11 w-11 items-center justify-center rounded-full border border-walk-border/80 bg-walk-surface text-walk-ink-secondary hover:bg-walk-surface-alt hover:text-walk-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </button>
           <Link
             href="/app/notificacoes"
             aria-label="Notificações"
@@ -303,7 +305,7 @@ export default function DashboardPage() {
         className="relative overflow-hidden rounded-3xl border border-walk-border/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(0,51,40,0.05)]"
         style={{
           background:
-            "linear-gradient(135deg, rgba(163, 230, 53, 0.16) 0%, rgba(0, 133, 66, 0.10) 48%, rgba(224, 242, 254, 0.45) 100%)",
+            "linear-gradient(135deg, rgba(0, 133, 66, 0.16) 0%, rgba(0, 51, 40, 0.07) 52%, rgba(233, 239, 234, 0.92) 100%)",
         }}
       >
         <div className="flex items-center justify-between gap-3">
@@ -461,7 +463,7 @@ export default function DashboardPage() {
             />
           </Card>
         ) : (
-          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 md:grid md:grid-cols-2 lg:grid-cols-4 md:overflow-visible">
+          <div className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 md:grid md:grid-cols-2 lg:grid-cols-4 md:overflow-visible">
             {analytics.accounts.map((acc) => (
               <Link
                 key={acc.id}

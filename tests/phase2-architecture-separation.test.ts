@@ -21,8 +21,10 @@ describe("WALK Fintech — Phase 2: Product Architecture & App Separation", () =
   });
 
   it("includes /app/mensagens in AppShell navigation", () => {
+    const navigation = readRepoFile("src/lib/app-navigation.ts");
     const appShell = readRepoFile("src/components/app/AppShell.tsx");
-    expect(appShell).toContain('href: "/app/mensagens"');
+    expect(navigation).toContain('href: "/app/mensagens"');
+    expect(appShell).toContain("@/lib/app-navigation");
   });
 
   it("provides canonical redirects for /app/enviar, /app/contactos, and /app/analise", () => {

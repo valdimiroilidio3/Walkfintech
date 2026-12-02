@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { WalkHeroSection } from "@/components/public/landing/WalkHeroSection";
 import { WalkScrollProgressRail } from "@/components/public/landing/motion/WalkMotionPrimitives";
 import { WalkTransitionStrip } from "@/components/public/landing/sections/WalkTransitionStrip";
@@ -29,9 +29,27 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * The landing is the one deliberately dark public surface, so it keeps a dark
+ * browser chrome instead of the light one declared by the public layout.
+ */
+export const viewport: Viewport = {
+  themeColor: "#050505",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+/** Keeps the dark browser chrome while the page itself is dark. */
+const LANDING_DARK_LOCK = `(function(){try{var r=document.documentElement;r.dataset.theme='dark';r.style.colorScheme='dark';}catch(e){}})();`;
+
 export default function HomePage() {
   return (
-    <div className="relative overflow-x-clip bg-[#050505] text-[#F5F7F6]">
+    <div
+      data-theme-lock="dark"
+      className="relative overflow-x-clip bg-[#050505] text-[#F5F7F6]"
+    >
+      <script dangerouslySetInnerHTML={{ __html: LANDING_DARK_LOCK }} />
       {/* Global GPU scroll-progress hairline (respects prefers-reduced-motion) */}
       <WalkScrollProgressRail />
 

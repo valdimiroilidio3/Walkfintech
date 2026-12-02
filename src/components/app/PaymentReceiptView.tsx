@@ -102,7 +102,7 @@ export function PaymentReceiptView({
           <span
             className={`flex h-16 w-16 items-center justify-center rounded-2xl border ${
               status === "completed"
-                ? "bg-[#003328] border-[#0A4D3E] text-[#EEF1EF]"
+                ? "walk-status-disc-completed bg-[#003328] border-[#0A4D3E] text-[#EEF1EF]"
                 : status === "pending"
                   ? "bg-walk-warning-bg border-walk-warning/30 text-walk-warning"
                   : status === "scheduled"

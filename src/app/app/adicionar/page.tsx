@@ -204,7 +204,7 @@ export default function AddMoneyPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-5 rounded-3xl bg-[#0F0F0F] p-5 sm:p-6 text-white shadow-2xl">
+    <div className="volt-pay mx-auto flex min-h-[100dvh] w-full max-w-[560px] flex-col gap-5 bg-volt-canvas px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-volt-ink sm:px-6 sm:pt-6 md:my-8 md:min-h-0 md:rounded-[36px] md:border md:border-white/10 md:bg-volt-surface">
       {/* Cabeçalho */}
       <header className="flex items-center justify-between gap-3">
         <Link
@@ -222,7 +222,7 @@ export default function AddMoneyPage() {
 
       {/* Visor de montante */}
       <div className="py-3 text-center space-y-2">
-        <p className="text-xs font-medium text-white/60">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-volt-ink-muted sm:text-[11px] sm:tracking-[0.18em]">
           Para conta {selectedCurrency}
           {selectedAccount
             ? ` · Saldo atual: ${formatMinorMoney(
@@ -234,25 +234,35 @@ export default function AddMoneyPage() {
 
         <p
           data-testid="add-money-amount-display"
-          className="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums"
+          aria-live="polite"
+          className="font-sans leading-none tracking-tighter tabular-nums text-volt-ink"
         >
-          {formatMinorMoney(amountMinor, selectedCurrency)}
+          <span className="mr-0.5 align-top text-[clamp(1.5rem,6.5vw,2.25rem)] font-semibold leading-none text-volt-ink-muted">
+            {({ EUR: "€", USD: "$", GBP: "£", MZN: "MT" } as const)[
+              selectedCurrency
+            ] ?? selectedCurrency}
+          </span>
+          <span className="text-[clamp(3.25rem,17vw,4.75rem)] font-bold leading-[0.86] tracking-[-0.05em]">
+            {formatMinorMoney(amountMinor, selectedCurrency)
+              .replace(selectedCurrency, "")
+              .trim()}
+          </span>
         </p>
 
-        <p className="text-[11px] text-white/45">
+        <p className="text-[11px] text-volt-ink-muted">
           Mínimo 1,00 · Modo demonstração
         </p>
       </div>
 
       {/* Seleção de conta de destino e origem */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 min-[380px]:gap-3">
         {loadingAccounts ? (
           <Skeleton className="h-12 col-span-2 rounded-2xl bg-white/10" />
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
+          <div className="rounded-2xl bg-volt-capsule px-3 py-2">
             <label
               htmlFor="dest-account-select"
-              className="block text-[10px] font-semibold uppercase tracking-wider text-white/50"
+              className="block text-[10px] font-semibold uppercase tracking-wider text-volt-ink-muted"
             >
               Conta destino
             </label>
@@ -284,20 +294,20 @@ export default function AddMoneyPage() {
           onClick={() =>
             setFundingSource((prev) => (prev === "card" ? "bank" : "card"))
           }
-          className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left hover:bg-white/10 transition-colors"
+          className="rounded-2xl bg-volt-capsule px-3 py-2 text-left transition-colors hover:bg-volt-capsule-hover"
         >
           <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/50">
             Origem
           </span>
-          <span className="mt-1 flex items-center gap-1.5 text-xs font-bold text-white">
+          <span className="mt-1 flex items-center gap-1.5 text-xs font-bold text-volt-ink">
             {fundingSource === "card" ? (
               <>
-                <CreditCard className="h-3.5 w-3.5 text-walk-green" />
+                <CreditCard className="h-3.5 w-3.5 text-volt-lime" />
                 Cartão •••• 4820
               </>
             ) : (
               <>
-                <Landmark className="h-3.5 w-3.5 text-walk-green" />
+                <Landmark className="h-3.5 w-3.5 text-volt-lime" />
                 Conta bancária
               </>
             )}
@@ -324,7 +334,11 @@ export default function AddMoneyPage() {
       )}
 
       {/* Teclado numérico Apple-inspired */}
-      <AmountKeypad value={amountInput} onChange={setAmountInput} />
+      <AmountKeypad
+        value={amountInput}
+        onChange={setAmountInput}
+        className="mt-auto"
+      />
 
       {/* Swipe to Confirm + alternativa acessível */}
       <SwipeToConfirm

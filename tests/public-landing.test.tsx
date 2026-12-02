@@ -426,7 +426,7 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("Como contactar o suporte ou esclarecer dúvidas?");
   });
 
-  it("renders compact sticky #050505 PublicHeader on / (official WALK logo + Cartão/Funcionalidades/Segurança nav + Obter o cartão CTA + mobile menu trigger) and preserves full nav on secondary pages", () => {
+  it("renders compact sticky #050505 PublicHeader on / (official WALK logo + Produto/Preços/Segurança nav + Obter o cartão CTA + mobile menu trigger) and preserves full nav on secondary pages", () => {
     mockUsePathname.mockReturnValue("/");
     const homeHeaderHtml = renderToStaticMarkup(<PublicHeader />);
     expect(homeHeaderHtml).toContain('data-testid="walk-home-header"');
@@ -434,12 +434,17 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(homeHeaderHtml).toContain("#B9FF00");
     expect(homeHeaderHtml).toContain("Saltar para o conteúdo principal");
     expect(homeHeaderHtml).toContain('aria-label="WALK — Página inicial"');
-    expect(homeHeaderHtml).toContain("Cartão");
-    expect(homeHeaderHtml).toContain('href="#cartoes"');
-    expect(homeHeaderHtml).toContain("Funcionalidades");
-    expect(homeHeaderHtml).toContain('href="#funcionalidades"');
+    expect(homeHeaderHtml).toContain("Produto");
+    expect(homeHeaderHtml).toContain('aria-controls="walk-product-menu"');
+    expect(homeHeaderHtml).toContain('href="/contas"');
+    expect(homeHeaderHtml).toContain('href="/cartoes"');
+    expect(homeHeaderHtml).toContain('href="/pagamentos"');
+    expect(homeHeaderHtml).toContain('href="/viagens"');
+    expect(homeHeaderHtml).toContain("Preços");
+    expect(homeHeaderHtml).toContain('href="/precos"');
     expect(homeHeaderHtml).toContain("Segurança");
-    expect(homeHeaderHtml).toContain('href="#seguranca"');
+    expect(homeHeaderHtml).toContain('href="/seguranca"');
+    expect(homeHeaderHtml).toContain('data-testid="walk-home-scroll-progress"');
     expect(homeHeaderHtml).toContain("Entrar");
     expect(homeHeaderHtml).toContain("Obter o cartão");
     expect(homeHeaderHtml).toContain('href="/registar"');
@@ -448,9 +453,12 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
 
     mockUsePathname.mockReturnValue("/cartoes");
     const secondaryHeaderHtml = renderToStaticMarkup(<PublicHeader />);
-    expect(secondaryHeaderHtml).toContain("Boas-vindas");
-    expect(secondaryHeaderHtml).toContain('href="/boas-vindas?replay=1"');
-    expect(secondaryHeaderHtml).toContain("Voltar ao site");
+    // Product pages now live in the primary navigation, with the current page marked
+    expect(secondaryHeaderHtml).toContain("Produto");
+    expect(secondaryHeaderHtml).toContain('href="/contas"');
+    expect(secondaryHeaderHtml).toContain("Preços");
+    expect(secondaryHeaderHtml).toContain('href="/precos"');
+    expect(secondaryHeaderHtml).toContain('aria-current="page"');
     expect(secondaryHeaderHtml).toContain('href="/entrar"');
     expect(secondaryHeaderHtml).toContain('href="/registar"');
     expect(secondaryHeaderHtml).toContain('aria-controls="walk-public-mobile-menu"');

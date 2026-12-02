@@ -3,26 +3,59 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { cn } from "@/lib/utils";
 
-const HOME_NAV_LINKS = [
-  { href: "#cartoes", label: "Cartão" },
+/** Product pages reachable from the primary navigation (previously footer-only). */
+const PRODUCT_LINKS = [
+  {
+    href: "/contas",
+    label: "Contas multimoeda",
+    description: "EUR, USD, GBP e MZN na mesma conta",
+  },
+  {
+    href: "/cartoes",
+    label: "Cartões WALK",
+    description: "Virtual, físico e descartável",
+  },
+  {
+    href: "/pagamentos",
+    label: "Pagamentos",
+    description: "Transferências, débitos e agendamentos",
+  },
+  {
+    href: "/viagens",
+    label: "Viagens",
+    description: "Câmbio com cotação validada",
+  },
+] as const;
+
+const PRIMARY_LINKS = [
+  { href: "/precos", label: "Preços" },
+  { href: "/seguranca", label: "Segurança" },
+] as const;
+
+/** In-page sections, kept for the landing scroll experience and the mobile sheet. */
+const HOME_SECTION_LINKS = [
   { href: "#funcionalidades", label: "Funcionalidades" },
+  { href: "#cartoes", label: "Cartões" },
   { href: "#seguranca", label: "Segurança" },
+  { href: "#como-funciona", label: "Como funciona" },
 ] as const;
 
 const HOME_MOBILE_SECONDARY_LINKS = [
-  { href: "#cartoes", label: "Cartão" },
-  { href: "#funcionalidades", label: "Funcionalidades" },
-  { href: "#seguranca", label: "Segurança" },
-  { href: "#como-funciona", label: "Como funciona" },
-  { href: "/seguranca", label: "Detalhes de segurança" },
-  { href: "/legal/privacidade", label: "Privacidade" },
-  { href: "/legal/termos", label: "Termos de utilização" },
+  { href: "/contas", label: "Contas" },
+  { href: "/cartoes", label: "Cartões WALK" },
+  { href: "/pagamentos", label: "Pagamentos" },
+  { href: "/viagens", label: "Viagens" },
+  { href: "/precos", label: "Preços" },
+  { href: "/seguranca", label: "Segurança" },
+  { href: "/sobre", label: "Sobre a WALK" },
   { href: "/ajuda", label: "Suporte" },
+  { href: "/legal/privacidade", label: "Privacidade" },
+  { href: "/legal/termos", label: "Termos" },
 ] as const;
 
 const SECONDARY_MOBILE_LINKS = [
@@ -40,37 +73,192 @@ const SECONDARY_MOBILE_LINKS = [
   { href: "/contacto", label: "Contacto" },
 ];
 
+function isPathActive(pathname: string, href: string) {
+  if (href.startsWith("#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * "Produto" disclosure: puts the product pages (Contas, Cartões, Pagamentos,
+ * Viagens) in the primary navigation without adding four more top-level items.
+ * The panel stays in the DOM (display toggled) so links are crawlable, and it
+ * closes on Escape, outside pointer down and route change.
+ */
+function ProductMenu({
+  tone,
+  triggerClassName,
+}: {
+  tone: "dark" | "light";
+  triggerClassName?: string;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dark = tone === "dark";
+  const active = PRODUCT_LINKS.some((item) => isPathActive(pathname, item.href));
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={wrapperRef}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-controls="walk-product-menu"
+        className={cn(
+          "inline-flex items-center gap-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2",
+          dark
+            ? "text-[#A1A7A4] hover:text-[#F5F7F6] focus-visible:ring-[#B9FF00]"
+            : "text-[#48524D] hover:text-[#141716] focus-visible:ring-[#00F58A]",
+          active && (dark ? "text-[#F5F7F6]" : "font-semibold text-[#003328]"),
+          triggerClassName
+        )}
+      >
+        Produto
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+            open && "rotate-180"
+          )}
+          strokeWidth={2.2}
+          aria-hidden="true"
+        />
+      </button>
+
+      <div
+        className={cn(
+          "absolute left-1/2 top-full z-50 w-[326px] -translate-x-1/2 pt-3",
+          open ? "block" : "hidden"
+        )}
+      >
+        <div
+          id="walk-product-menu"
+          className={cn(
+            "overflow-hidden rounded-2xl border p-1.5 shadow-walk-lg",
+            dark
+              ? "border-white/[0.12] bg-[#0B0E0C] text-[#F5F7F6]"
+              : "border-[#DCE2DF] bg-[#FAFBF9] text-[#141716]"
+          )}
+        >
+          {PRODUCT_LINKS.map((item) => {
+            const itemActive = isPathActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={itemActive ? "page" : undefined}
+                className={cn(
+                  "block rounded-xl px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2",
+                  dark
+                    ? "hover:bg-white/[0.07] focus-visible:ring-[#B9FF00]"
+                    : "hover:bg-[#EEF1EF] focus-visible:ring-[#00F58A]",
+                  itemActive && (dark ? "bg-white/[0.07]" : "bg-[#EEF1EF]")
+                )}
+              >
+                <span className="block text-[13px] font-semibold">
+                  {item.label}
+                </span>
+                <span
+                  className={cn(
+                    "mt-0.5 block text-[11.5px] leading-snug",
+                    dark ? "text-[#8F9995]" : "text-[#69746E]"
+                  )}
+                >
+                  {item.description}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PublicHeader() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  const primaryNav = isHome
-    ? [
-        { href: "/boas-vindas?replay=1", label: "Boas-vindas", active: false },
-        { href: "#funcionalidades", label: "Funcionalidades", active: false },
-        { href: "#cartoes", label: "Cartões", active: false },
-        { href: "#seguranca", label: "Segurança", active: false },
-        { href: "/sobre", label: "Sobre", active: false },
-        { href: "/", label: "Voltar ao site", active: true },
-      ]
-    : [
-        { href: "/boas-vindas?replay=1", label: "Boas-vindas", active: false },
-        { href: "/cartoes", label: "Cartões", active: pathname === "/cartoes" },
-        {
-          href: "/produto",
-          label: "Funcionalidades",
-          active: pathname === "/produto",
-        },
-        { href: "/contas", label: "Contas", active: pathname === "/contas" },
-        {
-          href: "/seguranca",
-          label: "Segurança",
-          active: pathname === "/seguranca",
-        },
-        { href: "/", label: "Voltar ao site", active: false },
-      ];
+  // Landing page: reading progress + which section is currently on screen.
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState("");
+
+  useEffect(() => {
+    if (!isHome) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(
+        max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      );
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [isHome]);
+
+  useEffect(() => {
+    if (!isHome || typeof IntersectionObserver === "undefined") return;
+    const targets = HOME_SECTION_LINKS.map((item) =>
+      document.getElementById(item.href.slice(1))
+    ).filter((element): element is HTMLElement => Boolean(element));
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveSection(`#${visible.target.id}`);
+      },
+      { rootMargin: "-35% 0px -50% 0px", threshold: [0, 0.25, 0.5, 1] }
+    );
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [isHome]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -89,7 +277,7 @@ export function PublicHeader() {
     return (
       <header
         data-testid="walk-home-header"
-        className="sticky top-0 z-40 w-full max-w-full border-b border-white/[0.08] bg-[#050505]/85 text-[#F5F7F6] backdrop-blur-md"
+        className="relative sticky top-0 z-40 w-full max-w-full border-b border-white/[0.08] bg-[#050505]/85 text-[#F5F7F6] backdrop-blur-md"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <a
@@ -112,17 +300,25 @@ export function PublicHeader() {
           {/* Center: Compact desktop navigation */}
           <nav
             aria-label="Navegação principal"
-            className="hidden md:flex items-center gap-7 lg:gap-9 text-[13.5px] font-medium text-[#A1A7A4]"
+            className="hidden md:flex items-center gap-5 lg:gap-7 text-[13.5px] font-medium text-[#A1A7A4]"
           >
-            {HOME_NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-md py-1.5 transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
-              >
-                {item.label}
-              </Link>
-            ))}
+            <ProductMenu tone="dark" triggerClassName="px-1.5 py-1 text-[13px]" />
+            {PRIMARY_LINKS.map((item) => {
+              const active = isPathActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-1.5 py-1 text-[13px] transition-colors hover:text-[#F5F7F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]",
+                    active && "text-[#F5F7F6]"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Right: Discreet Entrar (md+) + Primary CTA "Obter o cartão" (always visible) + compact mobile menu trigger */}
@@ -169,6 +365,18 @@ export function PublicHeader() {
           </div>
         </div>
 
+        {/* Reading progress — the landing is long, so the header now shows position */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-white/[0.06]"
+        >
+          <div
+            data-testid="walk-home-scroll-progress"
+            className="h-full w-full origin-left bg-[#B9FF00]"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
+
         {/* Compact Accessible Mobile Drawer for Secondary Links & Account Access */}
         {mobileOpen && (
           <div
@@ -196,6 +404,39 @@ export function PublicHeader() {
               </Link>
             </div>
 
+            {/* In-page sections: the header now leads with pages, so keep the
+                landing's own anchors reachable and mark the one on screen. */}
+            <p className="px-1 mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A1ADA7]">
+              Nesta página
+            </p>
+            <nav
+              aria-label="Secções da página inicial"
+              className="mb-4 grid grid-cols-2 gap-2"
+            >
+              {HOME_SECTION_LINKS.map((item) => {
+                const active = activeSection === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    aria-current={active ? "true" : undefined}
+                    className={cn(
+                      "flex min-h-[44px] items-center rounded-xl border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]",
+                      active
+                        ? "border-[#B9FF00]/45 bg-[#B9FF00]/10 text-[#B9FF00]"
+                        : "border-white/[0.07] bg-[#121512] text-[#D6DDD9] hover:border-[#B9FF00]/40 hover:text-[#B9FF00]"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <p className="px-1 mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A1ADA7]">
+              Explorar WALK
+            </p>
             <nav
               aria-label="Links secundários de navegação"
               className="grid grid-cols-2 gap-2"
@@ -281,25 +522,28 @@ export function PublicHeader() {
           )}
           aria-label="Navegação principal"
         >
-          {primaryNav.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={cn(
-                "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F58A] rounded-md",
-                isHome
-                  ? item.active
-                    ? "px-1.5 py-1 text-[13px] font-semibold text-[#F5F8F6]"
-                    : "px-1.5 py-1 text-[13px] font-medium text-[#A1ADA7] hover:text-[#F5F8F6]"
-                  : item.active
-                  ? "rounded-full px-3.5 py-1.5 text-sm bg-[#F9FAF9] text-[#003328] font-semibold shadow-walk-xs"
-                  : "rounded-full px-3.5 py-1.5 text-sm font-medium text-[#48524D] hover:text-[#141716] hover:bg-[#F9FAF9]/80"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+          <ProductMenu
+            tone="light"
+            triggerClassName="rounded-full px-3.5 py-1.5 text-sm"
+          />
+          {PRIMARY_LINKS.map((item) => {
+            const active = isPathActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F58A]",
+                  active
+                    ? "bg-[#F9FAF9] font-semibold text-[#003328] shadow-walk-xs"
+                    : "font-medium text-[#48524D] hover:bg-[#F9FAF9]/80 hover:text-[#141716]"
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Right Action(s) */}
@@ -388,16 +632,25 @@ export function PublicHeader() {
                 className="grid grid-cols-2 gap-1.5"
                 aria-label="Secções da página inicial"
               >
-                {primaryNav.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] items-center rounded-xl border border-[rgba(160,255,205,0.10)] bg-[#0B1A15] px-3.5 text-sm font-medium text-[#F5F8F6] hover:border-[#00F58A]/40 hover:text-[#A2FFC9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F58A]"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {HOME_SECTION_LINKS.map((item) => {
+                  const active = activeSection === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "true" : undefined}
+                      className={cn(
+                        "flex min-h-[44px] items-center rounded-xl border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F58A]",
+                        active
+                          ? "border-[#00F58A]/45 bg-[#00F58A]/12 text-[#00F58A]"
+                          : "border-[rgba(160,255,205,0.10)] bg-[#0B1A15] text-[#F5F8F6] hover:border-[#00F58A]/40 hover:text-[#A2FFC9]"
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
               </nav>
             </div>
           )}

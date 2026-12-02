@@ -41,6 +41,17 @@ const config: Config = {
           info: "var(--status-info)",
           "info-bg": "var(--status-info-bg)",
         },
+        volt: {
+          canvas: "var(--volt-canvas)",
+          surface: "var(--volt-surface)",
+          capsule: "var(--volt-capsule)",
+          "capsule-hover": "var(--volt-capsule-hover)",
+          ink: "var(--volt-ink)",
+          "ink-muted": "var(--volt-ink-muted)",
+          lime: "var(--volt-lime)",
+          "lime-strong": "var(--volt-lime-strong)",
+          "lime-ink": "var(--volt-lime-ink)",
+        },
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],

@@ -414,7 +414,8 @@ describe("Design System & Global Layout Overhaul (Etapas B–D)", () => {
       "src/app/app/pagamentos/page.tsx",
       "src/app/app/perfil/page.tsx",
       "src/app/app/seguranca/page.tsx",
-      "src/app/app/transferencias/page.tsx",
+      // /app/transferencias and /app/adicionar are chrome-free pay screens:
+      // they render the Volt pay sheet full screen, without a PageHeader.
       "src/app/app/viagens/page.tsx",
     ];
     for (const rel of auditedPages) {
