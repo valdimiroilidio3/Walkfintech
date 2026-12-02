@@ -6,9 +6,6 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 85],
   },
-  // Turbopack (default in Next 16) honours serverExternalPackages; the old
-  // webpack externals hook is gone, so node:sqlite stays external through it.
-  serverExternalPackages: ["node:sqlite"],
   async headers() {
     return [
       {

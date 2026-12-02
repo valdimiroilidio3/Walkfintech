@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { SQLITE_SCHEMA } from "./schema";
 import { buildSyntheticRateMatrix } from "../fx-engine";
 
@@ -16,10 +15,8 @@ export interface SqlDatabase {
   close(): void;
 }
 
-const requireNode = createRequire(import.meta.url);
-
 function openDatabaseSync(dbPath: string): SqlDatabase {
-  const mod = requireNode("node:sqlite") as {
+  const mod = process.getBuiltinModule("node:sqlite") as {
     DatabaseSync: new (filename: string) => SqlDatabase;
   };
   return new mod.DatabaseSync(dbPath);
