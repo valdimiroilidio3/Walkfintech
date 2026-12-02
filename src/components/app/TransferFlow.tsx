@@ -988,18 +988,57 @@ export function TransferFlow({
                   setUncertainState(null);
                   setStep("amount");
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-walk-border bg-walk-surface-alt text-walk-ink-secondary hover:text-walk-ink disabled:opacity-45"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-walk-border bg-walk-surface-alt px-3 text-xs font-semibold text-walk-ink-secondary shadow-xs transition-colors hover:bg-walk-surface-alt-hover hover:text-walk-ink disabled:opacity-40"
                 aria-label="Voltar para editar dados"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Voltar e editar
               </button>
-              <div>
+              <div className="text-right sm:text-left">
                 <h2 className="text-lg sm:text-xl font-extrabold text-walk-ink">
                   Rever e confirmar envio
                 </h2>
                 <p className="text-xs text-walk-ink-secondary">
                   Confirma cada detalhe antes de autorizar o débito no ledger.
                 </p>
+                <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-3">
+                  <div className="rounded-2xl border border-walk-border bg-walk-surface-alt/90 p-3.5 flex items-center gap-3">
+                    <div className="flex flex-col items-center">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-walk-ink-secondary">Pagador</span>
+                      <span className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-walk-surface font-semibold text-walk-ink">
+                        {fromAccount.currency}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0 border-t border-walk-border pt-2.5">
+                      <p className="truncate text-xs font-semibold text-walk-ink">
+                        {fromAccount.accountNumber}
+                      </p>
+                      <p className="truncate text-[11px] text-walk-ink-muted">
+                        {fromAccount.currency} disponível
+                      </p>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-walk-border bg-walk-surface-alt/90 p-3.5 flex items-center gap-3">
+                    <div className="flex flex-col items-center">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-walk-ink-secondary">Destinatário</span>
+                      <span className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-walk-surface font-semibold text-walk-ink">
+                        {kind === "beneficiary" && selectedBen ? selectedBen.currency : (toAccount?.currency ?? "WL")}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0 border-t border-walk-border pt-2.5">
+                      <p className="truncate text-xs font-semibold text-walk-ink">
+                        {kind === "beneficiary" && selectedBen ? selectedBen.accountIdentifier : toAccount?.accountNumber}
+                      </p>
+                      <p className="truncate text-[11px] text-walk-ink-muted">
+                        {kind === "beneficiary" && selectedBen ? selectedBen.bankName : (toAccount ? "Conta própria" : "—")}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-center gap-2 rounded-full border border-walk-border bg-walk-surface-alt/80 px-3.5 py-1.5 text-[11px] font-semibold text-walk-ink">
+                  <ShieldCheck className="h-3.5 w-3.5 text-walk-green-text" aria-hidden="true" />
+                  <span>Débito autorizado pelo ledger — sem cobrança dupla</span>
+                </div>
               </div>
             </div>
 
@@ -1138,47 +1177,71 @@ export function TransferFlow({
               <div
                 role="status"
                 aria-live="polite"
-                className="rounded-xl border border-walk-border bg-walk-surface-alt px-4 py-3 flex items-center gap-3 text-xs text-walk-ink-secondary"
+                className="rounded-xl border border-walk-border bg-walk-surface-alt px-4 py-3 flex items-center gap-4 text-xs text-walk-ink-secondary"
               >
-                <ShieldCheck className="h-4 w-4 text-walk-green-text animate-pulse shrink-0" />
-                <span>
-                  A validar disponibilidade e a confirmar com o ledger WALK…
-                  Não feches esta página.
-                </span>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-walk-surface font-semibold text-walk-ink">
+                    {fromAccount.currency}
+                  </span>
+                  <span className="mt-3 flex h-10 w-10 items-center justify-center rounded-full bg-walk-surface font-semibold text-walk-ink">
+                    {kind === "beneficiary" && selectedBen ? selectedBen.currency : (toAccount?.currency ?? "WL")}
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1 border-t border-walk-border pt-3">
+                  <p className="truncate text-xs font-semibold text-walk-ink">
+                    {kind === "beneficiary" && selectedBen ? selectedBen.name : (toAccount ? toAccount.accountNumber : "")}
+                  </p>
+                  <p className="truncate text-[11px] text-walk-ink-muted">
+                    {kind === "beneficiary" && selectedBen ? selectedBen.bankName : (toAccount ? "Conta própria" : "")}
+                  </p>
+                </div>
+                <div className="min-w-0 flex-1 border-t border-walk-border pt-3">
+                  <p className="truncate text-xs font-semibold text-walk-ink">
+                    {fromAccount.currency} {formatMinorMoney(liveValidation.totalDebitMinor, fromAccount.currency)}
+                  </p>
+                  <p className="truncate text-[11px] text-walk-ink-muted">
+                    A confirmar com o ledger…
+                  </p>
+                </div>
               </div>
             )}
 
             {/* Explicit Confirm vs Back Buttons */}
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => {
-                  setError(null);
-                  setUncertainState(null);
-                  setStep("amount");
-                }}
-                className="flex-1"
-              >
-                Voltar e editar
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                loading={submitting}
-                disabled={
-                  submitting ||
-                  (Boolean(uncertainState) && !uncertainState?.checkedNotFound)
-                }
-                onClick={() => void handleConfirmTransfer()}
-                className="flex-1"
-              >
-                <Send className="h-4 w-4" />
-                {submitting
-                  ? "A confirmar…"
-                  : `Confirmar envio de ${formatMinorMoney(liveValidation.totalDebitMinor, fromAccount.currency)}`}
-              </Button>
+                        <div className="flex items-center gap-3 pt-1">
+              <div className="flex flex-col-reverse sm:flex-row gap-3 flex-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => {
+                    setError(null);
+                    setUncertainState(null);
+                    setStep("amount");
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Voltar e editar
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  loading={submitting}
+                  disabled={submitting || (Boolean(uncertainState) && !uncertainState?.checkedNotFound)}
+                  onClick={() => void handleConfirmTransfer()}
+                  className="flex-1 flex items-center justify-center gap-2 uppercase"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Confirmar envio
+                </Button>
+              </div>
+              <div className="flex flex-col items-center justify-center rounded-full border border-walk-border bg-walk-surface-alt/60 min-w-[120px] px-2 py-1.5 text-[12px] text-walk-ink-secondary">
+                <span className="font-semibold text-walk-ink">Total a confirmar</span>
+                <span className="font-mono font-extrabold tabular-nums text-walk-green-text">
+                  {formatMinorMoney(liveValidation.totalDebitMinor, fromAccount.currency)}
+                </span>
+              </div>
             </div>
           </motion.div>
         )}

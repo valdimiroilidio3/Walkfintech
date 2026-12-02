@@ -2,8 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Thumb-friendly button focus visibility — slightly tighter custom ring, drawn as a soft halo, not a hard offset outline */
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--border-focus);
+}
+
 :root {
-  /* Official WALK Brand Palette — calibrated without pure #FFFFFF or #000000 */
   --walk-white: #F7F8F7;
   --walk-green: #008542;
   --walk-green-hover: #006E36;
@@ -14,8 +19,6 @@
   --walk-forest-deep: #07221B;
   --walk-forest-light: #0A4D3E;
   --walk-black: #141716;
-
-  /* Volt pay surface — dark, lime-accented "Pagar" sheet (transferências e adicionar dinheiro) */
   --volt-canvas: #050505;
   --volt-surface: #0E0E10;
   --volt-capsule: #1C1C20;
@@ -25,27 +28,19 @@
   --volt-lime: #C7F94C;
   --volt-lime-strong: #B5E93A;
   --volt-lime-ink: #0B1406;
-
-  /* Semantic Backgrounds & Surfaces (Light Mode — crisp mineral hierarchy, zero pure white) */
   --bg-primary: #F2F5F3;
   --bg-secondary: #EAEFED;
   --bg-surface: #FAFBF9;
   --bg-elevated: #FCFDFC;
   --bg-muted: #E4EAE7;
-
-  /* Semantic Typography (Light Mode — soft deep charcoal, zero pure black) */
   --text-primary: #111614;
   --text-secondary: #48544E;
   --text-muted: #68756F;
   --text-disabled: #95A29B;
-
-  /* Borders & Dividers (Light Mode — whisper-thin architectural hairlines) */
   --border-subtle: rgba(20, 28, 24, 0.06);
   --border-default: #DFE5E2;
   --border-strong: #C5CFC9;
   --border-focus: #008542;
-
-  /* Status Tokens */
   --status-success: #006B35;
   --status-success-bg: #E7F0EA;
   --status-warning: #9A520B;
@@ -54,15 +49,11 @@
   --status-danger-bg: #F6E9E9;
   --status-info: #154E52;
   --status-info-bg: #E6EFEF;
-
-  /* Elevation & Shadows (Subtle charcoal, zero pure black) */
-  --shadow-xs: 0 1px 2px rgba(20, 23, 22, 0.04);
-  --shadow-sm: 0 2px 10px rgba(20, 23, 22, 0.05), 0 1px 2px rgba(20, 23, 22, 0.03);
+  --shadow-xs: 0 0 0 1px rgba(20, 28, 24, 0.06), 0 2px 6px -2px rgba(20, 28, 24, 0.35);
+  --shadow-sm: 0 0 0 1px rgba(20, 28, 24, 0.10), 0 6px 14px -6px rgba(20, 28, 24, 0.45);
   --shadow-md: 0 10px 28px rgba(0, 51, 40, 0.07), 0 2px 6px rgba(20, 23, 22, 0.04);
   --shadow-lg: 0 20px 44px rgba(0, 51, 40, 0.12), 0 4px 12px rgba(20, 23, 22, 0.06);
   --shadow-card: 0 18px 40px rgba(10, 26, 20, 0.24), 0 6px 14px rgba(20, 23, 22, 0.14);
-
-  /* Typography, Radii & Motion System Tokens */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-control: 0.75rem;
@@ -71,8 +62,6 @@
   --ease-walk: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-base: 220ms;
-
-  /* Financial Chart Palette */
   --chart-1: #003328;
   --chart-2: #008542;
   --chart-3: #2E7D57;
@@ -85,7 +74,6 @@
   --chart-bar-active: #003328;
 }
 
-/* Dark Mode — Deep Slate Obsidian & Layered Forest (zero pure #000000 or #FFFFFF) */
 html.dark {
   --walk-white: #EEF1EF;
   --walk-green: #009B4D;
@@ -97,27 +85,19 @@ html.dark {
   --walk-forest-deep: #0B1612;
   --walk-forest-light: #0F4D3F;
   --walk-black: #111514;
-
-  /* Layered Dark Luminance Surfaces */
   --bg-primary: #0E1311;
   --bg-secondary: #141A18;
   --bg-surface: #18201D;
   --bg-elevated: #1F2925;
   --bg-muted: #24302C;
-
-  /* High-contrast Soft Off-White Typography */
   --text-primary: #F0F3F1;
   --text-secondary: #A6B4AD;
   --text-muted: #7F8F87;
   --text-disabled: #55645C;
-
-  /* Subtle Hairline Borders */
   --border-subtle: rgba(238, 243, 240, 0.055);
   --border-default: rgba(238, 243, 240, 0.095);
   --border-strong: rgba(238, 243, 240, 0.17);
   --border-focus: #65D499;
-
-  /* Accessible Status Tokens on Dark */
   --status-success: #65D499;
   --status-success-bg: rgba(0, 155, 77, 0.15);
   --status-warning: #EBB55B;
@@ -126,15 +106,11 @@ html.dark {
   --status-danger-bg: rgba(239, 127, 127, 0.13);
   --status-info: #78C8CD;
   --status-info-bg: rgba(120, 200, 205, 0.13);
-
-  /* Controlled Dark Elevation */
-  --shadow-xs: 0 1px 2px rgba(10, 14, 12, 0.34);
-  --shadow-sm: 0 4px 14px rgba(10, 14, 12, 0.4);
+  --shadow-xs: 0 0 0 1px rgba(238, 243, 240, 0.08), 0 2px 6px -2px rgba(10, 14, 12, 0.45);
+  --shadow-sm: 0 0 0 1px rgba(238, 243, 240, 0.12), 0 6px 14px -6px rgba(10, 14, 12, 0.50);
   --shadow-md: 0 12px 30px rgba(10, 14, 12, 0.48);
   --shadow-lg: 0 22px 50px rgba(10, 14, 12, 0.58);
   --shadow-card: 0 20px 44px rgba(10, 14, 12, 0.6);
-
-  /* Dark Mode Chart Palette */
   --chart-1: #65D499;
   --chart-2: #009B4D;
   --chart-3: #2E7D57;
@@ -179,7 +155,6 @@ html.dark {
   }
 }
 
-/* Keep public marketing pages in calm mineral off-white palette (no pure white/black, no cream) */
 .walk-public-shell {
   --bg-primary: #F7F8F7;
   --bg-secondary: #EEF1EF;
@@ -209,16 +184,13 @@ html.dark {
   --status-danger-bg: #F6E9E9;
   --status-info: #154E52;
   --status-info-bg: #E6EFEF;
-  /* Brand decision: public informational pages use light color-scheme intentionally; / uses obsidian #050505 and /app supports user theme preference. */
   color-scheme: light;
 }
 
-/* Clean architectural public hero — zero radial blur glow behind titles */
 .walk-public-hero {
   background-color: #F7F8F7;
 }
 
-/* Dedicated Checkout / Payment Vault Theme (Rule 2 — Tela de pagamento com tema próprio) */
 .walk-payment-theme {
   --pay-canvas: #E6EEE9;
   --pay-surface: #F8FBF8;
@@ -256,9 +228,6 @@ html.dark .walk-payment-theme {
   border: 1px solid var(--pay-border);
 }
 
-/* Volt pay sheet — the dark "Pagar" surface used by the transfer flow and the
-   add-money flow. It remaps the walk tokens locally so nested primitives
-   (alerts, receipt, badges) turn dark without touching their own styles. */
 .volt-pay {
   --bg-primary: #050505;
   --bg-secondary: #121214;
@@ -288,7 +257,6 @@ html.dark .walk-payment-theme {
   color: var(--volt-ink);
 }
 
-/* Lime confirmation disc inside the Volt pay sheet (dark receipt) */
 .volt-pay .walk-status-disc-completed {
   background-color: var(--volt-lime);
   border-color: var(--volt-lime-strong);
@@ -296,7 +264,6 @@ html.dark .walk-payment-theme {
   box-shadow: 0 0 0 6px rgba(199, 249, 76, 0.12);
 }
 
-/* Soften utility bg-white inside both light and dark shells so pure #FFFFFF is avoided */
 .walk-public-shell .bg-white:not(.walk-keep-white),
 .walk-app-shell .bg-white:not(.walk-keep-white) {
   background-color: var(--bg-surface);
@@ -338,7 +305,6 @@ html.dark .walk-app-shell option {
   font-variant-numeric: tabular-nums;
 }
 
-/* Horizontal card strips: keep touch/keyboard scrolling, drop the native bar */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -350,7 +316,6 @@ html.dark .walk-app-shell option {
   height: 0;
 }
 
-/* Unified Editorial Typography Scale for Authenticated Workspace */
 .walk-page-title {
   font-size: clamp(1.45rem, 2.2vw, 1.8rem);
   font-weight: 700;
@@ -365,7 +330,6 @@ html.dark .walk-app-shell option {
   line-height: 1.3;
 }
 
-/* Safe area support for iPhone notch / home indicator */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -378,7 +342,6 @@ html.dark .walk-app-shell option {
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Solid deep architectural forest surface for balance hero — clean subtle depth */
 .walk-balance-hero {
   background-color: #10211B;
   background-image: linear-gradient(155deg, #132A22 0%, #0D1E18 58%, #091612 100%);
@@ -389,7 +352,6 @@ html.dark .walk-balance-hero {
   background-image: linear-gradient(155deg, #172B23 0%, #111F1A 60%, #0C1713 100%);
 }
 
-/* Smooth manual theme switch transitions (active only on explicit user toggle; never flashes on initial load) */
 html.walk-theme-transitioning,
 html.walk-theme-transitioning .walk-app-shell,
 html.walk-theme-transitioning .walk-app-shell aside,
@@ -399,7 +361,6 @@ html.walk-theme-transitioning .walk-app-shell nav {
   transition: background-color 180ms var(--ease-walk), border-color 180ms var(--ease-walk), color 180ms var(--ease-walk);
 }
 
-/* Crisp solid WALK Forest surface — zero background glow circles */
 .walk-forest-grid {
   background-color: #003328;
 }

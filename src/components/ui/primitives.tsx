@@ -35,9 +35,9 @@ const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
-  sm: "h-9 px-3.5 text-xs font-semibold rounded-xl gap-1.5",
-  md: "h-11 px-5 text-sm font-semibold rounded-xl gap-2",
-  lg: "h-12 px-6 text-sm font-semibold rounded-2xl gap-2",
+  sm: "h-9 px-3.5 text-xs font-semibold rounded-xl gap-1.5 shadow-xs",
+  md: "h-11 px-5 text-sm font-semibold rounded-xl gap-2 shadow-xs",
+  lg: "h-12 px-7 text-base font-bold rounded-2xl gap-3 shadow-sm",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
