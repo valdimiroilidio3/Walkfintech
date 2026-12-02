@@ -163,7 +163,7 @@ export default function AddMoneyPage() {
     return (
       <div
         data-testid="deposit-success-screen"
-        className="mx-auto flex min-h-[75vh] max-w-md flex-col items-center justify-center space-y-6 rounded-3xl bg-[#0F0F0F] p-6 text-white shadow-2xl"
+        className="flex min-h-[100dvh] w-full flex-col items-center justify-center space-y-6 bg-[#0F0F0F] px-6 py-10 text-white"
       >
         <span className="inline-flex items-center gap-1.5 rounded-full bg-walk-green/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#4ADE80]">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -174,7 +174,7 @@ export default function AddMoneyPage() {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full rounded-2xl border border-white/15 bg-gradient-to-br from-[#003328] via-[#071F15] to-[#0F0F0F] p-6 shadow-xl space-y-6"
+          className="mx-auto w-full max-w-[420px] rounded-2xl border border-white/15 bg-gradient-to-br from-[#003328] via-[#071F15] to-[#0F0F0F] p-6 shadow-xl space-y-6"
         >
           <div className="flex items-center justify-between">
             <WalkBrandMark variant="card" size={24} decorative />
@@ -195,7 +195,7 @@ export default function AddMoneyPage() {
 
         <Button
           onClick={() => router.push("/app")}
-          className="w-full h-12 rounded-full bg-walk-green text-white hover:bg-walk-green-hover"
+          className="mx-auto w-full max-w-[420px] h-12 rounded-full bg-walk-green text-white hover:bg-walk-green-hover"
         >
           Concluir
         </Button>
@@ -204,7 +204,7 @@ export default function AddMoneyPage() {
   }
 
   return (
-    <div className="volt-pay mx-auto flex min-h-[100dvh] w-full max-w-[560px] flex-col gap-5 bg-volt-canvas px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-volt-ink sm:px-6 sm:pt-6 md:my-8 md:min-h-0 md:rounded-[36px] md:border md:border-white/10 md:bg-volt-surface">
+    <div className="volt-pay mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col gap-5 bg-volt-canvas px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-volt-ink sm:px-6 sm:pt-6">
       {/* Cabeçalho */}
       <header className="flex items-center justify-between gap-3">
         <Link

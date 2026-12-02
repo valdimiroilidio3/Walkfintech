@@ -96,7 +96,7 @@ function TransferenciasInner() {
   }, [loadData, dataVersion]);
 
   return (
-    <div className="volt-pay mx-auto min-h-[100dvh] w-full max-w-[560px] bg-volt-canvas pt-[env(safe-area-inset-top)] text-volt-ink">
+    <div className="volt-pay mx-auto min-h-[100dvh] w-full max-w-[520px] bg-volt-canvas pt-[env(safe-area-inset-top)] text-volt-ink">
       {loadError && (
         <div className="px-5 pt-4">
           <AlertBanner

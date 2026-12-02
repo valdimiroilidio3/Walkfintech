@@ -396,7 +396,7 @@ export function TransferFlow({
       data-theme-scope="payment"
       className={`volt-pay walk-payment-theme overflow-hidden ${
         fullscreen
-          ? "min-h-[100dvh] bg-volt-canvas md:my-8 md:min-h-0 md:rounded-[36px] md:border md:border-white/10 md:bg-volt-surface"
+          ? "mx-auto min-h-[100dvh] w-full max-w-[520px] bg-volt-canvas"
           : "rounded-[28px] border border-white/10 shadow-walk-lg"
       }`}
     >
