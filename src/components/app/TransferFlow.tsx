@@ -394,17 +394,28 @@ export function TransferFlow({
   return (
     <div
       data-theme-scope="payment"
-      className={`volt-pay walk-payment-theme overflow-hidden ${
+      className={`volt-pay walk-payment-theme relative ${
         fullscreen
-          ? "mx-auto min-h-[100dvh] w-full max-w-[520px] bg-volt-canvas"
-          : "rounded-[28px] border border-white/10 shadow-walk-lg"
+          ? "min-h-[100dvh] w-full bg-volt-canvas"
+          : "overflow-hidden rounded-[28px] border border-white/10 shadow-walk-lg"
       }`}
     >
+      {fullscreen && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-64 left-1/2 h-[520px] w-[min(960px,120vw)] -translate-x-1/2 rounded-full bg-volt-lime/[0.06] blur-[150px]" />
+        </div>
+      )}
+      <div className="relative mx-auto w-full max-w-[520px] lg:max-w-[1180px] lg:px-6">
+        <div className="lg:flex lg:items-start lg:gap-10">
+          <div className="w-full lg:min-w-0 lg:flex-1">
         {/* Pay header — title, close, balance and lime stepper */}
-        <div className="px-4 pb-4 pt-5 sm:px-6 sm:pt-6">
+        <div className="sticky top-0 z-20 border-b border-white/5 bg-volt-canvas/80 px-4 pb-5 pt-6 backdrop-blur-xl sm:px-6 sm:pt-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[26px] font-bold tracking-[-0.025em] text-volt-ink sm:text-[30px]">
+              <h2 className="text-[30px] font-bold tracking-[-0.03em] text-volt-ink sm:text-[34px]">
                 Pagar
               </h2>
               <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-volt-ink-muted">
@@ -1218,6 +1229,75 @@ export function TransferFlow({
           />
         )}
       </AnimatePresence>
+      </div>
+          </div>
+
+          <aside className="hidden w-full max-w-[420px] shrink-0 lg:block">
+            <div className="sticky top-6 space-y-4">
+              <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
+                  Resumo da transferência
+                </p>
+                <p className="mt-3 text-[42px] font-bold leading-none tracking-[-0.04em] tabular-nums text-volt-ink">
+                  <span className="mr-1.5 align-top text-lg font-semibold text-volt-ink-muted">
+                    {currencySymbol}
+                  </span>
+                  {formatHeroAmount(amountInput)}
+                </p>
+                <dl className="mt-6 space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-volt-ink-muted">Para</dt>
+                    <dd className="truncate text-right font-semibold text-volt-ink">
+                      {recipientTarget || "—"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-volt-ink-muted">De</dt>
+                    <dd className="truncate text-right font-semibold text-volt-ink">
+                      {fromAccount
+                        ? `${fromAccount.currency} · ${fromAccount.accountNumber}`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-volt-ink-muted">Comissão</dt>
+                    <dd className="text-right font-semibold tabular-nums text-volt-ink">
+                      {fromAccount
+                        ? formatMinorMoney(feePreview.feeMinor, fromAccount.currency)
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                    <dt className="text-volt-ink-muted">Total a debitar</dt>
+                    <dd className="text-right font-semibold tabular-nums text-volt-ink">
+                      {fromAccount
+                        ? formatMinorMoney(liveValidation.totalDebitMinor, fromAccount.currency)
+                        : "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              <div className="rounded-[28px] border border-white/10 bg-white/[0.02] p-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
+                  Disponível
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-volt-ink">
+                  {fromAccount
+                    ? formatMinorMoney(fromAccount.availableMinor, fromAccount.currency, {
+                        masked: hideBalances,
+                      })
+                    : "—"}
+                </p>
+                <p className="mt-1 text-xs text-volt-ink-muted">
+                  Limite diário {formatMinorMoney(dailyTransferLimitMinor, "EUR")}
+                </p>
+              </div>
+              <p className="px-2 text-[11px] leading-relaxed text-volt-ink-muted">
+                Transferência protegida. Confirma sempre o destinatário antes de enviar.
+              </p>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );
