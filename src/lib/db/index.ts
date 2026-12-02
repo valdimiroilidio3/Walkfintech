@@ -1,4 +1,4 @@
-import fs from "node:fs";
+
 import path from "node:path";
 import { SQLITE_SCHEMA } from "./schema";
 import { buildSyntheticRateMatrix } from "../fx-engine";
@@ -40,6 +40,42 @@ export function resolveDbPath(): string {
     return path.join("/tmp", "walk.db");
   }
   return path.join(process.cwd(), ".data/walk.db");
+}
+
+type NodeFsModule = typeof import("node:fs");
+
+/**
+ * workerd does not implement node:fs, so a static import breaks every Worker
+ * bundle that reaches this module — including the D1 paths, which never touch
+ * the local SQLite file. Resolve it only when the file database is opened.
+ */
+function getNodeFs(): NodeFsModule {
+  const mod = (
+    process as unknown as { getBuiltinModule?: (id: string) => unknown }
+  ).getBuiltinModule?.("node:fs") as NodeFsModule | undefined;
+  if (!mod) throw new Error("node:fs indisponível neste runtime.");
+  return mod;
+}
+
+function toWritableDataPath(targetPath: string): string {
+  if (targetPath === ":memory:") return targetPath;
+  const fs = getNodeFs();
+  const dir = path.dirname(targetPath);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return targetPath;
+  } catch {
+    // Read-only filesystems (serverless or /bundle-style containers) only allow /tmp.
+    if (targetPath.startsWith("/tmp/")) return targetPath;
+    const fallback = path.join("/tmp", path.basename(targetPath));
+    try {
+      fs.mkdirSync(path.dirname(fallback), { recursive: true });
+    } catch {
+      // let sqlite report the failure below
+    }
+    return fallback;
+  }
 }
 
 export function seedExchangeRatesIfNeeded(db: SqlDatabase): void {
@@ -224,8 +260,26 @@ function ensureCardColumnsMigration(db: SqlDatabase): void {
   }
 }
 
+function ensureSecurityEventColumnsMigration(db: SqlDatabase): void {
+  const existing = new Set(
+    db
+      .prepare("PRAGMA table_info(security_events)")
+      .all()
+      .map((r) => String(r.name))
+  );
+  const additions: Array<[string, string]> = [
+    ["session_id", "TEXT"],
+    ["result", "TEXT NOT NULL DEFAULT 'success'"],
+  ];
+  for (const [col, def] of additions) {
+    if (!existing.has(col)) {
+      db.exec(`ALTER TABLE security_events ADD COLUMN ${col} ${def}`);
+    }
+  }
+}
+
 export function getDb(): SqlDatabase {
-  const targetPath = resolveDbPath();
+  const targetPath = toWritableDataPath(resolveDbPath());
   if (globalForDb.__walkDb && globalForDb.__walkDbPath === targetPath) {
     return globalForDb.__walkDb;
   }
@@ -238,14 +292,11 @@ export function getDb(): SqlDatabase {
     }
   }
 
-  if (targetPath !== ":memory:") {
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  }
-
   const db = openDatabaseSync(targetPath);
   db.exec(SQLITE_SCHEMA);
   ensureUserColumnsMigration(db);
   ensureCardColumnsMigration(db);
+  ensureSecurityEventColumnsMigration(db);
   seedExchangeRatesIfNeeded(db);
 
   globalForDb.__walkDb = db;
