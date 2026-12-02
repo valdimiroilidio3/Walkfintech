@@ -84,16 +84,20 @@ export function SwipeToConfirm({
         className={`relative flex h-14 w-full items-center overflow-hidden rounded-full border p-1 transition-colors ${
           disabled
             ? "border-white/10 bg-white/10 opacity-50"
-            : "border-[#B9FF00]/60 bg-[#B9FF00]"
+            : "border-volt-lime/60 bg-volt-lime"
         }`}
       >
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 bg-walk-green/35"
+          className="pointer-events-none absolute inset-y-0 left-0 bg-volt-lime-strong/40"
           style={{ width: fillWidth }}
         />
 
-        <span className="pointer-events-none w-full text-center text-sm font-semibold text-[#0B0D0B] select-none">
+        <span
+          className={`pointer-events-none w-full select-none text-center text-sm font-semibold ${
+            disabled ? "text-volt-ink-muted" : "text-volt-lime-ink"
+          }`}
+        >
           {loading ? "A processar..." : label}
         </span>
 
@@ -111,7 +115,7 @@ export function SwipeToConfirm({
           onPointerCancel={handlePointerUp}
           style={{ x }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-          className="absolute left-1 flex h-12 w-12 items-center justify-center rounded-full bg-walk-green text-white shadow-[0_4px_16px_rgba(0,133,66,0.45)] touch-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute left-1 flex h-12 w-12 items-center justify-center rounded-full bg-volt-canvas text-volt-lime shadow-[0_4px_16px_rgba(0,0,0,0.35)] touch-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </motion.button>

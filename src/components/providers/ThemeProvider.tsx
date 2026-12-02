@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 import {
   isValidThemePreference,
@@ -34,15 +35,36 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+/**
+ * Surface-level theme lock (see `docs/walk-design-system.md` §6).
+ *
+ * The public marketing site is light-only by brand decision, with the landing
+ * as the single deliberately dark surface. A shell declares `data-theme-lock`
+ * and the provider refuses to paint the other theme inside it, whatever the
+ * stored preference or the OS setting says.
+ */
+export function resolveThemeLock(): ResolvedTheme | null {
+  if (typeof document === "undefined") return null;
+  if (document.querySelector('[data-theme-lock="dark"]')) return "dark";
+  if (document.querySelector('[data-theme-lock="light"]')) return "light";
+  return null;
+}
+
 function applyThemeToDocument(resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.classList.toggle("dark", resolved === "dark");
-  root.dataset.theme = resolved;
-  root.style.colorScheme = resolved;
+  const lock = resolveThemeLock();
+  const effective: ResolvedTheme = lock ?? resolved;
+  // A locked shell already declares its own palette tokens, so only the native
+  // chrome (scrollbars, form controls) follows the lock — toggling the global
+  // `dark` class there would fight the shell.
+  root.classList.toggle("dark", effective === "dark" && lock === null);
+  root.dataset.theme = effective;
+  root.style.colorScheme = effective;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [theme, setThemeState] = useState<ThemePreference>("light");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
@@ -77,6 +99,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     media.addEventListener("change", handleChange);
     return () => media.removeEventListener("change", handleChange);
   }, []);
+
+  // Client-side navigation does not remount this provider, so the stored
+  // preference has to be re-asserted when moving between the light-only public
+  // shell and the app (which does honour dark mode).
+  useEffect(() => {
+    applyThemeToDocument(resolvedTheme);
+  }, [pathname, resolvedTheme]);
 
   const setTheme = useCallback((next: ThemePreference) => {
     setThemeState(next);

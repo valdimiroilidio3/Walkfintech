@@ -7,25 +7,26 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
-  ChevronDown,
   Lock,
   RefreshCw,
   Search,
   Send,
+  PenLine,
   ShieldCheck,
   SlidersHorizontal,
   Star,
   Users,
+  X,
 } from "lucide-react";
 import { PaymentReceiptView } from "@/components/app/PaymentReceiptView";
-import { AmountEntryView } from "@/components/app/transfers/AmountEntryView";
-import { HoldToSendButton } from "@/components/app/transfers/HoldToSendButton";
+import {
+  AmountKeypad,
+  formatHeroAmount,
+} from "@/components/app/transfers/AmountKeypad";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import {
   AlertBanner,
   Button,
-  Input,
-  StatusBadge,
 } from "@/components/ui/primitives";
 import { formatMinorMoney } from "@/lib/money";
 import { getInitials } from "@/lib/utils";
@@ -68,15 +69,32 @@ export interface TransferFlowProps {
   onSessionExpired?: () => void;
   onCompleted?: () => Promise<void> | void;
   onOpenTransactionDetail?: (transactionId: string) => void;
+  onClose?: () => void;
+  fullscreen?: boolean;
   requestTimeoutMs?: number;
 }
 
-const STEP_ITEMS = [
-  { id: "amount", label: "Montante" },
+type StepId = "recipient" | "amount" | "review" | "receipt";
+
+/**
+ * Destinatário comes first: knowing where the money goes is what makes the
+ * amount step able to check currency, fee and limits against the destination.
+ * Each screen then holds a single decision, instead of piling account, kind,
+ * recipient and amount into one screen.
+ */
+const STEP_ITEMS: ReadonlyArray<{ id: StepId; label: string }> = [
   { id: "recipient", label: "Destinatário" },
+  { id: "amount", label: "Montante" },
   { id: "review", label: "Rever" },
   { id: "receipt", label: "Resultado" },
-] as const;
+];
+
+const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  MZN: "MT",
+};
 
 export function TransferFlow({
   accounts,
@@ -89,9 +107,11 @@ export function TransferFlow({
   onSessionExpired,
   onCompleted,
   onOpenTransactionDetail,
+  onClose,
+  fullscreen = false,
   requestTimeoutMs = 15_000,
 }: TransferFlowProps) {
-  const [step, setStep] = useState<"amount" | "recipient" | "review" | "receipt">("amount");
+  const [step, setStep] = useState<StepId>("recipient");
   const [kind, setKind] = useState<"beneficiary" | "own_account">("beneficiary");
   const [fromAccountId, setFromAccountId] = useState<string>(
     initialAccountId || accounts[0]?.id || ""
@@ -106,7 +126,6 @@ export function TransferFlow({
   const [demoScenario, setDemoScenario] = useState<
     "success" | "pending" | "timeout_reconcile" | "fail"
   >("success");
-  const [showDemoOptions, setShowDemoOptions] = useState(false);
 
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -166,8 +185,44 @@ export function TransferFlow({
     [kind, fromAccount, liveValidation.amountMinor, selectedBen]
   );
 
-  const activeStepIndex =
-    step === "amount" ? 0 : step === "recipient" ? 1 : step === "review" ? 2 : 3;
+  const activeStepIndex = STEP_ITEMS.findIndex((item) => item.id === step);
+
+  /** Label of the destination chosen in step 1, reused across the flow. */
+  const recipientTarget =
+    kind === "beneficiary"
+      ? selectedBen?.name ?? ""
+      : toAccount
+        ? `Conta própria ${toAccount.currency}`
+        : "";
+  const recipientReady = recipientTarget.length > 0;
+
+  const friendsRow = (() => {
+    const seen = new Set(recentRecipients.map((item) => item.id));
+    return [
+      ...recentRecipients,
+      ...beneficiaries.filter((item) => !seen.has(item.id)),
+    ].slice(0, 8);
+  })();
+
+  const currencySymbol = CURRENCY_SYMBOLS[fromAccount?.currency ?? "EUR"];
+
+  const insufficientBalance =
+    Boolean(fromAccount) &&
+    liveValidation.amountMinor > 0 &&
+    liveValidation.amountMinor + feePreview.feeMinor >
+      (fromAccount?.availableMinor ?? 0);
+
+  const overDailyLimit =
+    liveValidation.amountMinor > 0 &&
+    dailyTransferLimitMinor > 0 &&
+    liveValidation.amountMinor > dailyTransferLimitMinor;
+
+  const canSend =
+    Boolean(fromAccount) &&
+    liveValidation.amountMinor > 0 &&
+    !insufficientBalance &&
+    !overDailyLimit &&
+    !submitting;
 
   function handleProceedToReview() {
     setError(null);
@@ -333,77 +388,105 @@ export function TransferFlow({
     setAmountInput("");
     setDescription("");
     setIdempotencyKey("");
-    setStep("amount");
+    setStep("recipient");
   }
 
   return (
     <div
       data-theme-scope="payment"
-      className="walk-payment-theme overflow-hidden shadow-walk-sm"
+      className={`volt-pay walk-payment-theme overflow-hidden ${
+        fullscreen
+          ? "min-h-[100dvh] bg-volt-canvas md:my-8 md:min-h-0 md:rounded-[36px] md:border md:border-white/10 md:bg-volt-surface"
+          : "rounded-[28px] border border-white/10 shadow-walk-lg"
+      }`}
     >
-      {/* Dedicated Payment Vault Header — Strong WALK Green (#56F1A3) on Obsidian (#050505) */}
-      <div className="bg-[#050505] text-[#F5F7F6] px-5 sm:px-6 py-5 space-y-4 border-b border-white/[0.08]">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-[#56F1A3]">
-              {activeStepIndex + 1}/4
-            </p>
-            <p className="mt-1.5 text-xs text-[#EEF2EF]/70">
-              {STEP_ITEMS[activeStepIndex]?.label} transferência
-            </p>
+        {/* Pay header — title, close, balance and lime stepper */}
+        <div className="px-4 pb-4 pt-5 sm:px-6 sm:pt-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[26px] font-bold tracking-[-0.025em] text-volt-ink sm:text-[30px]">
+                Pagar
+              </h2>
+              <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-volt-ink-muted">
+                {activeStepIndex + 1}/4 · {STEP_ITEMS[activeStepIndex]?.label}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose ?? resetForNewTransfer}
+              aria-label={onClose ? "Fechar" : "Fechar e começar uma nova transferência"}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-volt-capsule text-volt-ink transition-colors hover:bg-volt-capsule-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
+
+          <ol
+            className="mt-4 grid grid-cols-4 gap-2"
+            aria-label="Etapas da transferência"
+          >
+            {STEP_ITEMS.map((item, idx) => {
+              const isCompleted = idx < activeStepIndex;
+              const isCurrent = idx === activeStepIndex;
+              const canJump = isCompleted && !submitting;
+              return (
+                <li key={item.id} className="min-w-0">
+                  <button
+                    type="button"
+                    disabled={!canJump}
+                    onClick={() => {
+                      if (canJump) setStep(item.id);
+                    }}
+                    aria-current={isCurrent ? "step" : undefined}
+                    aria-label={`Etapa ${idx + 1}: ${item.label}${
+                      isCompleted ? " (concluída)" : ""
+                    }`}
+                    className="group block w-full space-y-1.5 rounded-sm text-left disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime"
+                  >
+                    <span
+                      className={`block h-1 rounded-full transition-colors duration-200 ${
+                        isCompleted
+                          ? "bg-volt-lime-strong group-hover:bg-volt-lime"
+                          : isCurrent
+                            ? "bg-volt-lime"
+                            : "bg-volt-capsule"
+                      }`}
+                    />
+                    <span
+                      className={`flex items-center gap-1 truncate text-[11px] font-medium ${
+                        isCurrent
+                          ? "text-volt-ink"
+                          : isCompleted
+                            ? "text-volt-ink"
+                            : "text-volt-ink-muted"
+                      }`}
+                    >
+                      {idx + 1}. {item.label}
+                      {isCompleted && (
+                        <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
           {fromAccount && (
-            <div className="text-right">
-              <p className="font-mono text-sm font-semibold tabular-nums text-[#EEF2EF]">
+            <p className="mt-3 text-[11px] text-volt-ink-muted">
+              Disponível em {fromAccount.currency}:{" "}
+              <span className="font-semibold tabular-nums text-volt-ink">
                 {formatMinorMoney(
                   fromAccount.availableMinor,
                   fromAccount.currency,
                   { masked: hideBalances }
                 )}
-              </p>
-              <p className="text-[11px] text-[#EEF2EF]/60">
-                Disponível em {fromAccount.currency}
-              </p>
-            </div>
+              </span>
+            </p>
           )}
         </div>
-
-        {/* Clean 4-stage hairline indicator */}
-        <ol
-          className="grid grid-cols-4 gap-2"
-          aria-label="Etapas da transferência"
-        >
-          {STEP_ITEMS.map((item, idx) => {
-            const isCompleted = idx < activeStepIndex;
-            const isCurrent = idx === activeStepIndex;
-            return (
-              <li key={item.id} className="space-y-1.5">
-                <div
-                  className={`h-1 rounded-full transition-colors duration-200 ${
-                    isCompleted || isCurrent
-                      ? "bg-[#EEF2EF]"
-                      : "bg-[#EEF2EF]/20"
-                  }`}
-                />
-                <span
-                  className={`block text-[11px] font-medium truncate ${
-                    isCurrent
-                      ? "text-[#EEF2EF]"
-                      : isCompleted
-                        ? "text-[#EEF2EF]/75"
-                        : "text-[#EEF2EF]/45"
-                  }`}
-                >
-                  {idx + 1}. {item.label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
       {/* Vault Checkout Body */}
-      <div className="bg-[var(--pay-surface)] p-5 sm:p-6 space-y-5">
+      <div className="space-y-5 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-6">
       {error && (
         <AlertBanner
           tone="danger"
@@ -413,265 +496,77 @@ export function TransferFlow({
       )}
 
       <AnimatePresence mode="wait" initial={false}>
-        {/* ================= ETAPA 1 — MONTANTE ================= */}
-        {step === "amount" && (
-          <motion.div
-            key="step-amount"
-            initial={{ opacity: 0.4, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0.4, x: 6 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="space-y-4"
-          >
-            <AmountEntryView
-              accounts={accounts}
-              selectedAccount={fromAccount ?? null}
-              onSelectAccount={(nextId) => {
-                setFromAccountId(nextId);
-                setFieldErrors((prev) => ({ ...prev, fromAccount: "" }));
-              }}
-              recipientLabel={
-                kind === "beneficiary"
-                  ? selectedBen?.name ?? null
-                  : toAccount
-                    ? `Conta própria ${toAccount.currency}`
-                    : null
-              }
-              amountInput={amountInput}
-              onAmountChange={(next) => {
-                setAmountInput(next);
-                setFieldErrors((prev) => ({ ...prev, amount: "" }));
-              }}
-              amountMinor={liveValidation.amountMinor}
-              dailyTransferLimitMinor={dailyTransferLimitMinor}
-              feeMinor={feePreview.feeMinor}
-              feeExplanation={feePreview.explanation}
-              hideBalances={hideBalances}
-              error={fieldErrors.amount}
-              canContinue={Boolean(fromAccount) && liveValidation.amountMinor > 0}
-              submitting={submitting}
-              onContinue={() => setStep("recipient")}
-            />
-          </motion.div>
-        )}
-
-        {/* ================= ETAPA 2 — DESTINATÁRIO ================= */}
-        {step === "recipient" && (
-          <motion.div
-            key="step-recipient"
-            initial={{ opacity: 0.4, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0.4, x: 6 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="space-y-5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setStep("amount")}
-                className="min-h-[38px]"
-              >
-                <ArrowLeft className="h-4 w-4" /> Alterar montante
-              </Button>
-              {fromAccount && (
-                <span className="text-xs font-mono font-semibold text-walk-ink-secondary tabular-nums">
-                  {amountInput || "0,00"} {fromAccount.currency}
-                </span>
-              )}
-            </div>
-            {/* Transfer Kind Segmented Switch — Neutral High-Contrast (Accent reserved for primary CTA) */}
-            <div
-              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--pay-recessed)] p-1 border border-walk-border"
-              role="tablist"
-              aria-label="Tipo de transferência"
+          {/* ================= ETAPA 1 — QUEM RECEBE ================= */}
+          {step === "recipient" && (
+            <motion.div
+              key="step-recipient"
+              initial={{ opacity: 0.4, x: 6 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0.4, x: -6 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="space-y-5"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === "beneficiary"}
-                onClick={() => {
-                  setKind("beneficiary");
-                  setFieldErrors({});
-                  setError(null);
-                }}
-                className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
-                  kind === "beneficiary"
-                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
-                    : "text-walk-ink-secondary hover:text-walk-ink"
-                }`}
-              >
-                Para destinatário
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === "own_account"}
-                onClick={() => {
-                  setKind("own_account");
-                  setFieldErrors({});
-                  setError(null);
-                }}
-                className={`rounded-xl py-2.5 text-xs font-semibold transition-all ${
-                  kind === "own_account"
-                    ? "bg-walk-ink text-walk-canvas shadow-walk-xs"
-                    : "text-walk-ink-secondary hover:text-walk-ink"
-                }`}
-              >
-                Entre contas próprias
-              </button>
-            </div>
+              {/* Type switch as quiet pills */}
+              <div className="flex gap-2" role="tablist" aria-label="Tipo de transferência">
+                {(
+                  [
+                    { id: "beneficiary", label: "Para um amigo" },
+                    { id: "own_account", label: "Entre contas" },
+                  ] as const
+                ).map((option) => {
+                  const active = kind === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        setKind(option.id);
+                        setFieldErrors({});
+                        setError(null);
+                      }}
+                      className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition-colors ${
+                        active
+                          ? "bg-volt-ink text-volt-canvas"
+                          : "bg-volt-capsule text-volt-ink-muted hover:text-volt-ink"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Source Account Selection */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="trf-from-account"
-                className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-              >
-                Conta de origem
-              </label>
-              <select
-                id="trf-from-account"
-                value={effectiveFromId}
-                onChange={(e) => {
-                  setFromAccountId(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, fromAccountId: "" }));
-                }}
-                className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm font-medium text-walk-ink focus:border-walk-green focus:outline-none focus:ring-2 focus:ring-walk-green/20"
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.currency} · Disponível:{" "}
-                    {formatMinorMoney(acc.availableMinor, acc.currency, {
-                      masked: hideBalances,
-                    })}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.fromAccountId && (
-                <p role="alert" className="text-xs font-medium text-walk-danger">
-                  {fieldErrors.fromAccountId}
-                </p>
-              )}
-            </div>
-
-            {/* Recipient Selection (Search + Recent Strip + Cards) */}
-            {kind === "beneficiary" ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="trf-recipient-search"
-                    className="text-xs font-semibold tracking-wide text-walk-ink-secondary"
-                  >
-                    Destinatário
-                  </label>
-                  <Link
-                    href="/app/beneficiarios"
-                    className="text-xs font-semibold text-walk-green-text hover:underline"
-                  >
-                    + Novo destinatário
-                  </Link>
-                </div>
-
-                {beneficiaries.length === 0 ? (
-                  <AlertBanner
-                    tone="info"
-                    title="Sem destinatários guardados"
-                    description="Adiciona um destinatário na tua lista pessoal antes de enviar uma transferência."
-                    action={
-                      <Link
-                        href="/app/beneficiarios"
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-walk-green px-3 text-xs font-bold text-white"
-                      >
-                        <Users className="h-3.5 w-3.5" /> Adicionar
-                      </Link>
-                    }
-                  />
-                ) : (
-                  <>
-                    {/* Recent & Favorite Recipients Quick Chips (Strictly real user data) */}
-                    {recentRecipients.length > 0 && (
-                      <div className="space-y-1.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-walk-ink-muted">
-                          Recentes e favoritos
-                        </p>
-                        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                          {recentRecipients.map((ben) => {
-                            const selected = ben.id === beneficiaryId;
-                            return (
-                              <button
-                                key={ben.id}
-                                type="button"
-                                onClick={() => {
-                                  setBeneficiaryId(ben.id);
-                                  setFieldErrors((prev) => ({
-                                    ...prev,
-                                    destination: "",
-                                  }));
-                                }}
-                                aria-pressed={selected}
-                                className={`flex shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3 py-1.5 text-xs font-semibold transition-all ${
-                                  selected
-                                    ? "border-walk-green bg-walk-green-soft text-walk-green-text"
-                                    : "border-walk-border bg-walk-surface-alt text-walk-ink hover:border-walk-border-strong"
-                                }`}
-                              >
-                                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-walk-forest text-[10px] font-bold text-white">
-                                  {getInitials(ben.name)}
-                                </span>
-                                <span className="max-w-[110px] truncate">
-                                  {ben.name.split(" ")[0]}
-                                </span>
-                                {ben.isFavorite && (
-                                  <Star
-                                    className="h-3 w-3 fill-amber-400 text-amber-500"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Search Bar */}
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-walk-ink-muted"
-                        aria-hidden="true"
+              {kind === "beneficiary" ? (
+                <>
+                  {/* Friends row — lime ring on the chosen one */}
+                  <div className="space-y-2.5">
+                    <p className="px-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-volt-ink-muted">
+                      Favoritos e recentes
+                    </p>
+                    {beneficiaries.length === 0 ? (
+                      <AlertBanner
+                        tone="info"
+                        title="Sem amigos guardados"
+                        description="Adiciona um destinatário para enviar dinheiro em dois toques."
+                        action={
+                          <Link
+                            href="/app/beneficiarios"
+                            className="inline-flex h-8 items-center gap-1 rounded-full bg-volt-lime px-3 text-xs font-bold text-volt-lime-ink"
+                          >
+                            <Users className="h-3.5 w-3.5" /> Adicionar
+                          </Link>
+                        }
                       />
-                      <input
-                        id="trf-recipient-search"
-                        type="search"
-                        value={recipientQuery}
-                        onChange={(e) => setRecipientQuery(e.target.value)}
-                        placeholder="Pesquisar por nome, banco, país ou moeda..."
-                        className="h-10 w-full rounded-xl border border-walk-border-strong bg-walk-surface-elevated pl-10 pr-3.5 text-sm text-walk-ink placeholder:text-walk-ink-muted/75 focus:border-walk-green focus:outline-none focus:ring-2 focus:ring-walk-green/20"
-                      />
-                    </div>
-
-                    {/* Filtered Recipient Cards */}
-                    {filteredBeneficiaries.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-walk-border-strong bg-walk-surface-alt/60 p-4 text-center text-xs text-walk-ink-muted">
-                        Nenhum destinatário corresponde a &ldquo;{recipientQuery}
-                        &rdquo;.
-                      </div>
                     ) : (
-                      <div
-                        className="max-h-56 overflow-y-auto space-y-2 pr-0.5"
-                        role="radiogroup"
-                        aria-label="Selecionar destinatário"
-                      >
-                        {filteredBeneficiaries.map((ben) => {
+                      <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+                        {friendsRow.map((ben) => {
                           const selected = ben.id === beneficiaryId;
                           return (
                             <button
                               key={ben.id}
                               type="button"
-                              role="radio"
-                              aria-checked={selected}
                               onClick={() => {
                                 setBeneficiaryId(ben.id);
                                 setFieldErrors((prev) => ({
@@ -679,213 +574,389 @@ export function TransferFlow({
                                   destination: "",
                                 }));
                               }}
-                              className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all ${
-                                selected
-                                  ? "border-walk-green bg-walk-green-soft/50 ring-1 ring-walk-green/25"
-                                  : "border-walk-border bg-walk-surface-alt/60 hover:border-walk-border-strong hover:bg-walk-surface-alt"
-                              }`}
+                              aria-pressed={selected}
+                              aria-label={`Pagar a ${ben.name}`}
+                              className="flex w-[68px] shrink-0 flex-col items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime focus-visible:ring-offset-2 focus-visible:ring-offset-volt-canvas sm:w-[76px]"
                             >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span
-                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                    selected
-                                      ? "bg-walk-green text-white"
-                                      : "bg-walk-muted text-walk-ink"
-                                  }`}
-                                >
-                                  {getInitials(ben.name)}
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-bold text-walk-ink flex items-center gap-1.5">
-                                    <span>{ben.name}</span>
-                                    {ben.isFavorite && (
-                                      <Star
-                                        className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500"
-                                        aria-label="Favorito"
-                                      />
-                                    )}
-                                  </p>
-                                  <p className="truncate text-xs text-walk-ink-muted">
-                                    {ben.bankName} · {ben.country} ·{" "}
-                                    <span className="font-mono">
-                                      {ben.accountIdentifier}
-                                    </span>
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <StatusBadge tone="neutral">
-                                  {ben.currency}
-                                </StatusBadge>
+                              <span
+                                className={`relative flex h-[52px] w-[52px] items-center justify-center rounded-full bg-volt-capsule text-sm font-bold text-volt-ink transition-shadow sm:h-16 sm:w-16 ${
+                                  selected
+                                    ? "ring-2 ring-volt-lime ring-offset-2 ring-offset-volt-canvas"
+                                    : ""
+                                }`}
+                              >
+                                {getInitials(ben.name)}
                                 {selected && (
-                                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-walk-green text-white">
-                                    <Check className="h-3 w-3" />
+                                  <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-volt-lime text-volt-lime-ink ring-2 ring-volt-canvas">
+                                    <Check className="h-3 w-3" aria-hidden="true" />
                                   </span>
                                 )}
-                              </div>
+                              </span>
+                              <span className="w-full truncate text-center text-[11px] font-semibold text-volt-ink sm:text-xs">
+                                {ben.name.split(" ")[0]}
+                              </span>
                             </button>
                           );
                         })}
                       </div>
                     )}
-                  </>
-                )}
+                  </div>
 
-                {fieldErrors.destination && (
-                  <p role="alert" className="text-xs font-medium text-walk-danger">
-                    {fieldErrors.destination}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="trf-to-account"
-                  className="block text-xs font-semibold tracking-wide text-walk-ink-secondary"
-                >
-                  Conta própria de destino
-                </label>
-                <select
-                  id="trf-to-account"
-                  value={toAccountId}
-                  onChange={(e) => {
-                    setToAccountId(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, destination: "" }));
-                  }}
-                  className="w-full h-11 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3.5 text-sm font-medium text-walk-ink focus:border-walk-green focus:outline-none focus:ring-2 focus:ring-walk-green/20"
-                >
-                  <option value="">Selecionar conta de destino...</option>
-                  {accounts
-                    .filter((a) => a.id !== effectiveFromId)
-                    .map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.currency} · {acc.accountNumber}
-                      </option>
-                    ))}
-                </select>
-                {fieldErrors.destination && (
-                  <p role="alert" className="text-xs font-medium text-walk-danger">
-                    {fieldErrors.destination}
-                  </p>
-                )}
-                <p className="text-[11px] text-walk-ink-muted">
-                  A transferência entre contas próprias aplica-se na mesma moeda.
-                  Para converter entre moedas (ex. EUR → MZN), utiliza o{" "}
+                  {/* Search in front of the full list */}
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-volt-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="trf-recipient-search"
+                      type="search"
+                      value={recipientQuery}
+                      onChange={(e) => setRecipientQuery(e.target.value)}
+                      placeholder="Procurar pessoa, banco ou país"
+                      className="h-11 w-full rounded-full bg-volt-capsule pl-11 pr-4 text-sm text-volt-ink placeholder:text-volt-ink-muted focus:outline-none focus:ring-2 focus:ring-volt-lime"
+                    />
+                  </div>
+
+                  {filteredBeneficiaries.length === 0 ? (
+                    <p className="rounded-2xl bg-volt-capsule px-4 py-3 text-center text-xs text-volt-ink-muted">
+                      Nenhum resultado para &ldquo;{recipientQuery}&rdquo;.
+                    </p>
+                  ) : (
+                    <div
+                      className="max-h-60 space-y-1.5 overflow-y-auto pr-0.5"
+                      role="radiogroup"
+                      aria-label="Selecionar destinatário"
+                    >
+                      {filteredBeneficiaries.map((ben) => {
+                        const selected = ben.id === beneficiaryId;
+                        return (
+                          <button
+                            key={ben.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => {
+                              setBeneficiaryId(ben.id);
+                              setFieldErrors((prev) => ({
+                                ...prev,
+                                destination: "",
+                              }));
+                            }}
+                            className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${
+                              selected
+                                ? "bg-volt-capsule ring-1 ring-volt-lime"
+                                : "hover:bg-volt-capsule"
+                            }`}
+                          >
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                                selected
+                                  ? "bg-volt-lime text-volt-lime-ink"
+                                  : "bg-volt-capsule text-volt-ink"
+                              }`}
+                            >
+                              {getInitials(ben.name)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-volt-ink">
+                                {ben.name}
+                                {ben.isFavorite && (
+                                  <Star
+                                    className="h-3 w-3 shrink-0 fill-volt-lime text-volt-lime"
+                                    aria-label="Favorito"
+                                  />
+                                )}
+                              </span>
+                              <span className="block truncate text-xs text-volt-ink-muted">
+                                {ben.bankName} · {ben.country}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px] font-semibold text-volt-ink-muted">
+                              {ben.currency}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <Link
-                    href="/app/cambio"
-                    className="text-walk-green-text underline font-semibold"
+                    href="/app/beneficiarios"
+                    className="inline-flex text-xs font-semibold text-volt-lime hover:underline"
                   >
-                    Câmbio Multimoeda
+                    + Novo destinatário
                   </Link>
-                  .
-                </p>
-              </div>
-            )}
-
-            {/* Optional Description */}
-            <Input
-              id="trf-description"
-              label="Nota ou referência (opcional)"
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, description: "" }));
-              }}
-              maxLength={140}
-              placeholder="Ex. Fatura #2026-11"
-              error={fieldErrors.description}
-            />
-
-            {/* Real Fee & Daily Limit Summary Strip */}
-            {fromAccount && (
-              <div className="rounded-2xl border border-walk-border bg-walk-surface-alt/80 px-4 py-3 text-xs space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-walk-ink-muted">Comissão estimada</span>
-                  <span className="font-mono font-bold text-walk-ink tabular-nums">
-                    {formatMinorMoney(feePreview.feeMinor, fromAccount.currency)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-walk-ink-muted">
-                    Limite diário configurado
-                  </span>
-                  <span className="font-mono font-semibold text-walk-ink-secondary tabular-nums">
-                    {formatMinorMoney(dailyTransferLimitMinor, "EUR")}
-                  </span>
-                </div>
-                <p className="text-[11px] text-walk-ink-muted pt-1 border-t border-walk-border/70">
-                  {feePreview.explanation}
-                </p>
-              </div>
-            )}
-
-            {/* Collapsible Demo Scenario Panel (Preserves full reconciliation testing cleanly) */}
-            <div className="rounded-2xl border border-walk-border bg-walk-surface-alt/50 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowDemoOptions((v) => !v)}
-                aria-expanded={showDemoOptions}
-                className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-walk-ink-secondary hover:text-walk-ink"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-walk-green-text" />
-                  Opções de simulação (Modo Demo)
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${
-                    showDemoOptions ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {showDemoOptions && (
-                <div className="px-4 pb-3.5 pt-1 border-t border-walk-border space-y-2">
+                </>
+              ) : (
+                <div className="space-y-2">
                   <label
-                    htmlFor="demo-scenario"
-                    className="block text-[11px] text-walk-ink-muted"
+                    htmlFor="trf-to-account"
+                    className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-volt-ink-muted"
                   >
-                    Simula comportamentos reais do prestador de liquidação:
+                    Conta de destino
                   </label>
                   <select
-                    id="demo-scenario"
-                    value={demoScenario}
-                    onChange={(e) =>
-                      setDemoScenario(
-                        e.target.value as
-                          | "success"
-                          | "pending"
-                          | "timeout_reconcile"
-                          | "fail"
-                      )
-                    }
-                    className="w-full h-10 rounded-xl border border-walk-border-strong bg-walk-surface-elevated px-3 text-xs font-medium text-walk-ink"
+                    id="trf-to-account"
+                    value={toAccountId}
+                    onChange={(e) => {
+                      setToAccountId(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, destination: "" }));
+                    }}
+                    className="h-12 w-full rounded-2xl bg-volt-capsule px-4 text-sm font-semibold text-volt-ink focus:outline-none focus:ring-2 focus:ring-volt-lime"
                   >
-                    <option value="success">
-                      Sucesso normal — liquidação atómica no ledger
+                    <option value="" className="text-black">
+                      Selecionar conta...
                     </option>
-                    <option value="pending">
-                      Pendente — reserva saldo e permite reconciliar ou cancelar
-                    </option>
-                    <option value="timeout_reconcile">
-                      Timeout simulado — estado incerto (requer reconciliação)
-                    </option>
-                    <option value="fail">
-                      Recusada pelo prestador — sem débito no saldo
-                    </option>
+                    {accounts
+                      .filter((a) => a.id !== effectiveFromId)
+                      .map((acc) => (
+                        <option key={acc.id} value={acc.id} className="text-black">
+                          {acc.currency} · {acc.accountNumber}
+                        </option>
+                      ))}
                   </select>
+                  <p className="text-[11px] text-volt-ink-muted">
+                    Entre contas próprias mantém-se a mesma moeda. Para converter,
+                    usa o{" "}
+                    <Link href="/app/cambio" className="underline">
+                      Câmbio
+                    </Link>
+                    .
+                  </p>
                 </div>
               )}
-            </div>
 
-            <Button
-              type="button"
-              onClick={handleProceedToReview}
-              fullWidth
-              size="lg"
+              {fieldErrors.destination && (
+                <p role="alert" className="text-xs font-medium text-walk-danger">
+                  {fieldErrors.destination}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setStep("amount")}
+                disabled={!recipientReady}
+                className="min-h-14 w-full rounded-full bg-volt-lime py-3.5 text-[15px] font-bold text-volt-lime-ink transition-opacity hover:bg-volt-lime-strong motion-safe:active:scale-[0.99] sm:text-base disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime focus-visible:ring-offset-2 focus-visible:ring-offset-volt-canvas"
+              >
+                Continuar
+              </button>
+            </motion.div>
+          )}
+
+          {/* ================= ETAPA 2 — MONTANTE ================= */}
+          {step === "amount" && (
+            <motion.div
+              key="step-amount"
+              initial={{ opacity: 0.4, x: 6 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0.4, x: -6 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="space-y-6"
             >
-              Rever transferência
-            </Button>
-          </motion.div>
-        )}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep("recipient")}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-volt-capsule px-3 text-xs font-semibold text-volt-ink-muted transition-colors hover:text-volt-ink"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Alterar destinatário
+                </button>
+                <span className="truncate text-[11px] text-volt-ink-muted">
+                  Limite diário{" "}
+                  <span className="font-semibold tabular-nums text-volt-ink">
+                    {formatMinorMoney(dailyTransferLimitMinor, "EUR")}
+                  </span>
+                </span>
+              </div>
+
+              {/* Hero amount — heavy numerals */}
+              <div className="pt-2 text-center">
+                <p
+                  data-testid="trf-amount-display"
+                  aria-live="polite"
+                  className={`font-sans font-bold leading-none tracking-tighter tabular-nums ${
+                    liveValidation.amountMinor > 0
+                      ? "text-volt-ink"
+                      : "text-volt-ink-muted"
+                  }`}
+                >
+                  <span className="mr-0.5 align-top text-[clamp(1.5rem,6.5vw,2.25rem)] font-semibold leading-none text-volt-ink-muted">
+                    {currencySymbol}
+                  </span>
+                  <span className="text-[clamp(3.25rem,17vw,4.75rem)] leading-[0.86] tracking-[-0.05em]">
+                    {formatHeroAmount(amountInput)}
+                  </span>
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <span className="rounded-full border border-volt-ink-muted px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-volt-ink">
+                    Para {recipientTarget.split(" ")[0] || "—"}
+                  </span>
+                  <label className="flex min-h-[32px] items-center gap-2 rounded-full bg-volt-capsule px-4 text-[13px] text-volt-ink">
+                    <PenLine
+                      className="h-3.5 w-3.5 text-volt-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">Nota da transferência</span>
+                    <input
+                      value={description}
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        setFieldErrors((prev) => ({ ...prev, description: "" }));
+                      }}
+                      maxLength={140}
+                      placeholder="Adicionar nota"
+                      className="w-28 bg-transparent text-[13px] text-volt-ink placeholder:text-volt-ink-muted focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                {fromAccount && (
+                  <p className="mt-3 text-[11px] text-volt-ink-muted">
+                    Saldo disponível:{" "}
+                    <span className="font-semibold tabular-nums text-volt-ink">
+                      {formatMinorMoney(
+                        fromAccount.availableMinor,
+                        fromAccount.currency,
+                        { masked: hideBalances }
+                      )}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              {/* Source currency chips */}
+              {accounts.length > 1 && (
+                <div
+                  role="group"
+                  aria-label="Conta de origem"
+                  className="flex flex-wrap items-center justify-center gap-1.5"
+                >
+                  {accounts.map((acc) => {
+                    const active = acc.id === effectiveFromId;
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFromAccountId(acc.id)}
+                        className={`flex min-h-[32px] items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "bg-volt-ink text-volt-canvas"
+                            : "bg-volt-capsule text-volt-ink-muted hover:text-volt-ink"
+                        }`}
+                      >
+                        <CurrencyBadge currency={acc.currency} size="sm" />
+                        {acc.currency}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Hardware keyboard / assistive input — the keypad is the primary path */}
+              <label className="sr-only" htmlFor="trf-amount-input">
+                Montante em {fromAccount?.currency ?? "EUR"}
+              </label>
+              <input
+                id="trf-amount-input"
+                data-testid="native-amount-input"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amountInput}
+                onChange={(e) =>
+                  setAmountInput(e.target.value.replace(/[^0-9.,]/g, ""))
+                }
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+
+              <AmountKeypad
+                value={amountInput}
+                onChange={(next) => {
+                  setAmountInput(next);
+                  setFieldErrors((prev) => ({ ...prev, amount: "" }));
+                }}
+                disabled={submitting}
+              />
+
+              <div className="space-y-1 text-center text-[11px]">
+                {insufficientBalance && (
+                  <p className="font-semibold text-walk-danger" role="alert">
+                    Saldo insuficiente para este montante e comissão.
+                  </p>
+                )}
+                {!insufficientBalance && overDailyLimit && (
+                  <p className="font-semibold text-walk-danger" role="alert">
+                    Ultrapassa o limite diário configurado.
+                  </p>
+                )}
+                {!insufficientBalance && !overDailyLimit && fieldErrors.amount && (
+                  <p className="font-semibold text-walk-danger" role="alert">
+                    {fieldErrors.amount}
+                  </p>
+                )}
+                {fromAccount && liveValidation.amountMinor > 0 && (
+                  <p className="text-volt-ink-muted">
+                    Comissão{" "}
+                    {formatMinorMoney(feePreview.feeMinor, fromAccount.currency)}
+                    {" · "}
+                    Total {formatMinorMoney(liveValidation.totalDebitMinor, fromAccount.currency)}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="amount-continue-button"
+                onClick={handleProceedToReview}
+                disabled={!canSend}
+                className="min-h-14 w-full rounded-full bg-volt-lime py-3.5 text-[15px] font-bold text-volt-lime-ink shadow-[0_0_28px_rgba(199,249,76,0.28)] transition-all hover:bg-volt-lime-strong motion-safe:active:scale-[0.99] sm:text-base disabled:cursor-not-allowed disabled:bg-volt-capsule disabled:text-volt-ink-muted disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime focus-visible:ring-offset-2 focus-visible:ring-offset-volt-canvas"
+              >
+                {submitting
+                  ? "A enviar..."
+                  : `Enviar ${
+                      fromAccount
+                        ? formatMinorMoney(
+                            liveValidation.amountMinor,
+                            fromAccount.currency
+                          )
+                        : ""
+                    }`}
+              </button>
+
+              {/* Demo scenario stays available but out of the way */}
+              <details className="rounded-2xl bg-volt-capsule px-4 py-2.5 text-[11px] text-volt-ink-muted">
+                <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  Opções de simulação (Modo Demo)
+                </summary>
+                <select
+                  id="demo-scenario"
+                  value={demoScenario}
+                  onChange={(e) =>
+                    setDemoScenario(
+                      e.target.value as
+                        | "success"
+                        | "pending"
+                        | "timeout_reconcile"
+                        | "fail"
+                    )
+                  }
+                  className="mt-2 h-10 w-full rounded-xl bg-volt-surface px-3 text-xs font-medium text-volt-ink focus:outline-none focus:ring-2 focus:ring-volt-lime"
+                >
+                  <option value="success">Sucesso normal</option>
+                  <option value="pending">Pendente — reconciliar ou cancelar</option>
+                  <option value="timeout_reconcile">Timeout — estado incerto</option>
+                  <option value="fail">Recusada pelo prestador</option>
+                </select>
+              </details>
+            </motion.div>
+          )}
 
         {/* ================= ETAPA B & C — REVISÃO E CONFIRMAÇÃO EXPLÍCITA ================= */}
         {step === "review" && fromAccount && (

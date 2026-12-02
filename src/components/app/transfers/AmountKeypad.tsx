@@ -121,16 +121,16 @@ export function AmountKeypad({
             }
             onClick={() => handleKey(key)}
             className={cn(
-              "min-h-[54px] sm:min-h-[58px] rounded-2xl border border-walk-border/75 bg-walk-surface-elevated/90",
-              "flex items-center justify-center font-sans text-xl sm:text-2xl font-semibold tabular-nums text-walk-ink",
-              "hover:bg-walk-surface-alt hover:border-walk-border-strong",
+              "min-h-[clamp(3rem,13vw,3.75rem)] landscape:min-h-[44px] rounded-[clamp(1.125rem,6vw,1.75rem)] bg-volt-capsule",
+              "flex items-center justify-center font-sans text-[clamp(1.25rem,5.4vw,1.55rem)] font-semibold tabular-nums text-volt-ink",
+              "hover:bg-volt-capsule-hover active:bg-volt-capsule-hover",
               "motion-safe:transition-all motion-safe:duration-150 motion-safe:active:scale-[0.97]",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt-lime",
               "disabled:opacity-45 disabled:pointer-events-none"
             )}
           >
             {isBackspace ? (
-              <Delete className="h-5 w-5 text-walk-ink-secondary" aria-hidden="true" />
+              <Delete className="h-5 w-5 text-volt-ink" aria-hidden="true" />
             ) : (
               key
             )}

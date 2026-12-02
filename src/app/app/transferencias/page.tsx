@@ -1,21 +1,11 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { RefreshCw, Send, Users } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppContext } from "@/components/app/AppContext";
 import { TransactionDetailModal } from "@/components/app/TransactionDetailModal";
-import { TransactionListItem } from "@/components/app/TransactionListItem";
 import { TransferFlow } from "@/components/app/TransferFlow";
-import {
-  AlertBanner,
-  Button,
-  Card,
-  EmptyState,
-  PageHeader,
-  Skeleton,
-} from "@/components/ui/primitives";
+import { AlertBanner, Button, Skeleton } from "@/components/ui/primitives";
 import { fetchJsonWithTimeout } from "@/lib/wallet-helpers";
 import type {
   AccountSummary,
@@ -24,6 +14,7 @@ import type {
 } from "@/lib/types";
 
 function TransferenciasInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialAccountId = searchParams.get("accountId") || "";
   const initialBenId = searchParams.get("beneficiaryId") || "";
@@ -105,113 +96,44 @@ function TransferenciasInner() {
   }, [loadData, dataVersion]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Transferências"
-        description="Preparação, revisão, confirmação protegida por idempotência e recibo auditável."
-        actions={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/app/beneficiarios"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-walk-border-strong bg-walk-surface px-3.5 text-xs font-semibold text-walk-ink hover:bg-walk-surface-alt transition-colors"
-            >
-              <Users className="h-3.5 w-3.5" /> Gerir destinatários
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void loadData()}
-              aria-label="Atualizar contas e histórico"
-              className="h-10 w-10 p-0"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-              />
-            </Button>
-          </div>
-        }
-      />
-
+    <div className="volt-pay mx-auto min-h-[100dvh] w-full max-w-[560px] bg-volt-canvas pt-[env(safe-area-inset-top)] text-volt-ink">
       {loadError && (
-        <AlertBanner
-          tone="danger"
-          title="Erro ao carregar dados de transferência"
-          description={loadError}
-          action={
-            <Button size="sm" variant="outline" onClick={() => void loadData()}>
-              Tentar novamente
-            </Button>
-          }
-        />
+        <div className="px-5 pt-4">
+          <AlertBanner
+            tone="danger"
+            title="Erro ao carregar dados de transferência"
+            description={loadError}
+            action={
+              <Button size="sm" variant="outline" onClick={() => void loadData()}>
+                Tentar novamente
+              </Button>
+            }
+          />
+        </div>
       )}
 
       {loading && accounts.length === 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Skeleton className="lg:col-span-7 h-[480px] rounded-2xl" />
-          <Skeleton className="lg:col-span-5 h-[360px] rounded-2xl" />
+        <div className="p-5">
+          <Skeleton className="h-[70vh] w-full rounded-3xl" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main 4-stage Transfer Flow */}
-          <div className="min-w-0 w-full max-w-full lg:col-span-7">
-            <TransferFlow
-              accounts={accounts}
-              beneficiaries={beneficiaries}
-              recentTransfers={recentTransfers}
-              dailyTransferLimitMinor={user.dailyTransferLimitMinor}
-              hideBalances={hideBalances}
-              initialAccountId={initialAccountId}
-              initialBeneficiaryId={initialBenId}
-              onSessionExpired={markSessionExpired}
-              onCompleted={async () => {
-                notifyFinancialMutation();
-                await loadData();
-              }}
-              onOpenTransactionDetail={(txId) => setSelectedTxId(txId)}
-            />
-          </div>
-
-          {/* Synchronized Recent Transfers History */}
-          <Card padding="none" className="lg:col-span-5 overflow-hidden">
-            <div className="px-5 py-4 border-b border-walk-border flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-walk-ink">
-                  Histórico de transferências
-                </h2>
-                <p className="text-xs text-walk-ink-muted">
-                  Atualizado automaticamente após cada operação
-                </p>
-              </div>
-              <Link
-                href="/app/movimentos"
-                className="text-xs font-semibold text-walk-green-text hover:underline shrink-0"
-              >
-                Ver tudo
-              </Link>
-            </div>
-
-            {recentTransfers.length === 0 ? (
-              <div className="p-5">
-                <EmptyState
-                  icon={<Send className="h-5 w-5" />}
-                  title="Sem transferências registadas"
-                  description="As transferências confirmadas ou pendentes surgirão imediatamente aqui."
-                />
-              </div>
-            ) : (
-              <div className="divide-y divide-walk-border">
-                {recentTransfers.map((tx) => (
-                  <TransactionListItem
-                    key={tx.id}
-                    tx={tx}
-                    hideBalances={hideBalances}
-                    onSelect={(id) => setSelectedTxId(id)}
-                  />
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
+        <TransferFlow
+          fullscreen
+          accounts={accounts}
+          beneficiaries={beneficiaries}
+          recentTransfers={recentTransfers}
+          dailyTransferLimitMinor={user.dailyTransferLimitMinor}
+          hideBalances={hideBalances}
+          initialAccountId={initialAccountId}
+          initialBeneficiaryId={initialBenId}
+          onSessionExpired={markSessionExpired}
+          onCompleted={async () => {
+            notifyFinancialMutation();
+            await loadData();
+          }}
+          onOpenTransactionDetail={(txId) => setSelectedTxId(txId)}
+          onClose={() => router.push("/app")}
+        />
       )}
 
       <TransactionDetailModal

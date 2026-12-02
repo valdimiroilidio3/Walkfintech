@@ -49,3 +49,30 @@ All five editions are visual concepts persisted transparently via `/api/cards` a
 - Explicit keyboard-accessible controls for **Front/Back flip**, **Show/Hide sensitive digits**, and **Card/Variant selection**.
 - Strict `prefers-reduced-motion` support via `useReducedMotion()`: disables continuous/tilt movement and renders instant crisp state transitions.
 - Full PAN and CVV are never generated, stored, or rendered in plaintext (`CVV •••`).
+
+## 6. Tema: onde o dark mode existe (e onde não existe)
+
+**Decisão de marca: o site público é light-only.** Não é uma funcionalidade em falta — é uma escolha, para que a identidade mineral (off-white, verde-floresta) não mude de significado conforme a preferência do sistema operativo do visitante.
+
+| Superfície | Tema | Onde é decidido |
+| --- | --- | --- |
+| Landing `/` | **Dark** (única exceção pública) | `src/app/(public)/page.tsx` + componentes em `src/components/public/landing/*` |
+| Restantes páginas públicas (`/precos`, `/cartoes`, `/contas`, `/viagens`, `/pagamentos`, `/seguranca`, `/sobre`, `/ajuda`, `/contacto`, legais) | **Light** | `.walk-public-shell` em `src/app/globals.css` |
+| Aplicação autenticada (`/app/*`), autenticação e onboarding | **Light + Dark** (preferência do utilizador) | `ThemeProvider` + `html.dark` |
+
+### Como a decisão é imposta (três camadas)
+
+1. **Tokens** — `.walk-public-shell` redeclara todos os tokens de cor e fixa `color-scheme: light`. Nenhum componente público usa variantes `dark:` (0 ocorrências em `src/components/public`, `src/components/layout` e `src/app/(public)`), por isso a classe `dark` no `<html>` não tem efeito visual no site público.
+2. **Comportamento** — o `(public)/layout.tsx` marca o wrapper com `data-theme-lock="light"` e a landing acrescenta um `data-theme-lock="dark"` mais interior, que ganha por ser o mais específico. O `ThemeProvider` resolve esse lock em `applyThemeToDocument()` e recusa pintar o tema contrário dentro do shell, inclusive quando o utilizador tem a preferência "dark" ou "system" guardada, ou quando o sistema muda de tema a meio da visita. Num shell bloqueado só o chrome nativo (`color-scheme`) muda: a classe global `dark` não é aplicada, para não competir com os tokens do próprio shell.
+3. **Primeiro paint e chrome do browser** — um script inline no layout público repõe `light` no `<html>` antes de o conteúdo pintar (o script de tema da raiz corre em todas as rotas), e o `viewport.themeColor` fixa a barra do browser no claro (`#F7F8F7`). A landing sobrepõe-no com `#050505`.
+
+### Se um dia se quiser dark no site público
+
+O custo não está nos componentes (que usam tokens), está nos hex fixos das páginas internas (`#F7F8F7`, `#141716`, `#DCE2DF`, `#003328`…) e nas ilustrações SVG. O caminho previsto:
+
+1. passar esses hex a `var(--bg-surface)`, `var(--text-primary)`, etc. (secção 1);
+2. remover `data-theme-lock` do layout público e o script de lock;
+3. declarar os valores dark do shell público em `html.dark .walk-public-shell`;
+4. manter `themeColor` com pares `media` para claro/escuro.
+
+Até lá, qualquer superfície nova no site público deve nascer em claro.

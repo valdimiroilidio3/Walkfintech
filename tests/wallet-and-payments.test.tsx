@@ -446,12 +446,13 @@ describe("Recipient Selection, Validation & Premium Payment UI", () => {
         dailyTransferLimitMinor={500000}
       />
     );
-    expect(flowHtml).toContain("1. Montante");
-    expect(flowHtml).toContain("2. Destinatário");
+    expect(flowHtml).toContain("1. Destinatário");
+    expect(flowHtml).toContain("2. Montante");
     expect(flowHtml).toContain("3. Rever");
     expect(flowHtml).toContain("4. Resultado");
     expect(flowHtml).toContain("Sofia Almeida");
-    expect(flowHtml).toContain('data-testid="native-amount-input"');
+    // The flow now opens on the recipient picker; the amount keypad is step 2.
+    expect(flowHtml).toContain('id="trf-recipient-search"');
 
     const receiptDone = renderToStaticMarkup(
       <PaymentReceiptView

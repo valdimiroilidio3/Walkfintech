@@ -161,7 +161,9 @@ describe("Responsive mobile dashboard layout & bank card proportions", () => {
     const shell = readWorkspaceFile("src/components/app/AppShell.tsx");
 
     expect(shell).toContain("w-full max-w-full overflow-x-clip");
-    expect(shell).toContain("flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0");
+    expect(shell).toContain("flex-1 flex flex-col w-full max-w-full min-w-0");
+    // Sidebar offset stays, now applied conditionally so pay screens can go full bleed.
+    expect(shell).toContain('!focusMode && "lg:pl-64"');
     expect(shell).toContain("pb-mobile-nav-safe");
     expect(shell).toContain("h-11 w-11");
     expect(shell).toContain("max-w-full lg:max-w-7xl min-w-0");

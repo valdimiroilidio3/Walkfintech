@@ -60,15 +60,45 @@ export function EditorialReveal({
 
     setEntered(false);
 
-    const observer = new IntersectionObserver(
+    let frame = 0;
+    let safetyTimer = 0;
+    let settled = false;
+    let observer: IntersectionObserver | null = null;
+
+    const reveal = () => {
+      if (settled) return;
+      settled = true;
+      setEntered(true);
+      observer?.disconnect();
+      observer = null;
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+
+    // Fast flicks, Page Down and anchor jumps can pass an element between two
+    // IntersectionObserver frames; a geometry check on scroll keeps the block
+    // from staying parked in its pre-reveal offset.
+    const checkPosition = () => {
+      frame = 0;
+      if (settled) return;
+      if (el.getBoundingClientRect().top <= window.innerHeight + 24) reveal();
+    };
+
+    const schedule = () => {
+      if (settled || frame) return;
+      frame = requestAnimationFrame(checkPosition);
+    };
+
+    observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (
             entry.isIntersecting ||
             entry.boundingClientRect.top <= window.innerHeight
           ) {
-            setEntered(true);
-            observer.disconnect();
+            reveal();
             break;
           }
         }
@@ -78,8 +108,17 @@ export function EditorialReveal({
 
     observer.observe(el);
 
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    schedule();
+    safetyTimer = window.setTimeout(reveal, 4000);
+
     return () => {
-      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      observer?.disconnect();
     };
   }, [prefersReducedMotion]);
 

@@ -11,34 +11,31 @@ import {
   LogOut,
   Menu,
   Moon,
-  PieChart,
-  Plane,
-  Receipt,
   RefreshCw,
+  Search,
   Sun,
-  Target,
-  MessageSquare,
-  Users,
   WifiOff,
   X,
 } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
-import { WalkIcon, type WalkIconName } from "@/components/brand/WalkIcon";
+import { WalkIcon } from "@/components/brand/WalkIcon";
+import {
+  CommandPalette,
+  requestCommandPalette,
+} from "@/components/app/CommandPalette";
+import {
+  MOBILE_BOTTOM_NAV,
+  SIDEBAR_GROUPS,
+  type NavItem,
+} from "@/lib/app-navigation";
+
+export { MOBILE_BOTTOM_NAV };
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { useAppContext } from "@/components/app/AppContext";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { setIframeFallbackToken } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-
-interface NavItem {
-  href: string;
-  label: string;
-  walkIcon?: WalkIconName;
-  icon?: typeof PieChart;
-  exact?: boolean;
-  accent?: boolean;
-}
 
 function renderNavIcon(item: NavItem, className: string, size = 18) {
   if (item.walkIcon) {
@@ -47,53 +44,6 @@ function renderNavIcon(item: NavItem, className: string, size = 18) {
   const Icon = item.icon!;
   return <Icon className={className} aria-hidden="true" />;
 }
-
-const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Principal",
-    items: [
-      { href: "/app", label: "Início", walkIcon: "home", exact: true },
-      { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
-      { href: "/app/cartoes", label: "Cartões", walkIcon: "cards" },
-      { href: "/app/movimentos", label: "Movimentos", walkIcon: "activity" },
-    ],
-  },
-  {
-    title: "Operações",
-    items: [
-      { href: "/app/transferencias", label: "Transferências", walkIcon: "transfers" },
-      { href: "/app/cambio", label: "Câmbio", walkIcon: "fx" },
-      { href: "/app/pagamentos", label: "Pagamentos", icon: Receipt },
-      { href: "/app/beneficiarios", label: "Beneficiários", icon: Users },
-      { href: "/app/mensagens", label: "Mensagens", icon: MessageSquare },
-    ],
-  },
-  {
-    title: "Análise",
-    items: [
-      { href: "/app/estatisticas", label: "Estatísticas", icon: PieChart },
-      { href: "/app/orcamentos", label: "Orçamentos", icon: Target },
-      { href: "/app/viagens", label: "Viagens", icon: Plane },
-    ],
-  },
-  {
-    title: "Conta",
-    items: [
-      { href: "/app/notificacoes", label: "Notificações", walkIcon: "notifications" },
-      { href: "/app/seguranca", label: "Segurança", walkIcon: "security" },
-      { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
-      { href: "/app/ajuda", label: "Ajuda", walkIcon: "help" },
-    ],
-  },
-];
-
-export const MOBILE_BOTTOM_NAV: NavItem[] = [
-  { href: "/app", label: "Início", walkIcon: "home", exact: true },
-  { href: "/app/contas", label: "Contas", walkIcon: "accounts" },
-  { href: "/app/transferencias", label: "Enviar", walkIcon: "transfers", accent: true },
-  { href: "/app/estatisticas", label: "Análise", icon: PieChart },
-  { href: "/app/perfil", label: "Perfil", walkIcon: "profile" },
-];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -112,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = useAppContext();
   const { resolvedTheme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
@@ -151,6 +102,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     return "WALK";
   }, [pathname]);
+
+  // Pay screens own the whole viewport: the app chrome steps away.
+  const focusMode =
+    pathname === "/app/transferencias" || pathname === "/app/adicionar";
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -226,8 +181,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip bg-walk-canvas text-walk-ink flex">
+    <div
+      data-focus-mode={focusMode ? "true" : undefined}
+      className={cn(
+        "walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip text-walk-ink flex",
+        focusMode ? "bg-volt-canvas" : "bg-walk-canvas"
+      )}
+    >
       {/* Desktop Sidebar — Deep Architectural WALK Forest Spine */}
+      {!focusMode && (
       <aside
         data-testid="walk-desktop-sidebar"
         className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#0A3A2D] dark:border-walk-border/80 bg-[#00221A] dark:bg-[#0B120F] text-[#EEF3F0] z-30"
@@ -336,10 +298,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
+      )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col w-full max-w-full min-w-0">
+      <div
+        className={cn(
+          "flex-1 flex flex-col w-full max-w-full min-w-0",
+          !focusMode && "lg:pl-64"
+        )}
+      >
         {/* Top Utility Header — calm, architectural, low-chrome */}
+        {!focusMode && (
         <header className="sticky top-0 z-20 min-h-[64px] w-full max-w-full border-b border-walk-border/75 bg-walk-canvas/85 backdrop-blur-md pt-safe">
           <div className="h-16 w-full max-w-full mx-auto lg:max-w-7xl px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -433,6 +402,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {/* Global search — pages, actions and the user's own entities */}
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Pesquisar na WALK"
+              aria-keyshortcuts="Meta+K Control+K"
+              title="Pesquisar (⌘K)"
+              className="hidden sm:flex h-11 items-center justify-center gap-2 rounded-xl px-2.5 text-walk-ink-secondary hover:bg-walk-muted/65 hover:text-walk-ink transition-colors"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline-flex rounded-md border border-walk-border bg-walk-surface-alt px-1.5 py-0.5 text-[10.5px] font-semibold text-walk-ink-muted">
+                ⌘K
+              </span>
+            </button>
+
             {/* Theme Toggle */}
             <button
               type="button"
@@ -528,6 +512,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           </div>
         </header>
+        )}
 
         {/* Session Expired Recovery Banner */}
         {sessionExpired && (
@@ -610,10 +595,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           data-compact={user.compactMode ? "true" : "false"}
           data-analytics-consent={user.analyticsConsent ? "granted" : "denied"}
           className={cn(
-            "flex-1 mx-auto w-full max-w-full lg:max-w-7xl min-w-0 pb-mobile-nav-safe lg:pb-14",
-            user.compactMode
-              ? "px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5"
-              : "px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+            "flex-1 w-full min-w-0",
+            focusMode
+              ? "p-0 max-w-none"
+              : "mx-auto max-w-full lg:max-w-7xl min-w-0 pb-mobile-nav-safe lg:pb-14",
+            !focusMode &&
+              (user.compactMode
+                ? "px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5"
+                : "px-4 sm:px-6 lg:px-8 py-6 sm:py-8")
           )}
         >
           <motion.div
@@ -629,6 +618,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile Bottom Navigation Bar — Full-Width, Ergonomic, Safe-Area Aware */}
+      {!focusMode && (
       <nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-walk-border bg-walk-surface/95 backdrop-blur-lg px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]"
         aria-label="Navegação inferior"
@@ -700,6 +690,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </div>
       </nav>
+      )}
 
       {/* Mobile Full Navigation Drawer */}
       {moreOpen && (
@@ -738,6 +729,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {/* Global search entry for narrow screens (header keeps it from sm up) */}
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                requestCommandPalette();
+              }}
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-walk-border bg-walk-surface-alt px-3.5 text-sm font-semibold text-walk-ink transition-colors hover:border-walk-border-strong"
+            >
+              <Search className="h-4 w-4 shrink-0 text-walk-ink-muted" aria-hidden="true" />
+              Pesquisar na WALK
+            </button>
 
             {/* Quick appearance & privacy switches inside drawer */}
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
@@ -841,6 +845,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

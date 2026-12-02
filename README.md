@@ -43,6 +43,12 @@ npm run test       # Testes unitários e de integração (Vitest)
 npm run build      # Build de produção Next.js
 ```
 
+## Tema & Cor
+
+O **site público é light-only por decisão de marca** — a única exceção é a landing `/`, que é deliberadamente escura. A aplicação autenticada, o login e o onboarding suportam claro e escuro através do `ThemeProvider` (preferência do utilizador, persistida e reversível).
+
+A decisão, as três camadas que a impõem (`data-theme-lock`, script de lock no layout público e `themeColor` por rota) e o caminho previsto para um dark público estão documentados em [`docs/walk-design-system.md`](docs/walk-design-system.md) §6.
+
 ## Variáveis de Ambiente
 
 Consulta `.env.example` para a lista completa de variáveis (nenhum segredo é incluído no repositório).

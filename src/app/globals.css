@@ -15,6 +15,17 @@
   --walk-forest-light: #0A4D3E;
   --walk-black: #141716;
 
+  /* Volt pay surface — dark, lime-accented "Pagar" sheet (transferências e adicionar dinheiro) */
+  --volt-canvas: #050505;
+  --volt-surface: #0E0E10;
+  --volt-capsule: #1C1C20;
+  --volt-capsule-hover: #26262B;
+  --volt-ink: #F5F7F6;
+  --volt-ink-muted: #9AA09C;
+  --volt-lime: #C7F94C;
+  --volt-lime-strong: #B5E93A;
+  --volt-lime-ink: #0B1406;
+
   /* Semantic Backgrounds & Surfaces (Light Mode — crisp mineral hierarchy, zero pure white) */
   --bg-primary: #F2F5F3;
   --bg-secondary: #EAEFED;
@@ -209,10 +220,10 @@ html.dark {
 
 /* Dedicated Checkout / Payment Vault Theme (Rule 2 — Tela de pagamento com tema próprio) */
 .walk-payment-theme {
-  --pay-canvas: #E8EDE9;
-  --pay-surface: #F7F9F7;
-  --pay-recessed: #EEF2EF;
-  --pay-header: #10241D;
+  --pay-canvas: #E6EEE9;
+  --pay-surface: #F8FBF8;
+  --pay-recessed: #EDF3EF;
+  --pay-header: #003328;
   --pay-header-ink: #EEF2EF;
   --pay-border: #CFD8D2;
   --pay-ink: #141716;
@@ -228,10 +239,10 @@ html.dark {
 }
 
 html.dark .walk-payment-theme {
-  --pay-canvas: #0E1613;
-  --pay-surface: #141E1A;
-  --pay-recessed: #1A2722;
-  --pay-header: #0B1410;
+  --pay-canvas: #0B1512;
+  --pay-surface: #13201B;
+  --pay-recessed: #182722;
+  --pay-header: #06211A;
   --pay-header-ink: #EEF2EF;
   --pay-border: #25362F;
   --pay-ink: #EEF2EF;
@@ -243,6 +254,46 @@ html.dark .walk-payment-theme {
   --border-strong: #32483F;
   background-color: var(--pay-canvas);
   border: 1px solid var(--pay-border);
+}
+
+/* Volt pay sheet — the dark "Pagar" surface used by the transfer flow and the
+   add-money flow. It remaps the walk tokens locally so nested primitives
+   (alerts, receipt, badges) turn dark without touching their own styles. */
+.volt-pay {
+  --bg-primary: #050505;
+  --bg-secondary: #121214;
+  --bg-surface: #0E0E10;
+  --bg-elevated: #17171A;
+  --bg-muted: #222226;
+  --text-primary: #F5F7F6;
+  --text-secondary: #A9AFAC;
+  --text-muted: #7E8582;
+  --text-disabled: #5A605D;
+  --border-default: rgba(245, 247, 246, 0.1);
+  --border-strong: rgba(245, 247, 246, 0.18);
+  --walk-green-text: #C7F94C;
+  --walk-green-soft: rgba(199, 249, 76, 0.12);
+  --walk-forest: #1C1C20;
+  --walk-white: #F5F7F6;
+  --status-success: #C7F94C;
+  --status-success-bg: rgba(199, 249, 76, 0.14);
+  --status-warning: #F5C46B;
+  --status-warning-bg: rgba(245, 196, 107, 0.14);
+  --status-danger: #FF8A80;
+  --status-danger-bg: rgba(255, 99, 88, 0.14);
+  --status-info: #9CC7FF;
+  --status-info-bg: rgba(156, 199, 255, 0.14);
+  color-scheme: dark;
+  background-color: var(--volt-canvas);
+  color: var(--volt-ink);
+}
+
+/* Lime confirmation disc inside the Volt pay sheet (dark receipt) */
+.volt-pay .walk-status-disc-completed {
+  background-color: var(--volt-lime);
+  border-color: var(--volt-lime-strong);
+  color: var(--volt-lime-ink);
+  box-shadow: 0 0 0 6px rgba(199, 249, 76, 0.12);
 }
 
 /* Soften utility bg-white inside both light and dark shells so pure #FFFFFF is avoided */
@@ -285,6 +336,18 @@ html.dark .walk-app-shell option {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Horizontal card strips: keep touch/keyboard scrolling, drop the native bar */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Unified Editorial Typography Scale for Authenticated Workspace */

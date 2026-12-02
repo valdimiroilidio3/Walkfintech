@@ -83,28 +83,73 @@ export function MotionMaskText({
       return () => cancelAnimationFrame(frame);
     }
 
-    if (typeof IntersectionObserver === "undefined") return;
     const rect = el.getBoundingClientRect();
     if (rect.top <= window.innerHeight + 24) return;
 
     setRevealed(false);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (
-            entry.isIntersecting ||
-            entry.boundingClientRect.top <= window.innerHeight
-          ) {
-            setRevealed(true);
-            observer.disconnect();
-            break;
+
+    let frame = 0;
+    let safetyTimer = 0;
+    let settled = false;
+    let observer: IntersectionObserver | null = null;
+
+    const reveal = () => {
+      if (settled) return;
+      settled = true;
+      setRevealed(true);
+      observer?.disconnect();
+      observer = null;
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+
+    // A fast flick, Page Down or an anchor jump can carry the line past the
+    // viewport between two IntersectionObserver frames. Checking the geometry on
+    // scroll guarantees a headline is never stranded behind its own mask.
+    const checkPosition = () => {
+      frame = 0;
+      if (settled) return;
+      if (el.getBoundingClientRect().top <= window.innerHeight + 24) reveal();
+    };
+
+    const schedule = () => {
+      if (settled || frame) return;
+      frame = requestAnimationFrame(checkPosition);
+    };
+
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (
+              entry.isIntersecting ||
+              entry.boundingClientRect.top <= window.innerHeight
+            ) {
+              reveal();
+              break;
+            }
           }
-        }
-      },
-      { rootMargin: "0px 0px -4% 0px", threshold: 0.01 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+        },
+        { rootMargin: "0px 0px -4% 0px", threshold: 0.01 }
+      );
+      observer.observe(el);
+    }
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    schedule();
+    // Last-resort guard so a masked headline can never stay unreadable.
+    safetyTimer = window.setTimeout(reveal, 4000);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      observer?.disconnect();
+    };
   }, [immediate, prefersReducedMotion]);
 
   return (

@@ -307,7 +307,7 @@ export function DashboardCardsStrip({
           </div>
           <div
             data-testid="dashboard-card-selector-rail"
-            className="flex w-full max-w-full min-w-0 items-stretch gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-1 pb-1.5"
+            className="no-scrollbar flex w-full max-w-full min-w-0 items-stretch gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-1 pb-1.5"
             role="tablist"
             aria-label="Selecionar cartão na carteira"
           >
