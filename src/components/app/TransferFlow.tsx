@@ -229,6 +229,21 @@ export function TransferFlow({
     dailyTransferLimitMinor > 0 &&
     liveValidation.amountMinor > dailyTransferLimitMinor;
 
+  /** Review sidebar: what the balance becomes once this transfer is debited. */
+  const remainingAfterDebitMinor = fromAccount
+    ? Math.max(0, fromAccount.availableMinor - liveValidation.totalDebitMinor)
+    : 0;
+
+  const dailyLimitUsedPct =
+    dailyTransferLimitMinor > 0 && liveValidation.amountMinor > 0
+      ? Math.min(100, (liveValidation.amountMinor / dailyTransferLimitMinor) * 100)
+      : 0;
+
+  const dailyLimitUsedLabel =
+    dailyLimitUsedPct > 0 && dailyLimitUsedPct < 1
+      ? "<1%"
+      : `${Math.round(dailyLimitUsedPct)}%`;
+
   const canSend =
     Boolean(fromAccount) &&
     liveValidation.amountMinor > 0 &&
@@ -421,10 +436,9 @@ export function TransferFlow({
         </div>
       )}
       <div className="relative mx-auto w-full max-w-[520px] lg:max-w-[1180px] lg:px-6">
-        <div className="lg:flex lg:items-start lg:gap-10">
-          <div className="w-full lg:min-w-0 lg:flex-1">
-        {/* Pay header — title, close, balance and lime stepper */}
-        <div className="sticky top-0 z-20 border-b border-white/5 bg-volt-canvas/80 px-4 pb-5 pt-6 backdrop-blur-xl sm:px-6 sm:pt-6">
+        {/* Pay header — title, close, balance and lime stepper. At lg it spans both
+            columns, so the title and the sidebar share one top edge. */}
+        <div className="sticky top-0 z-20 border-b border-white/5 bg-volt-canvas/80 px-4 pb-5 pt-6 backdrop-blur-xl sm:px-6 sm:pt-6 lg:static">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-[30px] font-bold tracking-[-0.03em] text-volt-ink sm:text-[34px]">
@@ -508,8 +522,10 @@ export function TransferFlow({
             </p>
           )}
         </div>
-      {/* Vault Checkout Body */}
-      <div className="space-y-5 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-6">
+        <div className="lg:flex lg:items-start lg:gap-10 lg:pt-6">
+          <div className="w-full lg:min-w-0 lg:flex-1">
+            {/* Vault Checkout Body */}
+            <div className="space-y-5 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 lg:pt-0">
       {error && (
         <AlertBanner
           tone="danger"
@@ -987,11 +1003,12 @@ export function TransferFlow({
         {step === "review" && fromAccount && (
           <motion.div
             key="step-review"
-            initial={{ opacity: 0.4, x: 6 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0.4, x: -6 }}
+            initial={{ opacity: 0.4 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0.4 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="space-y-5"
+            /* Bottom padding clears the fixed action bar on mobile. */
+            className="space-y-5 pb-[calc(11rem+env(safe-area-inset-bottom))] sm:pb-0"
           >
             {/* One title and one trust pill — the back action lives with the actions, not here */}
             <header className="space-y-2.5">
@@ -1194,8 +1211,10 @@ export function TransferFlow({
               </div>
             )}
 
-            {/* Actions: back stays quiet, confirm carries the weight */}
-            <div className="space-y-2.5 pt-1">
+            {/* Actions: back stays quiet, confirm carries the weight. On mobile both
+                pin to the bottom of the screen so the commitment never sits below the
+                fold; from sm up they return to the flow under the cards. */}
+            <div className="fixed inset-x-0 bottom-0 z-40 space-y-2.5 border-t border-white/10 bg-volt-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_34px_-22px_rgba(0,0,0,0.9)] sm:static sm:mx-0 sm:space-y-2.5 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-1 sm:shadow-none">
               <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-stretch">
                 <Button
                   type="button"
@@ -1206,7 +1225,7 @@ export function TransferFlow({
                     setUncertainState(null);
                     setStep("amount");
                   }}
-                  className="order-2 h-auto min-h-[52px] shrink-0 px-5 sm:order-1"
+                  className="order-2 h-auto min-h-[44px] shrink-0 px-5 sm:order-1 sm:min-h-[52px]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Voltar e editar
@@ -1247,7 +1266,7 @@ export function TransferFlow({
             recipientName={outcome.counterpartyName}
             sourceAccountLabel={
               fromAccount
-                ? `Conta ${fromAccount.currency} (${fromAccount.accountNumber})`
+                ? `${fromAccount.currency} · ${fromAccount.accountNumber}`
                 : undefined
             }
             createdAt={outcome.createdAt ?? new Date().toISOString()}
@@ -1277,6 +1296,106 @@ export function TransferFlow({
           </div>
 
           <aside className="hidden w-full max-w-[420px] shrink-0 lg:block">
+            {step === "review" ? (
+              /* Review already carries the destination and the total: the sidebar stops
+                 repeating them and answers the questions the review raises — what is
+                 left, how much of the daily limit this uses, and whether anything is off. */
+              <div className="sticky top-6 space-y-4">
+                <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
+                    Verificação
+                  </p>
+                  <dl className="mt-5 space-y-4 text-sm">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <dt className="text-volt-ink-muted">Saldo depois do envio</dt>
+                        <dd className="text-right font-mono text-base font-semibold tabular-nums text-volt-ink">
+                          {fromAccount
+                            ? formatMinorMoney(remainingAfterDebitMinor, fromAccount.currency, {
+                                masked: hideBalances,
+                              })
+                            : "—"}
+                        </dd>
+                      </div>
+                      <p className="mt-1 text-[11px] text-volt-ink-muted">
+                        {fromAccount
+                          ? `de ${formatMinorMoney(fromAccount.availableMinor, fromAccount.currency, { masked: hideBalances })} disponíveis hoje`
+                          : "Conta de origem por definir"}
+                      </p>
+                    </div>
+                    <div className="border-t border-white/10 pt-4">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <dt className="text-volt-ink-muted">Limite diário</dt>
+                        <dd className="font-mono text-[12px] font-semibold tabular-nums text-volt-ink">
+                          {dailyLimitUsedLabel}
+                        </dd>
+                      </div>
+                      <div
+                        className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-volt-capsule"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full bg-volt-lime"
+                          style={{ width: `${dailyLimitUsedPct}%` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-volt-ink-muted">
+                        <span className="font-semibold tabular-nums text-volt-ink">
+                          {fromAccount
+                            ? formatMinorMoney(liveValidation.amountMinor, fromAccount.currency)
+                            : "—"}
+                        </span>{" "}
+                        de {formatMinorMoney(dailyTransferLimitMinor, "EUR")} neste envio
+                      </p>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="rounded-[28px] border border-white/10 bg-white/[0.02] p-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
+                    Antes de confirmar
+                  </p>
+                  <ul className="mt-3.5 space-y-2.5 text-[12px] text-volt-ink-secondary">
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-volt-lime" aria-hidden="true" />
+                      {kind === "beneficiary" && selectedBen
+                        ? "Beneficiário identificado"
+                        : "Conta própria escolhida"}
+                    </li>
+                    <li className="flex items-start gap-2">
+                      {insufficientBalance ? (
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-walk-warning" aria-hidden="true" />
+                      ) : (
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-volt-lime" aria-hidden="true" />
+                      )}
+                      {insufficientBalance
+                        ? "Saldo insuficiente para este envio"
+                        : "Saldo cobre o envio e a comissão"}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            ) : step === "receipt" ? (
+              /* The receipt already names the movement, the amount and the destination:
+                 the sidebar keeps only the figure that changed because of it. */
+              <div className="sticky top-6">
+                <div className="rounded-[28px] border border-white/10 bg-white/[0.02] p-6">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
+                    Disponível
+                  </p>
+                  <p className="mt-2 text-2xl font-bold tabular-nums text-volt-ink">
+                    {fromAccount
+                      ? formatMinorMoney(fromAccount.availableMinor, fromAccount.currency, {
+                          masked: hideBalances,
+                        })
+                      : "—"}
+                  </p>
+                  <p className="mt-1 text-xs text-volt-ink-muted">
+                    Limite diário {formatMinorMoney(dailyTransferLimitMinor, "EUR")}
+                  </p>
+                </div>
+              </div>
+            ) : (
             <div className="sticky top-6 space-y-4">
               <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-volt-ink-muted">
@@ -1340,6 +1459,7 @@ export function TransferFlow({
                 Transferência protegida. Confirma sempre o destinatário antes de enviar.
               </p>
             </div>
+            )}
           </aside>
         </div>
       </div>

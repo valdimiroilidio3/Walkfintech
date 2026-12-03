@@ -168,10 +168,12 @@ export function PaymentReceiptView({
             {recipientName}
           </dd>
         </div>
+        {/* One row like the others: the label keeps its width and the account
+            identifier keeps a single line on the right. */}
         {sourceAccountLabel && (
-          <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <dt className="text-walk-ink-muted">Conta de origem</dt>
-            <dd className="font-medium text-walk-ink text-right">
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="shrink-0 text-walk-ink-muted">Conta de origem</dt>
+            <dd className="min-w-0 break-words text-right font-medium text-walk-ink">
               {sourceAccountLabel}
             </dd>
           </div>
@@ -248,7 +250,7 @@ export function PaymentReceiptView({
             type="button"
             variant="primary"
             onClick={onViewDetail}
-            className="flex-1"
+            className="w-full sm:w-auto sm:flex-1"
           >
             <FileText className="h-4 w-4" /> Ver detalhe e comprovativo
           </Button>
@@ -258,7 +260,7 @@ export function PaymentReceiptView({
             type="button"
             variant={transactionId && onViewDetail ? "outline" : "primary"}
             onClick={onNewOperation}
-            className="flex-1"
+            className="w-full sm:w-auto sm:flex-1"
           >
             {newOperationLabel}
           </Button>
