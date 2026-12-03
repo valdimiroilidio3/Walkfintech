@@ -206,6 +206,17 @@ export function TransferFlow({
   })();
 
   const currencySymbol = CURRENCY_SYMBOLS[fromAccount?.currency ?? "EUR"];
+  const heroAmountText = formatHeroAmount(amountInput);
+
+  /** Fewer columns of type as the amount grows, so the hero never leaves the phone. */
+  const heroAmountSize =
+    heroAmountText.length >= 12
+      ? "text-[clamp(1.875rem,9vw,2.75rem)]"
+      : heroAmountText.length >= 10
+        ? "text-[clamp(2.25rem,11.5vw,3.5rem)]"
+        : heroAmountText.length >= 8
+          ? "text-[clamp(2.75rem,14vw,4.25rem)]"
+          : "text-[clamp(3.25rem,17vw,4.75rem)]";
 
   const insufficientBalance =
     Boolean(fromAccount) &&
@@ -797,8 +808,10 @@ export function TransferFlow({
                   <span className="mr-0.5 align-top text-[clamp(1.5rem,6.5vw,2.25rem)] font-semibold leading-none text-volt-ink-muted">
                     {currencySymbol}
                   </span>
-                  <span className="text-[clamp(3.25rem,17vw,4.75rem)] leading-[0.86] tracking-[-0.05em]">
-                    {formatHeroAmount(amountInput)}
+                  <span
+                    className={`whitespace-nowrap ${heroAmountSize} leading-[0.86] tracking-[-0.05em]`}
+                  >
+                    {heroAmountText}
                   </span>
                 </p>
 

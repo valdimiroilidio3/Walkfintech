@@ -36,7 +36,7 @@ export const ConfirmSend = forwardRef<HTMLButtonElement, ConfirmSendProps>(
         disabled={disabled || busy}
         onClick={onConfirm}
         className={cn(
-          "h-auto min-h-[54px] gap-2.5 rounded-full bg-volt-lime px-5 text-[15px] font-bold text-volt-lime-ink",
+          "h-auto min-h-[54px] flex-wrap gap-x-2.5 gap-y-1 rounded-full bg-volt-lime px-4 py-2 text-[15px] font-bold text-volt-lime-ink sm:px-5 sm:py-0",
           "shadow-[0_10px_30px_-10px_rgba(199,249,76,0.55)] transition-all",
           "hover:bg-volt-lime-strong hover:shadow-[0_14px_34px_-10px_rgba(199,249,76,0.65)]",
           "active:scale-[0.99] focus-visible:ring-volt-lime focus-visible:ring-offset-volt-canvas",
@@ -44,10 +44,12 @@ export const ConfirmSend = forwardRef<HTMLButtonElement, ConfirmSendProps>(
           className
         )}
       >
-        <Send className="h-[18px] w-[18px]" aria-hidden="true" />
-        <span className="truncate">{busy ? "A confirmar…" : "Confirmar envio"}</span>
+        <Send className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        {/* The label never truncates: if the total does not fit beside it, the chip
+            drops to a second line instead of squeezing the action's name. */}
+        <span className="whitespace-nowrap">{busy ? "A confirmar…" : "Confirmar envio"}</span>
         {!busy && (
-          <span className="shrink-0 rounded-full bg-volt-lime-ink/10 px-2 py-0.5 font-mono text-[13px] font-extrabold tabular-nums">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-volt-lime-ink/10 px-2 py-0.5 font-mono text-[13px] font-extrabold tabular-nums">
             {formatMinorMoney(totalMinor, currency)}
           </span>
         )}
