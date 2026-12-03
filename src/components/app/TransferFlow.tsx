@@ -1002,7 +1002,7 @@ export function TransferFlow({
             </header>
 
             {/* Payer → recipient as one path, instead of overlapping summary cards */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-stretch">
               <div className="rounded-2xl border border-walk-border bg-walk-surface-alt p-3.5">
                 <div className="flex items-center gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-walk-surface font-mono text-[11px] font-bold text-walk-ink ring-1 ring-walk-border">
@@ -1017,7 +1017,7 @@ export function TransferFlow({
                     </p>
                   </div>
                 </div>
-                <p className="mt-2.5 truncate font-mono text-[11px] text-walk-ink-secondary">
+                <p className="mt-2.5 line-clamp-2 font-mono text-[11px] leading-snug text-walk-ink-secondary">
                   {fromAccount.accountNumber}
                 </p>
               </div>
@@ -1046,7 +1046,7 @@ export function TransferFlow({
                     </p>
                   </div>
                 </div>
-                <p className="mt-2.5 truncate font-mono text-[11px] text-walk-ink-secondary">
+                <p className="mt-2.5 line-clamp-2 font-mono text-[11px] leading-snug text-walk-ink-secondary">
                   {kind === "beneficiary" && selectedBen
                     ? `${selectedBen.bankName} · ${selectedBen.accountIdentifier}`
                     : toAccount?.accountNumber}
