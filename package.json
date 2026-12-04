@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:migrate": "node scripts/run-postgres-migrations.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.2.5",

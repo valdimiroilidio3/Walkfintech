@@ -7,6 +7,7 @@ import {
   revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
+import { assertAccountPersistence } from "@/lib/db/persistence";
 import {
   shouldExposeDevAuthTokens,
   type EmailDispatchStatus,
@@ -30,6 +31,16 @@ function describeRegistrationEmailStatus(status: EmailDispatchStatus): string {
 export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "auth_register", 10, 60_000);
   if (blocked) return blocked;
+
+  // A real account must survive the request that created it. On ephemeral
+  // storage the row would vanish with the instance, so nothing is created.
+  const persistence = assertAccountPersistence();
+  if (!persistence.ok) {
+    return NextResponse.json(
+      { error: persistence.message, code: "PERSISTENCE_NOT_CONFIGURED" },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
 
   try {
     const body = await request.json();
