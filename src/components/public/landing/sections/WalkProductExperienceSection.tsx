@@ -39,6 +39,10 @@ interface CardFormatPreview {
   readonly planTier: CardPlanTier;
   readonly material: CardMaterial;
   readonly variant: CardTier;
+  readonly glow: string;
+  readonly edge: string;
+  /** Active tab wears the card's own surface, so the strip previews the format. */
+  readonly tabActive: string;
 }
 
 const CARD_FORMAT_PREVIEWS: readonly CardFormatPreview[] = [
@@ -50,6 +54,10 @@ const CARD_FORMAT_PREVIEWS: readonly CardFormatPreview[] = [
     planTier: "special_edition",
     material: "polymer",
     variant: "walk_emerald",
+    glow: "radial-gradient(60% 60% at 50% 55%, rgba(185, 255, 0, 0.20) 0%, rgba(185, 255, 0, 0.05) 55%, transparent 82%)",
+    edge: "linear-gradient(145deg, #9BD400 0%, #5F8A00 60%, #7AB800 100%)",
+    tabActive:
+      "bg-[linear-gradient(160deg,#C9FF3D_0%,#AEEF00_58%,#93D400_100%)] text-[#050505] shadow-[0_6px_18px_rgba(183,255,50,0.26)]",
   },
   {
     id: "physical",
@@ -59,6 +67,10 @@ const CARD_FORMAT_PREVIEWS: readonly CardFormatPreview[] = [
     planTier: "metal",
     material: "matte_titanium",
     variant: "walk_obsidian",
+    glow: "radial-gradient(60% 60% at 50% 55%, rgba(0, 245, 138, 0.16) 0%, rgba(0, 133, 66, 0.05) 55%, transparent 82%)",
+    edge: "linear-gradient(145deg, #2A3530 0%, #0B0F0D 60%, #1A2620 100%)",
+    tabActive:
+      "bg-[linear-gradient(160deg,#3C4942_0%,#1D2521_55%,#0E1411_100%)] text-[#F5F7F6] ring-1 ring-inset ring-white/[0.28] shadow-[0_6px_18px_rgba(0,0,0,0.5)]",
   },
   {
     id: "disposable",
@@ -68,6 +80,10 @@ const CARD_FORMAT_PREVIEWS: readonly CardFormatPreview[] = [
     planTier: "ultra",
     material: "platinum_plated",
     variant: "walk_pearl",
+    glow: "radial-gradient(60% 60% at 50% 55%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 55%, transparent 82%)",
+    edge: "linear-gradient(145deg, #E4EDE7 0%, #B9C8C0 60%, #D2DED8 100%)",
+    tabActive:
+      "bg-[linear-gradient(160deg,#F6FBF7_0%,#DCE8E1_55%,#C2D2CA_100%)] text-[#06302A] ring-1 ring-inset ring-white/[0.55] shadow-[0_6px_18px_rgba(255,255,255,0.12)]",
   },
 ] as const;
 
@@ -216,8 +232,8 @@ export function WalkProductExperienceSection() {
                         onClick={() => setSelectedFormat(item.id)}
                         className={`min-h-[38px] rounded-full px-4 text-xs sm:text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] ${
                           active
-                            ? "bg-[#B7FF32] text-[#050505]"
-                            : "text-[#A2ABA6] hover:text-[#F5F7F6]"
+                            ? item.tabActive
+                            : "text-[#A2ABA6] hover:bg-white/[0.04] hover:text-[#F5F7F6]"
                         }`}
                       >
                         {item.tabLabel}
@@ -237,92 +253,137 @@ export function WalkProductExperienceSection() {
                 </span>
               </div>
 
-              {/* Studio Body: Generous WALK Card Plane + Live Control Deck */}
-              <div className="relative z-10 mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
-                {/* Large Prominent WALK Card with subtle desktop scroll parallax + cursor-reactive 3D stage */}
-                <DesktopParallaxLayer
-                  targetRef={sectionRef}
-                  offset={8}
-                  className="sm:col-span-7"
-                >
-                  <MotionInteractiveCard3DStage
-                    maxTiltDeg={6.5}
-                    testId="walk-studio-3d-card-stage"
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={activeCard.id}
-                        initial={
-                          prefersReducedMotion
-                            ? false
-                            : { rotateY: -10, y: 6, scale: 0.97 }
-                        }
-                        animate={{ rotateY: 0, y: 0, scale: 1 }}
-                        exit={
-                          prefersReducedMotion
-                            ? undefined
-                            : { rotateY: 10, y: -4, scale: 0.97 }
-                        }
-                        transition={WALK_MOTION.spring.card3D}
-                        className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] shadow-[0_26px_60px_rgba(0,0,0,0.58)]"
-                      >
-                      {/* The shared card face: the same component, preset,
-                          chip, contactless mark and engraved number the app
-                          renders. The studio supplies only the format. */}
-                      <WalkCardFace
-                        side="front"
-                        spec={getCardVariantSpec(activeCard.variant)}
-                        material={activeCard.material}
-                        accent="emerald"
-                        holderName="Daniel Costa"
-                        last4="4821"
-                        expiryDisplay="09/30"
-                        kind={activeCard.kind}
-                        planTier={activeCard.planTier}
-                        currency="EUR"
-                        colorPreset={activeCard.preset}
-                        contactlessEnabled={contactlessEnabled}
-                        status={frozen ? "frozen" : "active"}
-                        isDemoMode
-                        interactive={false}
-                      />
+              {/* Studio Body: the card is the protagonist — it owns the full
+                  width, with real physical depth, and the controls sit under it
+                  as a compact state strip instead of a neighbouring panel. */}
+              <div className="relative z-10 mt-6">
+                <DesktopParallaxLayer targetRef={sectionRef} offset={8}>
+                  {/* Capped at 560px: the face is drawn for a real card's
+                      proportions, so letting it span the whole panel would blow
+                      up the surface while its typography stayed miniature. */}
+                  <div className="relative mx-auto w-full max-w-[560px]">
+                    {/* Preset-tinted studio light behind the card */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-x-8 -inset-y-12"
+                      style={{ background: activeCard.glow }}
+                    />
+                    {/* Physical edge extrusion, so the card reads as a slab and
+                        not as a pasted rectangle */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[26px]"
+                      style={{
+                        background: activeCard.edge,
+                        transform: "translate3d(3px, 9px, 0)",
+                      }}
+                    />
+                    {/* Contact shadow on the studio floor */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-10 -bottom-8 h-12 rounded-full"
+                      style={{
+                        background:
+                          "radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 45%, transparent 74%)",
+                      }}
+                    />
 
-                      {/* Frozen State Overlay */}
-                      {frozen && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#050505]/50 backdrop-blur-[2px]"
+                    <MotionInteractiveCard3DStage
+                      maxTiltDeg={6.5}
+                      testId="walk-studio-3d-card-stage"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={activeCard.id}
+                          initial={
+                            prefersReducedMotion
+                              ? false
+                              : { rotateY: -10, y: 6, scale: 0.97 }
+                          }
+                          animate={{ rotateY: 0, y: 0, scale: 1 }}
+                          exit={
+                            prefersReducedMotion
+                              ? undefined
+                              : { rotateY: 10, y: -4, scale: 0.97 }
+                          }
+                          transition={WALK_MOTION.spring.card3D}
+                          className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[26px] shadow-[0_34px_80px_rgba(0,0,0,0.62)]"
                         >
-                          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#050505]/92 px-4 py-2 text-xs font-semibold text-[#F5F7F6] shadow-lg">
-                            <Lock className="h-3.5 w-3.5 text-[#B7FF32]" />
-                            <span>Cartão temporariamente congelado</span>
-                          </div>
-                        </div>
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
-                  </MotionInteractiveCard3DStage>
+                          {/* The shared card face: the same component, preset,
+                              chip, contactless mark and engraved number the app
+                              renders. The studio supplies only the format. */}
+                          <WalkCardFace
+                            side="front"
+                            spec={getCardVariantSpec(activeCard.variant)}
+                            material={activeCard.material}
+                            accent="emerald"
+                            holderName="Daniel Costa"
+                            last4="4821"
+                            expiryDisplay="09/30"
+                            kind={activeCard.kind}
+                            planTier={activeCard.planTier}
+                            currency="EUR"
+                            colorPreset={activeCard.preset}
+                            contactlessEnabled={contactlessEnabled}
+                            status={frozen ? "frozen" : "active"}
+                            isDemoMode
+                            interactive={false}
+                            showcase
+                            minimalFace={false}
+                          />
+
+                          {/* Frozen state: the card itself freezes over — ice
+                              creeping in from the edges, colour drained, and a
+                              stamped band across the face — instead of a generic
+                              dimming scrim with a floating pill. */}
+                          {frozen && (
+                            <>
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(135deg,rgba(228,245,255,0.30)_0%,rgba(186,210,224,0.14)_40%,rgba(228,245,255,0.24)_100%)] backdrop-blur-[1.5px] backdrop-saturate-[0.72]"
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 z-20"
+                                style={{
+                                  boxShadow:
+                                    "inset 0 0 42px 10px rgba(226, 244, 255, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.45)",
+                                }}
+                              />
+                              {/* The stamp, not a scrim pill: a frosted badge
+                                  that names the state and what it means. */}
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+                              >
+                                <div className="flex items-center gap-2.5 rounded-2xl border border-white/25 bg-[#07110D]/[0.82] px-3.5 py-2.5 shadow-[0_18px_44px_rgba(0,0,0,0.48)] backdrop-blur-sm sm:gap-3 sm:px-4">
+                                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B7FF32] text-[#050505]">
+                                    <Lock className="h-3.5 w-3.5" />
+                                  </span>
+                                  <span className="flex flex-col leading-tight">
+                                    <span className="text-[10.5px] font-bold uppercase tracking-[0.24em] text-[#F5F7F6] sm:text-[11px]">
+                                      Congelado
+                                    </span>
+                                    <span className="mt-0.5 text-[10px] font-medium text-[#C6CFC9]">
+                                      Pagamentos suspensos
+                                    </span>
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="sr-only">Cartão temporariamente congelado</span>
+                            </>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    </MotionInteractiveCard3DStage>
+                  </div>
                 </DesktopParallaxLayer>
 
-                {/* Live Interactive Control Deck */}
-                <div className="sm:col-span-5 space-y-3 rounded-2xl border border-white/[0.09] bg-[#101411] p-4 sm:p-5">
-                  <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3">
-                    <SlidersHorizontal
-                      className="h-4 w-4 text-[#B7FF32]"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#F5F7F6]">
-                      Controlos do cartão
-                    </span>
-                  </div>
-
-                  {/* Freeze Toggle */}
-                  <div className="flex items-center justify-between gap-3 py-1">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#E4E9E6]">
-                      <Lock
-                        className="h-3.5 w-3.5 text-[#8E9893]"
-                        aria-hidden="true"
-                      />
+                {/* Live control strip: the switches that act on the card above */}
+                <div className="mt-7 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/[0.09] bg-[#111512] px-3.5 py-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-[#E4E9E6]">
+                      <Lock className="h-3.5 w-3.5 text-[#8E9893]" aria-hidden="true" />
                       <span>Congelar cartão</span>
                     </span>
                     <button
@@ -345,13 +406,9 @@ export function WalkProductExperienceSection() {
                     </button>
                   </div>
 
-                  {/* Online Payments Toggle */}
-                  <div className="flex items-center justify-between gap-3 py-1">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#E4E9E6]">
-                      <Globe
-                        className="h-3.5 w-3.5 text-[#8E9893]"
-                        aria-hidden="true"
-                      />
+                  <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/[0.09] bg-[#111512] px-3.5 py-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-[#E4E9E6]">
+                      <Globe className="h-3.5 w-3.5 text-[#8E9893]" aria-hidden="true" />
                       <span>Compras online</span>
                     </span>
                     <button
@@ -374,13 +431,9 @@ export function WalkProductExperienceSection() {
                     </button>
                   </div>
 
-                  {/* Contactless Toggle */}
-                  <div className="flex items-center justify-between gap-3 py-1">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#E4E9E6]">
-                      <Wifi
-                        className="h-3.5 w-3.5 text-[#8E9893]"
-                        aria-hidden="true"
-                      />
+                  <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/[0.09] bg-[#111512] px-3.5 py-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-[#E4E9E6]">
+                      <Wifi className="h-3.5 w-3.5 text-[#8E9893]" aria-hidden="true" />
                       <span>Contactless NFC</span>
                     </span>
                     <button
@@ -402,32 +455,31 @@ export function WalkProductExperienceSection() {
                       />
                     </button>
                   </div>
+                </div>
 
-                  {/* Monthly Limit Selector */}
-                  <div className="border-t border-white/[0.08] pt-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8E9893]">
-                      Limite mensal (exemplo)
-                    </p>
-                    <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-                      {LIMIT_OPTIONS.map((limit) => {
-                        const active = limit === selectedLimit;
-                        return (
-                          <button
-                            key={limit}
-                            type="button"
-                            onClick={() => setSelectedLimit(limit)}
-                            aria-pressed={active}
-                            className={`min-h-[36px] rounded-xl text-[11.5px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] ${
-                              active
-                                ? "bg-[#B7FF32] text-[#050505]"
-                                : "bg-white/[0.06] text-[#C6CFC9] hover:bg-white/[0.12]"
-                            }`}
-                          >
-                            {limit}
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div className="mt-2.5 flex flex-col gap-3 rounded-2xl border border-white/[0.09] bg-[#111512] px-4 py-3 sm:flex-row sm:items-center">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#8E9893]">
+                    Limite mensal (exemplo)
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5 sm:ml-auto sm:w-[300px]">
+                    {LIMIT_OPTIONS.map((limit) => {
+                      const active = limit === selectedLimit;
+                      return (
+                        <button
+                          key={limit}
+                          type="button"
+                          onClick={() => setSelectedLimit(limit)}
+                          aria-pressed={active}
+                          className={`min-h-[34px] rounded-xl text-[11.5px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7FF32] ${
+                            active
+                              ? "bg-[#B7FF32] text-[#050505]"
+                              : "bg-white/[0.06] text-[#C6CFC9] hover:bg-white/[0.12]"
+                          }`}
+                        >
+                          {limit}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

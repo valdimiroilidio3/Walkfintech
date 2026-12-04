@@ -66,6 +66,7 @@ import {
   type StudioToolTab,
 } from "./CardStudioToolPanel";
 import { CardDesignReviewModal } from "./CardDesignReviewModal";
+import { CardStudioCostBar } from "./CardStudioCostBar";
 
 export interface CardStudioWorkspaceProps {
   cardId: string;
@@ -628,7 +629,8 @@ export function CardStudioWorkspace({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="text-sm sm:text-base font-bold tracking-tight text-walk-ink truncate">
-                    Estúdio de cartões
+                    <span className="sm:hidden">Estúdio</span>
+                    <span className="hidden sm:inline">Estúdio de cartões</span>
                   </h1>
                   <span className="hidden md:inline-flex">
                     <StatusBadge tone={statusDisplay.tone}>
@@ -636,7 +638,7 @@ export function CardStudioWorkspace({
                     </StatusBadge>
                   </span>
                 </div>
-                <p className="text-[11px] text-walk-ink-muted truncate">
+                <p className="hidden sm:block text-[11px] text-walk-ink-muted truncate">
                   {card.label} · {CARD_FORMAT_SPECS[card.kind].shortLabel} · ••••{" "}
                   {card.last4}
                 </p>
@@ -735,7 +737,7 @@ export function CardStudioWorkspace({
       </header>
 
       {/* Main Studio Content */}
-      <div className="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8 space-y-4 min-w-0">
+      <div className="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-44 md:pb-24 space-y-4 min-w-0">
         {/* Status / Draft Recovery / Feedback Banners */}
         <div className="md:hidden flex items-center justify-between gap-2">
           <StatusBadge tone={statusDisplay.tone}>
@@ -850,7 +852,7 @@ export function CardStudioWorkspace({
           aria-label="Resumo da personalização"
           className="rounded-[24px] border border-walk-border bg-walk-surface p-5 sm:p-6 shadow-walk-xs space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-walk-border pb-4">
+          <div className="border-b border-walk-border pb-4">
             <div className="space-y-0.5">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-walk-green-text">
                 Resumo da personalização
@@ -863,20 +865,6 @@ export function CardStudioWorkspace({
                 {CARD_NETWORK_SPECS[design.network].name} ·{" "}
                 {CARD_FUNCTION_SPECS[design.cardFunction].label} ·{" "}
                 {CARD_MATERIAL_META[design.material]?.label ?? design.material}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-walk-border bg-walk-surface-alt px-4 py-2.5 text-left sm:text-right shrink-0">
-              <p className="text-[11px] font-medium text-walk-ink-muted">
-                Custo conhecido no sistema
-              </p>
-              <p
-                data-testid="studio-summary-cost"
-                className="font-mono text-base font-bold tabular-nums text-walk-ink"
-              >
-                {pricing.totalFeeEurMinor > 0
-                  ? formatMinorMoney(pricing.totalFeeEurMinor, "EUR")
-                  : "Sem custo adicional"}
               </p>
             </div>
           </div>
@@ -941,30 +929,16 @@ export function CardStudioWorkspace({
         </section>
       </div>
 
-      {/* Mobile Sticky Bottom Action Bar */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-30 border-t border-walk-border bg-walk-surface/95 backdrop-blur-md px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          loading={savingMode === "draft"}
-          disabled={isBusy || isCancelled}
-          onClick={() => void handleSaveDraft(false)}
-          className="flex-1 min-h-[40px]"
-        >
-          <FileDown className="h-3.5 w-3.5" /> Rascunho
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          loading={savingMode === "save"}
-          disabled={isBusy || isCancelled}
-          onClick={requestSaveConfirmation}
-          className="flex-1 min-h-[40px]"
-        >
-          <Save className="h-3.5 w-3.5" /> Confirmar design
-        </Button>
-      </div>
+      {/* Fixed cost bar — plan, personalization cost and total always visible */}
+      <CardStudioCostBar
+        card={card}
+        design={design}
+        pricing={pricing}
+        savingMode={savingMode}
+        disabled={isBusy || isCancelled}
+        onSaveDraft={() => void handleSaveDraft(false)}
+        onRequestSave={requestSaveConfirmation}
+      />
 
       {/* Pre-Save Confirmation Modal (confirm changes before persisting) */}
       <Modal

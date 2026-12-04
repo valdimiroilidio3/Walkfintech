@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 interface WalkCardChipProps {
   finish?: WalkChipFinish;
   compact?: boolean;
+  /** Grows the plate on large cards without changing its geometry. */
+  showcase?: boolean;
   specularX?: number;
   className?: string;
 }
@@ -68,6 +70,7 @@ const CHIP_PALETTES: Record<
 export function WalkCardChip({
   finish = "satin-gold",
   compact = false,
+  showcase = false,
   specularX = 50,
   className,
 }: WalkCardChipProps) {
@@ -77,13 +80,13 @@ export function WalkCardChip({
 
   return (
     <svg
-      width={compact ? 38 : 48}
-      height={compact ? 29 : 36}
       viewBox="0 0 46 35"
       fill="none"
       aria-hidden="true"
       className={cn(
         "shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.42)]",
+        compact ? "h-[29px] w-[38px]" : "h-[36px] w-[48px]",
+        showcase && "sm:h-[51px] sm:w-[67px]",
         className
       )}
     >

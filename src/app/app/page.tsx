@@ -380,6 +380,53 @@ export default function DashboardPage() {
                 } · Referência em ${analytics.displayCurrency}`
               : "A carregar contas..."}
           </p>
+
+          {analytics && (
+            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-walk-border/50 pt-3.5">
+              <div>
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                  Entradas
+                </dt>
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-walk-green-text">
+                  {formatMinorMoney(
+                    analytics.inflowsThisMonthDisplayMinor,
+                    analytics.displayCurrency,
+                    { masked: hideBalances }
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                  Saídas
+                </dt>
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-walk-ink">
+                  {formatMinorMoney(
+                    analytics.outflowsThisMonthDisplayMinor,
+                    analytics.displayCurrency,
+                    { masked: hideBalances }
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                  Saldo do mês
+                </dt>
+                <dd
+                  className={`mt-1 font-mono text-[12.5px] font-semibold tabular-nums ${
+                    analytics.netCashflowDisplayMinor >= 0
+                      ? "text-walk-green-text"
+                      : "text-walk-danger"
+                  }`}
+                >
+                  {formatMinorMoney(
+                    analytics.netCashflowDisplayMinor,
+                    analytics.displayCurrency,
+                    { masked: hideBalances }
+                  )}
+                </dd>
+              </div>
+            </dl>
+          )}
         </div>
 
         {/* 3. Ações rápidas simplificadas (4 botões circulares) */}

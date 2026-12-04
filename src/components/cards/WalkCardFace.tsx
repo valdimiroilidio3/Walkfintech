@@ -440,7 +440,7 @@ export function WalkCardFace({
       className={cn(
         "absolute inset-0 overflow-hidden rounded-[inherit] flex flex-col justify-between font-sans [backface-visibility:hidden] [container-type:inline-size]",
         showcase
-          ? "p-5 sm:p-7"
+          ? "p-5 sm:p-8"
           : compact
             ? "p-4 sm:p-5"
             : "p-5 sm:p-6"
@@ -634,7 +634,7 @@ export function WalkCardFace({
           <div className="flex items-center gap-2">
             <WalkBrandMark
               variant="card"
-              size={showcase ? 22 : compact ? 16 : 18}
+              size={showcase ? 24 : compact ? 16 : 18}
               decorative
               className={effectiveIsLight ? "text-[#008542]" : "text-white"}
             />
@@ -642,13 +642,18 @@ export function WalkCardFace({
               variant={effectiveIsLight ? "dark" : "light"}
               size="sm"
               showMark={false}
-              className={showcase ? "h-[21px]" : compact ? "h-4" : "h-[18px]"}
+              className={showcase ? "h-[21px] sm:h-[23px]" : compact ? "h-4" : "h-[18px]"}
             />
           </div>
           {!isMinimalFace && (
             /* Edition label: two tiers instead of one loud line — plan first,
                instrument and currency demoted behind a hairline. */
-            <p className="mt-2.5 flex items-center gap-2 min-w-0 text-[8.5px] uppercase">
+            <p
+              className={cn(
+                "mt-2.5 flex items-center gap-2 min-w-0 text-[8.5px] uppercase",
+                showcase && "sm:gap-2.5 sm:text-[10px]"
+              )}
+            >
               <span
                 className="shrink-0 font-semibold tracking-[0.2em]"
                 style={{ color: textSecondary }}
@@ -676,6 +681,7 @@ export function WalkCardFace({
             <span
               className={cn(
                 "rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider border",
+                showcase && "sm:px-2.5 sm:py-1 sm:text-[10px]",
                 effectiveIsLight
                   ? "bg-emerald-100 text-emerald-900 border-emerald-300"
                   : "bg-[#19D83F]/20 text-emerald-100 border-[#19D83F]/45"
@@ -689,6 +695,7 @@ export function WalkCardFace({
               data-testid="walk-card-virtual-pill"
               className={cn(
                 "rounded-full px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.14em] border",
+                showcase && "sm:px-2.5 sm:py-1 sm:text-[9.5px]",
                 effectiveIsLight
                   ? "bg-[#003328]/8 text-[#003328] border-[#003328]/20"
                   : "bg-white/10 text-white/85 border-white/20"
@@ -740,7 +747,7 @@ export function WalkCardFace({
               className={cn(
                 "inline-flex shrink-0 self-center items-center justify-center",
                 showcase
-                  ? "h-6 w-6"
+                  ? "h-6 w-6 sm:h-7 sm:w-7"
                   : compact
                     ? "h-5 w-5"
                     : "h-[22px] w-[22px]"
@@ -775,6 +782,7 @@ export function WalkCardFace({
             <WalkCardChip
               finish={chipFinish}
               compact={compact}
+              showcase={showcase}
               specularX={specularX}
             />
           </div>
@@ -787,7 +795,7 @@ export function WalkCardFace({
                 "font-mono font-semibold tabular-nums whitespace-nowrap min-w-0 motion-safe:transition-[opacity,filter,transform] motion-safe:duration-200",
                 maskSensitive && "opacity-85",
                 showcase
-                  ? "text-sm min-[380px]:text-[15.5px] sm:text-[18.5px] tracking-[0.14em] sm:tracking-[0.2em]"
+                  ? "text-sm min-[380px]:text-[15.5px] sm:text-[22.5px] tracking-[0.14em] sm:tracking-[0.155em]"
                   : compact
                     ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
                     : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
@@ -835,7 +843,10 @@ export function WalkCardFace({
         <div className="min-w-0 flex-1">
           {!isMinimalFace && (
             <p
-              className="text-[8.5px] font-medium uppercase tracking-[0.18em] truncate"
+              className={cn(
+                "text-[8.5px] font-medium uppercase tracking-[0.18em] truncate",
+                showcase && "sm:text-[9.5px]"
+              )}
               style={{ color: textMuted }}
             >
               {hideLabel || !label ? "Titular" : label}
@@ -846,7 +857,7 @@ export function WalkCardFace({
             className={cn(
               "whitespace-nowrap truncate font-semibold tracking-[0.12em] uppercase leading-tight",
               showcase
-                ? "text-xs sm:text-[14px]"
+                ? "text-xs sm:text-[16px]"
                 : compact
                   ? "text-[11px] sm:text-xs mt-0.5"
                   : "text-xs sm:text-[13px] mt-0.5"
@@ -867,7 +878,7 @@ export function WalkCardFace({
             <p
               className={cn(
                 "font-medium uppercase tracking-[0.16em]",
-                showcase ? "text-[8.5px] sm:text-[9px]" : "text-[8.5px]"
+                showcase ? "text-[8.5px] sm:text-[10px]" : "text-[8.5px]"
               )}
               style={{ color: textSecondary }}
             >
@@ -877,7 +888,7 @@ export function WalkCardFace({
               data-testid="walk-card-expiry"
               className={cn(
                 "font-mono font-semibold tabular-nums mt-0.5 leading-tight",
-                showcase ? "text-xs sm:text-[13.5px]" : "text-xs"
+                showcase ? "text-xs sm:text-[15px]" : "text-xs"
               )}
               style={{ color: textPrimary }}
             >

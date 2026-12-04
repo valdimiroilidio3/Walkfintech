@@ -11,6 +11,7 @@ import {
   EyeOff,
   Image as ImageIcon,
   Info,
+  Lock,
   Palette,
   Shapes,
   Sparkles,
@@ -108,6 +109,10 @@ export function CardStudioToolPanel({
     sizeKb: number;
   } | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
+  const [planChangeNotice, setPlanChangeNotice] = useState<{
+    planName: string;
+    billingLabel: string;
+  } | null>(null);
 
   function handleSelectPlan(planTier: CardPlanTier) {
     const plan = CARD_PLAN_CATALOG[planTier];
@@ -117,6 +122,7 @@ export function CardStudioToolPanel({
       : plan.defaultColorPreset;
     const nextPresetSpec = CARD_COLOR_PRESETS[nextColorPreset];
 
+    setPlanChangeNotice(null);
     onCommitDesign({
       ...design,
       planTier,
@@ -130,6 +136,14 @@ export function CardStudioToolPanel({
     const compatiblePlan = spec.allowedPlans.includes(design.planTier)
       ? design.planTier
       : spec.allowedPlans[0];
+    setPlanChangeNotice(
+      compatiblePlan === design.planTier
+        ? null
+        : {
+            planName: CARD_PLAN_CATALOG[compatiblePlan].name,
+            billingLabel: CARD_PLAN_CATALOG[compatiblePlan].billingLabel,
+          }
+    );
     onCommitDesign({
       ...design,
       colorPreset: presetId,
@@ -137,6 +151,11 @@ export function CardStudioToolPanel({
       material: spec.defaultMaterial,
     });
   }
+
+  // The chosen colour can silently move the card to another plan; keep that
+  // consequence visible next to the swatches instead of only in the price.
+  const selectedColorPreset = CARD_COLOR_PRESETS[design.colorPreset];
+  const selectedPlanSpec = CARD_PLAN_CATALOG[design.planTier];
 
   function handleTextContentChange(raw: string) {
     const sliced = raw.slice(0, CARD_TEXT_MAX_LENGTH);
@@ -399,25 +418,41 @@ export function CardStudioToolPanel({
           >
             {/* Color & Finish Swatches */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-walk-ink-secondary">
                   Cores e acabamentos suportados
                 </h2>
-                <span className="text-[11px] font-medium text-walk-ink-muted truncate">
-                  {CARD_COLOR_PRESETS[design.colorPreset].name}
+                <span className="min-w-0 text-right">
+                  <span className="block text-[11px] font-semibold text-walk-ink truncate">
+                    {selectedColorPreset.name}
+                  </span>
+                  <span className="block text-[10px] text-walk-ink-muted truncate">
+                    {selectedColorPreset.familyLabel}
+                  </span>
                 </span>
               </div>
 
               <div className="grid grid-cols-6 gap-2.5">
                 {Object.values(CARD_COLOR_PRESETS).map((preset) => {
                   const selected = design.colorPreset === preset.id;
+                  const included = preset.allowedPlans.includes(design.planTier);
+                  const requiredPlan =
+                    CARD_PLAN_CATALOG[
+                      preset.allowedPlans.includes(design.planTier)
+                        ? design.planTier
+                        : preset.allowedPlans[0]
+                    ];
                   return (
                     <button
                       key={preset.id}
                       type="button"
                       disabled={disabled}
                       onClick={() => handleSelectColor(preset.id)}
-                      title={`${preset.name} · ${preset.familyLabel}`}
+                      title={
+                        included
+                          ? `${preset.name} · ${preset.familyLabel} · incluído no plano ${selectedPlanSpec.name}`
+                          : `${preset.name} · ${preset.familyLabel} · requer plano ${requiredPlan.name}`
+                      }
                       aria-label={`${preset.name} (${preset.familyLabel})`}
                       aria-pressed={selected}
                       data-testid={`studio-color-${preset.id}`}
@@ -438,9 +473,33 @@ export function CardStudioToolPanel({
                           aria-hidden="true"
                         />
                       )}
+                      {!included && (
+                        <span
+                          className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-walk-surface bg-walk-ink text-white shadow-walk-xs"
+                          aria-hidden="true"
+                        >
+                          <Lock className="h-2.5 w-2.5" />
+                        </span>
+                      )}
                     </button>
                   );
                 })}
+              </div>
+              <div role="status" aria-live="polite" className="space-y-1.5">
+                {planChangeNotice && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-300/70 bg-amber-50 px-2.5 py-2 text-[11.5px] font-medium leading-snug text-amber-900">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Esta cor muda o plano para{" "}
+                      <strong className="font-bold">{planChangeNotice.planName}</strong>{" "}
+                      · {planChangeNotice.billingLabel}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-start gap-2 rounded-xl border border-walk-green/30 bg-walk-green-soft/60 px-2.5 py-2 text-[11.5px] font-medium leading-snug text-walk-green-text">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Incluído no plano {selectedPlanSpec.name}</span>
+                </div>
               </div>
               <p className="text-[11px] text-walk-ink-muted leading-relaxed">
                 Cores Clássicas (Verde Floresta, Preto Obsidiana, Branco Pérola, Esmeralda) são gratuitas. Acabamentos Metal, Ultra e Edição Especial ajustam o plano automaticamente.

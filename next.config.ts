@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Dev-only: the preview host reaches the dev server cross-origin, and Next
+  // blocks its dev resources (HMR + hydration bootstrap) without this list.
+  // Kept in an env var so no preview hostname is ever committed.
+  allowedDevOrigins: process.env.WALK_DEV_ORIGINS
+    ? process.env.WALK_DEV_ORIGINS.split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    : undefined,
   poweredByHeader: false,
   images: {
     qualities: [75, 85],

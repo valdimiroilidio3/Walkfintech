@@ -326,8 +326,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label="WALK Início"
             >
               <WalkBrandMark variant="avatar" size={24} decorative />
-              <WalkLogo variant="auto" size="sm" showMark={false} />
+              <span className="hidden sm:inline-flex">
+                <WalkLogo variant="auto" size="sm" showMark={false} />
+              </span>
             </Link>
+
+            {/* Mobile Contextual Section Indicator — fills the space the
+                wordmark used to take and says where you are. */}
+            <span className="sm:hidden truncate text-[13px] font-semibold text-walk-ink tracking-tight">
+              {currentSectionLabel}
+            </span>
 
             {/* Desktop Contextual Section Indicator */}
             <span className="hidden lg:inline-flex items-center text-[13px] font-semibold text-walk-ink tracking-tight shrink-0">
