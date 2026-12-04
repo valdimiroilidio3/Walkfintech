@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseIdentifier } from "./identifier";
 import {
   EXPENSE_CATEGORIES,
   SUPPORTED_CURRENCIES,
@@ -49,12 +50,9 @@ export const passwordSchema = z
 const BASIC_EMAIL_SCHEMA_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function isValidEmailOrPhoneIdentifier(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes("@")) {
-    return BASIC_EMAIL_SCHEMA_REGEX.test(trimmed);
-  }
-  return isValidInternationalPhone(trimmed);
+  // Same rule as the login field and both stores: any common phone formatting
+  // and any e-mail casing is accepted, malformed input is not.
+  return parseIdentifier(value) !== null;
 }
 
 export const registerSchema = z.object({

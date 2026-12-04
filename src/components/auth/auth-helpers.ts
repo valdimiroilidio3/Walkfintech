@@ -1,3 +1,5 @@
+import { parseIdentifier } from "@/lib/identifier";
+
 export const WALK_AUTH_TOKENS = {
   green: "#008542",
   forest: "#003328",
@@ -74,19 +76,10 @@ export function validateIdentifierClient(value: string): string | null {
   if (!trimmed) {
     return "Introduz o teu e-mail ou número de telefone.";
   }
-  if (trimmed.includes("@")) {
-    return BASIC_EMAIL_REGEX.test(trimmed)
-      ? null
-      : "Introduz um endereço de e-mail válido.";
-  }
-  if (!PHONE_CHARS_REGEX.test(trimmed)) {
-    return "Introduz um e-mail ou número de telefone válido.";
-  }
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 7 || digits.length > 15) {
-    return "Introduz um e-mail ou número de telefone válido.";
-  }
-  return null;
+  if (parseIdentifier(trimmed)) return null;
+  return trimmed.includes("@")
+    ? "Introduz um endereço de e-mail válido."
+    : "Introduz um e-mail ou número de telefone válido.";
 }
 
 export function validatePinDigits(pin: string): string | null {

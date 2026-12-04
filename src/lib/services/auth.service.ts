@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getDb, runInTransaction } from "../db";
+import { parseIdentifier, phoneMatches } from "../identifier";
 import { createDefaultAccountsForUser, ensureDemoSeeded } from "../db/seed";
 import {
   generateId,
@@ -194,35 +195,28 @@ export function createSessionForUser(params: {
   return { rawToken, sessionId, expiresAt };
 }
 
-function normalizePhoneDigits(raw: string): string {
-  return raw.replace(/\D/g, "");
-}
-
 function findUserRowByEmailOrPhone(
   identifier: string
 ): Record<string, unknown> | undefined {
   const db = getDb();
-  const trimmed = identifier.trim();
-  if (!trimmed) return undefined;
+  const parsed = parseIdentifier(identifier);
+  if (!parsed) return undefined;
 
-  if (trimmed.includes("@")) {
+  if (parsed.kind === "email") {
     return db
-      .prepare("SELECT * FROM users WHERE email = ?")
-      .get(trimmed.toLowerCase());
+      .prepare("SELECT * FROM users WHERE lower(email) = ?")
+      .get(parsed.value);
   }
 
-  const targetDigits = normalizePhoneDigits(trimmed);
-  if (targetDigits.length < 7 || targetDigits.length > 15) {
-    return undefined;
-  }
-
+  // Stored as "+351 912 345 678" by one user and typed as "912345678" by the
+  // next: compare canonical digits and accept a country-code-less match only
+  // when it is unambiguous.
   const rows = db
     .prepare("SELECT * FROM users WHERE phone IS NOT NULL AND phone != ''")
     .all();
-  const matches = rows.filter(
-    (r) => normalizePhoneDigits(String(r.phone || "")) === targetDigits
+  const matches = rows.filter((r) =>
+    phoneMatches(String(r.phone || ""), parsed.digits)
   );
-  // Only allow unambiguous unique phone matches
   return matches.length === 1 ? matches[0] : undefined;
 }
 

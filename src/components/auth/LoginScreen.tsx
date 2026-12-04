@@ -38,6 +38,17 @@ import {
   type ClientAuthProvidersStatus,
 } from "./OAuthProviderButtons";
 
+/**
+ * Switches the on-screen keyboard to a numeric pad the moment the value looks
+ * like a phone number, so the field is usable for both kinds of identifier on
+ * a phone without a separate "login with phone" screen.
+ */
+function isPhoneLikeIdentifier(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes("@")) return false;
+  return /^[+\d][\d\s\-.()]*$/.test(trimmed);
+}
+
 export interface PendingOAuthLinkInfo {
   provider: "google" | "apple";
   maskedEmail: string;
@@ -91,6 +102,7 @@ export function LoginScreen({
   const linkSubmittingRef = useRef(false);
 
   const identifierInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const oauthErrorNotice = describeOAuthError(
     initialOAuthError,
     initialOAuthProvider
@@ -473,7 +485,13 @@ export function LoginScreen({
                 type="text"
                 name="identifier"
                 autoComplete="username"
-                inputMode="email"
+                inputMode={
+                  isPhoneLikeIdentifier(identifier) ? "tel" : "email"
+                }
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
                 required
                 leftIcon={<User className="h-[18px] w-[18px]" />}
                 value={identifier}
@@ -482,17 +500,25 @@ export function LoginScreen({
                   if (identifierError) setIdentifierError(null);
                   if (formError) setFormError(null);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    passwordInputRef.current?.focus();
+                  }
+                }}
                 error={identifierError}
                 placeholder="E-mail ou número de telefone"
               />
 
               <AuthField
+                ref={passwordInputRef}
                 id="login-password"
                 label="Palavra-passe"
                 hideLabel
                 type={showPassword ? "text" : "password"}
                 name="password"
                 autoComplete="current-password"
+                enterKeyHint="go"
                 required
                 leftIcon={<Lock className="h-[18px] w-[18px]" />}
                 value={password}

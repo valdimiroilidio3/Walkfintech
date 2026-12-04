@@ -376,7 +376,13 @@ export function AuthCardTransition({
     <motion.div
       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      // Spring, not a fixed tween: the card settles physically and the motion
+      // stays interruptible. Reduced motion keeps only the cross-fade.
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.2, ease: "easeOut" }
+          : { type: "spring", bounce: 0, duration: 0.4 }
+      }
       className={cn(
         "w-full rounded-[28px] bg-[#FFFFFF] px-2 py-4 sm:border sm:border-[#E6ECE9] sm:p-8 sm:shadow-[0_14px_42px_rgba(5,8,7,0.06)]",
         className
