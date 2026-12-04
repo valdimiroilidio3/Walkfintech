@@ -412,6 +412,7 @@ export function WalkCardFace({
                   network={effectiveNetwork}
                   isLightSurface={effectiveIsLight}
                   compact
+                  labelColor={textSecondary}
                 />
               )}
               <WalkBrandMark
@@ -878,7 +879,7 @@ export function WalkCardFace({
                 "font-medium uppercase tracking-[0.16em]",
                 showcase ? "text-[8.5px] sm:text-[9px]" : "text-[8.5px]"
               )}
-              style={{ color: textMuted }}
+              style={{ color: textSecondary }}
             >
               Val.
             </p>
@@ -901,6 +902,7 @@ export function WalkCardFace({
               isLightSurface={effectiveIsLight}
               compact={compact}
               minimal={isMinimalFace}
+              labelColor={textSecondary}
             />
           ) : (
             <div

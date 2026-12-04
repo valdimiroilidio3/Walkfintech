@@ -21,12 +21,15 @@ export function WalkCardNetworkBadge({
   isLightSurface = false,
   compact = false,
   minimal = false,
+  labelColor,
 }: {
   network: CardNetwork;
   cardFunction?: CardFunction;
   isLightSurface?: boolean;
   compact?: boolean;
   minimal?: boolean;
+  /** Matches the card's own micro-label colour (e.g. the "VAL." caption). */
+  labelColor?: string;
 }) {
   const fnLabel = cardFunction === "credit" ? "CRÉDITO" : "DÉBITO";
 
@@ -35,17 +38,19 @@ export function WalkCardNetworkBadge({
       data-testid="walk-card-network-badge"
       data-network={network}
       data-card-function={cardFunction}
-      className="flex flex-col items-end gap-0.5 shrink-0"
+      className="flex flex-col items-end gap-[3px] shrink-0"
     >
+      {/* The function is a caption, not a badge: same hairline microtype as
+          "VAL.", so the network mark below it stays a pure brand signature. */}
       {!minimal && (
         <span
           className={cn(
-            "rounded px-1.5 py-[1px] font-mono font-semibold uppercase tracking-[0.14em]",
-            compact ? "text-[7px]" : "text-[8px]",
-            isLightSurface
-              ? "bg-[#003328]/10 text-[#003328] border border-[#003328]/20"
-              : "bg-white/12 text-white/90 border border-white/20"
+            "font-medium uppercase leading-none tracking-[0.16em]",
+            compact ? "text-[7.5px]" : "text-[8.5px]",
+            !labelColor &&
+              (isLightSurface ? "text-[#003328]/62" : "text-white/62")
           )}
+          style={labelColor ? { color: labelColor } : undefined}
         >
           {fnLabel}
         </span>
@@ -279,15 +284,15 @@ export function WalkCardCustomIconMark({
         ? "h-14 w-14"
         : "h-20 w-20"
       : compact
-        ? "h-6 w-6"
-        : "h-7 w-7 sm:h-[30px] sm:w-[30px]";
+        ? "h-[22px] w-[22px]"
+        : "h-6 w-6 sm:h-[26px] sm:w-[26px]";
 
   const glyphClasses =
     position === "center" && !inline
       ? "h-full w-full"
       : compact
-        ? "h-3.5 w-3.5"
-        : "h-3.5 w-3.5 sm:h-4 sm:w-4";
+        ? "h-3 w-3"
+        : "h-3.5 w-3.5";
 
   return (
     <div
@@ -304,8 +309,8 @@ export function WalkCardCustomIconMark({
             ? "opacity-[0.14] text-[#003328]"
             : "opacity-[0.15] text-white"
           : isLightSurface
-            ? "bg-[#003328]/[0.05] text-[#003328]/75 border border-[#003328]/[0.15]"
-            : "bg-white/[0.06] text-white/80 border border-white/[0.16]"
+            ? "bg-[#003328]/[0.04] text-[#003328]/65 border border-[#003328]/[0.12]"
+            : "bg-white/[0.045] text-white/[0.72] border border-white/[0.13]"
       )}
       style={
         position === "center" && !inline
