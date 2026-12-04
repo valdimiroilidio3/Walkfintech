@@ -120,9 +120,11 @@ describe("WALK Hero — Interactive 3D Card Physics, Cursor Mask & Mobile Orient
     expect(cardHtml).toContain('data-testid="walk-hero-3d-card"');
     expect(cardHtml).toContain('data-testid="walk-card-cursor-light"');
     expect(cardHtml).toContain('data-testid="walk-card-cursor-mask"');
-    expect(cardHtml).toContain('data-testid="walk-card-emv-chip"');
+    expect(cardHtml).toContain('data-card-side="front"');
+    expect(cardHtml).toContain('data-color-preset="lime_edition"');
+    expect(cardHtml).toContain('data-testid="walk-card-digits"');
     expect(cardHtml).toContain("#B9FF00");
-    expect(cardHtml).toContain("Virtual · Físico");
+    expect(cardHtml).toContain("EDIÇÃO ESPECIAL");
     expect(cardHtml).toContain("perspective:1200px");
     expect(cardHtml).toContain("preserve-3d");
     expect(cardHtml).toContain("aspect-[1.586/1]");

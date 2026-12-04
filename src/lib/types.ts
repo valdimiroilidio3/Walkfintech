@@ -445,7 +445,8 @@ export type CardColorPreset =
   | "ultra_platinum"
   | "ultra_obsidian_plat"
   | "edition_pulse"
-  | "edition_aurora";
+  | "edition_aurora"
+  | "lime_edition";
 
 export type CardCustomIcon =
   | "star"

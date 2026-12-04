@@ -8,15 +8,20 @@ import {
   Check,
   Globe,
   Lock,
-  RefreshCw,
   SlidersHorizontal,
   Wifi,
 } from "lucide-react";
-import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
+import { WalkCardFace } from "@/components/cards/WalkCardFace";
+import { getCardVariantSpec } from "@/lib/design-tokens";
+import type {
+  CardKind,
+  CardMaterial,
+  CardPlanTier,
+  CardTier,
+  CardColorPreset,
+} from "@/lib/types";
 import { DesktopParallaxLayer, EditorialReveal } from "./WalkBelowHeroMotion";
 import { WalkSpotlightCard } from "./WalkSpotlightCard";
-import { WalkCardChip } from "@/components/cards/WalkCardChip";
-import { engravedNumberStyle } from "@/lib/card-engraving";
 import {
   MotionInteractiveCard3DStage,
   MotionMaskText,
@@ -29,51 +34,40 @@ type CardFormatId = "virtual" | "physical" | "disposable";
 interface CardFormatPreview {
   readonly id: CardFormatId;
   readonly tabLabel: string;
-  readonly title: string;
-  readonly badge: string;
-  readonly subtitle: string;
-  readonly surfaceBg: string;
-  readonly border: string;
-  readonly isDarkFace: boolean;
-  readonly showChip: boolean;
+  readonly preset: CardColorPreset;
+  readonly kind: CardKind;
+  readonly planTier: CardPlanTier;
+  readonly material: CardMaterial;
+  readonly variant: CardTier;
 }
 
 const CARD_FORMAT_PREVIEWS: readonly CardFormatPreview[] = [
   {
     id: "virtual",
     tabLabel: "Virtual",
-    title: "WALK VIRTUAL",
-    badge: "Emissão na app",
-    subtitle: "Compras online e subscrições",
-    surfaceBg:
-      "linear-gradient(130deg, #DCFF54 0%, #B7FF32 42%, #8CE214 100%)",
-    border: "1px solid rgba(255, 255, 255, 0.55)",
-    isDarkFace: false,
-    showChip: false,
+    preset: "lime_edition",
+    kind: "virtual",
+    planTier: "special_edition",
+    material: "polymer",
+    variant: "walk_emerald",
   },
   {
     id: "physical",
     tabLabel: "Físico",
-    title: "WALK DARK",
-    badge: "Lojas · ATM · NFC",
-    subtitle: "Polímero, aço ou platina",
-    surfaceBg:
-      "linear-gradient(135deg, #212C25 0%, #0E1310 52%, #183622 100%)",
-    border: "1px solid rgba(183, 255, 50, 0.36)",
-    isDarkFace: true,
-    showChip: true,
+    preset: "metal_black",
+    kind: "physical",
+    planTier: "metal",
+    material: "matte_titanium",
+    variant: "walk_obsidian",
   },
   {
     id: "disposable",
     tabLabel: "Descartável",
-    title: "WALK DESCARTÁVEL",
-    badge: "Regeneração automática",
-    subtitle: "Proteção extra em compras pontuais",
-    surfaceBg:
-      "linear-gradient(132deg, #F6FAF7 0%, #E1EFE6 54%, #CFE7D8 100%)",
-    border: "1px solid rgba(0, 133, 66, 0.28)",
-    isDarkFace: false,
-    showChip: false,
+    preset: "ultra_platinum",
+    kind: "disposable",
+    planTier: "ultra",
+    material: "platinum_plated",
+    variant: "walk_pearl",
   },
 ] as const;
 
@@ -105,11 +99,6 @@ export function WalkProductExperienceSection() {
     CARD_FORMAT_PREVIEWS.find((c) => c.id === selectedFormat) ??
     CARD_FORMAT_PREVIEWS[0];
 
-  const primaryInk = activeCard.isDarkFace ? "text-[#F5F7F6]" : "text-[#0B0F0D]";
-  const inkHex = activeCard.isDarkFace ? "#F5F7F6" : "#0B0F0D";
-  const mutedInk = activeCard.isDarkFace
-    ? "text-[#A7B2AC]"
-    : "text-[#0B0F0D]/65";
 
   return (
     <section
@@ -275,138 +264,28 @@ export function WalkProductExperienceSection() {
                             : { rotateY: 10, y: -4, scale: 0.97 }
                         }
                         transition={WALK_MOTION.spring.card3D}
-                        className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between shadow-[0_26px_60px_rgba(0,0,0,0.58)]"
-                        style={{
-                          background: activeCard.surfaceBg,
-                          border: activeCard.border,
-                        }}
+                        className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] shadow-[0_26px_60px_rgba(0,0,0,0.58)]"
                       >
-                      {/* Watermark emblem */}
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 400 400"
-                        fill="none"
-                        className="pointer-events-none absolute -bottom-10 -right-8 h-52 w-52 opacity-[0.09]"
-                      >
-                        <path
-                          d={WALK_BRAND_EMBLEM_PATH}
-                          fill={activeCard.isDarkFace ? "#B7FF32" : "#050505"}
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-
-                      {/* Card Top Row */}
-                      <div className="relative z-10 flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <svg
-                            aria-hidden="true"
-                            viewBox="70 50 260 300"
-                            className={`h-8 w-8 ${
-                              activeCard.isDarkFace
-                                ? "text-[#B7FF32]"
-                                : "text-[#050505]"
-                            }`}
-                            fill="none"
-                          >
-                            <path
-                              d={WALK_BRAND_EMBLEM_PATH}
-                              fill="currentColor"
-                              fillRule="evenodd"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                          <span
-                            className={`text-[11px] font-bold tracking-[0.16em] uppercase ${primaryInk}`}
-                          >
-                            {activeCard.title}
-                          </span>
-                        </div>
-
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                            frozen
-                              ? "bg-[#050505] text-[#F5F7F6]"
-                              : activeCard.isDarkFace
-                              ? "bg-[#B7FF32]/15 text-[#B7FF32]"
-                              : "bg-[#050505]/10 text-[#050505]"
-                          }`}
-                        >
-                          {frozen ? (
-                            <>
-                              <Lock className="h-3 w-3" aria-hidden="true" />
-                              <span>Congelado</span>
-                            </>
-                          ) : activeCard.id === "disposable" ? (
-                            <>
-                              <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                              <span>Auto-regen</span>
-                            </>
-                          ) : (
-                            <span>Ativo</span>
-                          )}
-                        </span>
-                      </div>
-
-                      {/* Card Middle Row — same sculpted chip language as the app cards */}
-                      <div className="relative z-10 flex items-center justify-between gap-3">
-                        {activeCard.showChip ? (
-                          <div aria-hidden="true" className="shrink-0">
-                            <WalkCardChip
-                              finish={
-                                activeCard.isDarkFace
-                                  ? "satin-gold"
-                                  : "titanium-dark"
-                              }
-                              compact
-                            />
-                          </div>
-                        ) : (
-                          <span className={`text-xs font-medium ${mutedInk}`}>
-                            {activeCard.badge}
-                          </span>
-                        )}
-                        <div className="text-right">
-                          <p
-                            className={`text-[8.5px] font-medium uppercase leading-none tracking-[0.16em] ${mutedInk}`}
-                          >
-                            Limite
-                          </p>
-                          <p
-                            className={`mt-1 font-mono text-xs font-semibold leading-none tabular-nums sm:text-[13px] ${primaryInk}`}
-                          >
-                            {selectedLimit}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Card Bottom Row */}
-                      <div className="relative z-10 flex items-end justify-between gap-2">
-                        <div>
-                          <p
-                            className={`text-[10px] uppercase tracking-[0.14em] ${mutedInk}`}
-                          >
-                            {activeCard.subtitle}
-                          </p>
-                          <p
-                            className={`mt-1 font-mono text-xs font-semibold tabular-nums tracking-[0.14em] sm:text-[13px] ${primaryInk}`}
-                            style={engravedNumberStyle({
-                              ink: inkHex,
-                              surface: activeCard.isDarkFace ? "dark" : "light",
-                            })}
-                          >
-                            {"•••• •••• •••• 4821"}
-                          </p>
-                        </div>
-
-                        <div
-                          className={`flex items-center gap-2 text-[10px] font-semibold ${mutedInk}`}
-                        >
-                          <span>{onlineEnabled ? "Online" : "Online off"}</span>
-                          <span>·</span>
-                          <span>{contactlessEnabled ? "NFC" : "NFC off"}</span>
-                        </div>
-                      </div>
+                      {/* The shared card face: the same component, preset,
+                          chip, contactless mark and engraved number the app
+                          renders. The studio supplies only the format. */}
+                      <WalkCardFace
+                        side="front"
+                        spec={getCardVariantSpec(activeCard.variant)}
+                        material={activeCard.material}
+                        accent="emerald"
+                        holderName="Daniel Costa"
+                        last4="4821"
+                        expiryDisplay="09/30"
+                        kind={activeCard.kind}
+                        planTier={activeCard.planTier}
+                        currency="EUR"
+                        colorPreset={activeCard.preset}
+                        contactlessEnabled={contactlessEnabled}
+                        status={frozen ? "frozen" : "active"}
+                        isDemoMode
+                        interactive={false}
+                      />
 
                       {/* Frozen State Overlay */}
                       {frozen && (

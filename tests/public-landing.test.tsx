@@ -111,7 +111,9 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain('data-testid="walk-landing-hero"');
     expect(html).toContain('data-testid="walk-hero-3d-card-stage"');
     expect(html).toContain('data-testid="walk-card-cursor-mask"');
-    expect(html).toContain('data-testid="walk-card-emv-chip"');
+    expect(html).toContain('data-card-side="front"');
+    expect(html).toContain('data-color-preset="lime_edition"');
+    expect(html).toContain("EDIÇÃO ESPECIAL");
     expect(html).toContain("aspect-[1.586/1]");
 
     // Integrated bottom 3-highlight strip & legal/security access bar
