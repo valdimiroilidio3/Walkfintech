@@ -73,7 +73,7 @@ export default function PrecosPage() {
 
               <div className="mt-6 pt-4 border-t border-walk-border space-y-2">
                 <Link
-                  href="/app/cartoes"
+                  href="/entrar?next=/app/cartoes"
                   className={`w-full inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
                     plan.highlighted
                       ? "bg-walk-green text-white hover:bg-walk-green-hover"

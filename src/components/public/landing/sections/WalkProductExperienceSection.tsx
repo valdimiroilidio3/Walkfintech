@@ -171,7 +171,7 @@ export function WalkProductExperienceSection() {
               </Link>
 
               <Link
-                href="/app/cartoes"
+                href="/entrar?next=/app/cartoes"
                 className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border border-[#CFD8D2] bg-[#FAFBF9] px-5 text-sm font-semibold text-[#141716] transition-colors hover:border-[#006B35]/50 hover:text-[#006B35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B35]"
               >
                 <span>Gerir na aplicação</span>

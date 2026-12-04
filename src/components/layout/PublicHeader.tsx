@@ -418,7 +418,7 @@ export function PublicHeader() {
                 return (
                   <Link
                     key={item.href}
-                    href={item.href}
+                    href={isHome ? item.href : `/${item.href}`}
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? "true" : undefined}
                     className={cn(
@@ -637,7 +637,7 @@ export function PublicHeader() {
                   return (
                     <Link
                       key={item.href}
-                      href={item.href}
+                      href={isHome ? item.href : `/${item.href}`}
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "true" : undefined}
                       className={cn(

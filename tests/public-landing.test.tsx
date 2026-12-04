@@ -179,7 +179,7 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     expect(html).toContain("Contactless NFC");
     expect(html).toContain("Configurar cartão");
     expect(html).toContain('href="/cartoes"');
-    expect(html).toContain('href="/app/cartoes"');
+    expect(html).toContain('href="/entrar?next=/app/cartoes"');
 
     // Section D: Connected 3-step real flow (#como-funciona)
     expect(html).toContain('data-testid="walk-section-how-it-works"');

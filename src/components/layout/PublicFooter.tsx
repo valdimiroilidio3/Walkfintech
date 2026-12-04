@@ -54,7 +54,7 @@ const FOOTER_COLUMNS = [
       { href: "/registar", label: "Criar conta" },
       { href: "/entrar", label: "Entrar na conta" },
       { href: "/entrar?demo=1", label: "Conta demo" },
-      { href: "/app", label: "Abrir aplicação" },
+      { href: "/entrar?next=/app", label: "Abrir aplicação" },
       { href: "/boas-vindas?replay=1", label: "Boas-vindas" },
     ],
   },
