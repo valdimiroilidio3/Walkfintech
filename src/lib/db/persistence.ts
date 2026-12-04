@@ -11,13 +11,20 @@ import { resolvePostgresConnectionString } from "./postgres";
  * the active driver stays `sqlite`. Claiming "persistent" on the strength of an
  * env var alone would let registrations succeed on `/tmp` and vanish later.
  *
- * When the async PostgreSQL repository replaces the SQLite calls, flip
- * `ACCOUNT_STORE_USES_POSTGRES` and this module tells the truth automatically.
+ * The switch flips only when the async repository is actually selected
+ * (`WALK_IDENTITY_STORE=postgres`), never merely because a URL is present.
  */
 export type PersistenceDriver = "postgres" | "sqlite";
 
-/** True only when application reads/writes actually go to PostgreSQL. */
-export const ACCOUNT_STORE_USES_POSTGRES = false;
+/**
+ * True only when identity reads/writes actually go to PostgreSQL. The switch
+ * lives in `identity.service` (`WALK_IDENTITY_STORE=postgres` plus a URL), so
+ * an env var alone still cannot make this module claim durability.
+ */
+export function accountStoreUsesPostgres(): boolean {
+  if (process.env.WALK_IDENTITY_STORE !== "postgres") return false;
+  return Boolean(resolvePostgresConnectionString().url);
+}
 
 /** Env var names that would configure PostgreSQL, in resolution order. */
 export const PERSISTENCE_ENV_VARS = [
@@ -52,7 +59,7 @@ export function getPersistenceStatus(): PersistenceStatus {
   const { url, envVarName } = resolvePostgresConnectionString();
   const postgresConfigured = Boolean(url);
 
-  if (postgresConfigured && ACCOUNT_STORE_USES_POSTGRES) {
+  if (postgresConfigured && accountStoreUsesPostgres()) {
     return {
       driver: "postgres",
       persistent: true,

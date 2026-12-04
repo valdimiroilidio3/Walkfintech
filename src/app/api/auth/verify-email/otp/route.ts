@@ -5,16 +5,20 @@ import {
   guardCsrfAndRateLimit,
   jsonError,
   requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import { shouldExposeDevAuthTokens } from "@/lib/email/resend";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { logSecurityEvent } from "@/lib/services/auth.service";
 import {
-  getEmailOtpCooldownStatus,
   OtpError,
   updateUnverifiedEmailAndIssueOtp,
-  verifyEmailOtpCode,
 } from "@/lib/services/email-otp.service";
+import {
+  emailOtpCooldownIdentity,
+  logSecurityIdentity,
+  verifyIdentityEmailOtp,
+} from "@/lib/services/identity.service";
 import {
   isTransactionalEmailConfigured,
   sendEmailOtpMessage,
@@ -37,10 +41,10 @@ const correctEmailSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
-  const status = getEmailOtpCooldownStatus(auth.user.id);
+  const status = await emailOtpCooldownIdentity(auth.user.id);
   return NextResponse.json(
     {
       email: auth.user.email,
@@ -63,7 +67,7 @@ export async function POST(request: NextRequest) {
   );
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const userLimit = checkRateLimit(
@@ -96,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     const { ipAddress, userAgent } = getClientMeta(request);
     const wasAlreadyVerified = auth.user.emailVerified;
-    const result = verifyEmailOtpCode({
+    const result = await verifyIdentityEmailOtp({
       userId: auth.user.id,
       code: parsed.data.code,
       ipAddress,
@@ -111,7 +115,7 @@ export async function POST(request: NextRequest) {
         idempotencyKey: `walk-welcome:${result.user.id}`,
       });
       if (welcomeDispatch.status === "failed") {
-        logSecurityEvent({
+        await logSecurityIdentity({
           userId: result.user.id,
           eventType: "welcome_email_dispatch_failed",
           severity: "warning",

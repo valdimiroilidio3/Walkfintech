@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/api-helpers";
-import { getUserAccounts } from "@/lib/services/ledger.service";
+import { requireIdentityAuth } from "@/lib/api-helpers";
+import { getAccountsForUser } from "@/lib/services/accounts.service";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
-  const accounts = getUserAccounts(auth.user.id);
-  return NextResponse.json({ accounts });
+  const accounts = await getAccountsForUser(auth.user.id);
+  return NextResponse.json(
+    { accounts },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

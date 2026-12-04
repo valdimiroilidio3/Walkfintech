@@ -3,12 +3,15 @@ import {
   getClientMeta,
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import { shouldExposeDevAuthTokens } from "@/lib/email/resend";
 import { checkRateLimit } from "@/lib/security/rate-limit";
-import { logSecurityEvent } from "@/lib/services/auth.service";
-import { issueEmailOtpCode, OtpError } from "@/lib/services/email-otp.service";
+import { OtpError } from "@/lib/services/email-otp.service";
+import {
+  issueIdentityEmailOtp,
+  logSecurityIdentity,
+} from "@/lib/services/identity.service";
 import { sendEmailOtpMessage } from "@/lib/services/email.service";
 
 export async function POST(request: NextRequest) {
@@ -20,7 +23,7 @@ export async function POST(request: NextRequest) {
   );
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const userLimit = checkRateLimit(
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const { ipAddress, userAgent } = getClientMeta(request);
-    const issued = issueEmailOtpCode({
+    const issued = await issueIdentityEmailOtp({
       userId: auth.user.id,
       ipAddress,
       userAgent,
@@ -69,7 +72,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (delivery.status === "failed") {
-      logSecurityEvent({
+      await logSecurityIdentity({
         userId: auth.user.id,
         eventType: "otp_email_dispatch_failed",
         severity: "warning",

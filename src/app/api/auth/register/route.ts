@@ -12,10 +12,13 @@ import {
   shouldExposeDevAuthTokens,
   type EmailDispatchStatus,
 } from "@/lib/email/resend";
-import { logSecurityEvent, registerUser } from "@/lib/services/auth.service";
-import { issueEmailOtpCode } from "@/lib/services/email-otp.service";
+import {
+  ensureIdentityKycProfile,
+  issueIdentityEmailOtp,
+  logSecurityIdentity,
+  registerIdentity,
+} from "@/lib/services/identity.service";
 import { sendEmailVerificationMessage } from "@/lib/services/email.service";
-import { ensureKycProfile } from "@/lib/services/kyc.service";
 import { registerSchema } from "@/lib/validation";
 
 function describeRegistrationEmailStatus(status: EmailDispatchStatus): string {
@@ -54,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
-    const result = registerUser({
+    const result = await registerIdentity({
       fullName: parsed.data.fullName,
       email: parsed.data.email,
       phone: parsed.data.phone,
@@ -67,16 +70,20 @@ export async function POST(request: NextRequest) {
     // Strict session rotation on fresh registration
     revokeExistingRequestSession(request);
 
-    // Initialize KYC / Identity onboarding state cleanly at 'account_created'
-    ensureKycProfile(result.user.id);
-
-    // Issue initial 6-digit email verification OTP hashed on the server
-    const otpIssued = issueEmailOtpCode({
-      userId: result.user.id,
-      ipAddress,
-      userAgent,
-      skipCooldown: true,
-    });
+    // PostgreSQL writes the KYC profile and the first 6-digit OTP inside the
+    // registration transaction, so there is nothing to replay here. On SQLite
+    // these two steps stay explicit and keep their previous behaviour.
+    if (!result.otp) {
+      await ensureIdentityKycProfile(result.user.id);
+    }
+    const otpIssued =
+      result.otp ??
+      (await issueIdentityEmailOtp({
+        userId: result.user.id,
+        ipAddress,
+        userAgent,
+        skipCooldown: true,
+      }));
 
     // Dispatch a single unified verification email via Resend (verification link + 6-digit OTP).
     // Uses canonical NEXT_PUBLIC_APP_URL origin validation and an idempotency key per account.
@@ -90,7 +97,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (emailResult.status === "failed") {
-      logSecurityEvent({
+      await logSecurityIdentity({
         userId: result.user.id,
         eventType: "email_verification_dispatch_failed",
         severity: "warning",

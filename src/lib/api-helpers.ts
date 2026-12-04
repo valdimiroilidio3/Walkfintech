@@ -12,6 +12,7 @@ import {
   OAUTH_TX_COOKIE_NAME,
 } from "./services/oauth.service";
 import { QUICK_ACCESS_COOKIE_NAME } from "./services/pin.service";
+import { sessionIdentity } from "./services/identity.service";
 import type { UserProfile } from "./types";
 
 export function getClientMeta(request: NextRequest): {
@@ -140,6 +141,28 @@ export function requireAuth(request: NextRequest):
   | { ok: false; response: NextResponse } {
   const rawToken = extractSessionToken(request);
   const ctx = getSessionByRawToken(rawToken);
+  if (!ctx) {
+    return {
+      ok: false,
+      response: jsonError(
+        "Sessão expirada ou inexistente. Inicia sessão novamente.",
+        401,
+        { code: "SESSION_EXPIRED" }
+      ),
+    };
+  }
+  return { ok: true, user: ctx.user, sessionId: ctx.sessionId };
+}
+
+/**
+ * Same contract as `requireAuth`, but resolves the session through the identity
+ * dispatcher, so it also sees sessions stored in PostgreSQL.
+ */
+export async function requireIdentityAuth(request: NextRequest): Promise<
+  | { ok: true; user: UserProfile; sessionId: string }
+  | { ok: false; response: NextResponse }
+> {
+  const ctx = await sessionIdentity(extractSessionToken(request));
   if (!ctx) {
     return {
       ok: false,

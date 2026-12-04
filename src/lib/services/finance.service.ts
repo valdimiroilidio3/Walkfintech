@@ -6,10 +6,12 @@ import { getUserProfileById } from "./auth.service";
 import { listExchangeRates } from "./fx.service";
 import { getUserAccounts, listUserTransactions } from "./ledger.service";
 import type {
+  AccountSummary,
   BudgetRecord,
   CurrencyCode,
   DashboardAnalytics,
   TransactionCategory,
+  UserProfile,
 } from "../types";
 
 /**
@@ -19,13 +21,23 @@ import type {
 export function getDashboardAnalytics(
   userId: string,
   overrideDisplayCurrency?: CurrencyCode,
-  rangeDays = 30
+  rangeDays = 30,
+  /**
+   * Accounts resolved by the caller (e.g. from PostgreSQL). Defaults to the
+   * SQLite ledger so existing synchronous callers keep working.
+   */
+  accountsOverride?: AccountSummary[],
+  /**
+   * Profile resolved by the caller from the store that holds the identity; the
+   * SQLite lookup only knows local users.
+   */
+  userOverride?: UserProfile
 ): DashboardAnalytics {
-  const user = getUserProfileById(userId);
+  const user = userOverride ?? getUserProfileById(userId);
   if (!user) throw new Error("Utilizador não encontrado.");
 
   const displayCurrency = overrideDisplayCurrency ?? user.displayCurrency;
-  const accounts = getUserAccounts(userId);
+  const accounts = accountsOverride ?? getUserAccounts(userId);
   const rates = listExchangeRates();
 
   const accountsWithEquiv = accounts.map((acc) => ({

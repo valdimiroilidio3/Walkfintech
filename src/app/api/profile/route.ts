@@ -5,25 +5,26 @@ import {
   guardCsrfAndRateLimit,
   jsonError,
   requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
   closeUserAccount,
-  listUserSessions,
   listWebAuthnCredentials,
 } from "@/lib/services/auth.service";
-import { getUserAccounts } from "@/lib/services/ledger.service";
+import { getAccountsForUser } from "@/lib/services/accounts.service";
+import { listIdentitySessions } from "@/lib/services/identity.service";
 import { updateUserProfile } from "@/lib/services/user.service";
 import { closeAccountSchema, profileUpdateSchema } from "@/lib/validation";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
-  const sessions = listUserSessions(auth.user.id, auth.sessionId);
+  const sessions = await listIdentitySessions(auth.user.id, auth.sessionId);
   const passkeys = listWebAuthnCredentials(auth.user.id);
-  const accounts = getUserAccounts(auth.user.id);
+  const accounts = await getAccountsForUser(auth.user.id);
 
   return NextResponse.json(
     {

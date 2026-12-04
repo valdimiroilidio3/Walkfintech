@@ -1,21 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  extractSessionToken,
   getClientMeta,
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
 } from "@/lib/api-helpers";
 import {
-  listUserSessions,
-  revokeAllOtherSessions,
-  revokeUserSession,
-} from "@/lib/services/auth.service";
+  listIdentitySessions,
+  revokeIdentityOtherSessions,
+  revokeIdentitySessionById,
+  sessionIdentity,
+} from "@/lib/services/identity.service";
+
+async function resolveSession(request: NextRequest) {
+  const ctx = await sessionIdentity(extractSessionToken(request));
+  if (!ctx) {
+    return {
+      ok: false as const,
+      response: jsonError("Sessão expirada ou inexistente. Inicia sessão novamente.", 401, {
+        code: "SESSION_EXPIRED",
+      }),
+    };
+  }
+  return { ok: true as const, ...ctx };
+}
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await resolveSession(request);
   if (!auth.ok) return auth.response;
 
-  const sessions = listUserSessions(auth.user.id, auth.sessionId);
+  const sessions = await listIdentitySessions(auth.user.id, auth.sessionId);
   return NextResponse.json({ sessions });
 }
 
@@ -23,7 +37,7 @@ export async function DELETE(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "auth_sessions", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await resolveSession(request);
   if (!auth.ok) return auth.response;
 
   const { ipAddress, userAgent } = getClientMeta(request);
@@ -32,7 +46,7 @@ export async function DELETE(request: NextRequest) {
   const allOthers = searchParams.get("allOthers") === "true";
 
   if (allOthers) {
-    const count = revokeAllOtherSessions(
+    const count = await revokeIdentityOtherSessions(
       auth.user.id,
       auth.sessionId,
       ipAddress,
@@ -45,8 +59,13 @@ export async function DELETE(request: NextRequest) {
     return jsonError("Indica a sessão a encerrar.", 400);
   }
 
-  const ok = revokeUserSession(auth.user.id, sessionId, ipAddress, userAgent);
-  if (!ok) {
+  const revoked = await revokeIdentitySessionById(
+    auth.user.id,
+    sessionId,
+    ipAddress,
+    userAgent
+  );
+  if (!revoked) {
     return jsonError("Sessão não encontrada.", 404);
   }
 

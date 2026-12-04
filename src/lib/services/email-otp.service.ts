@@ -33,7 +33,7 @@ function generateSixDigitOtp(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(EMAIL_OTP_LENGTH, "0");
 }
 
-function hashOtpCode(
+export function hashEmailOtpCode(
   userId: string,
   email: string,
   salt: string,
@@ -160,7 +160,7 @@ export function issueEmailOtpCode(params: {
 
   const rawOtpCode = generateSixDigitOtp();
   const salt = generateOpaqueToken(16);
-  const codeHash = hashOtpCode(params.userId, userRow.email, salt, rawOtpCode);
+  const codeHash = hashEmailOtpCode(params.userId, userRow.email, salt, rawOtpCode);
   const now = new Date();
   const nowIso = now.toISOString();
   const expiresAt = new Date(now.getTime() + EMAIL_OTP_TTL_MS).toISOString();
@@ -315,7 +315,7 @@ export function verifyEmailOtpCode(params: {
     );
   }
 
-  const candidateHash = hashOtpCode(
+  const candidateHash = hashEmailOtpCode(
     params.userId,
     userRow.email,
     otpRow.code_salt,

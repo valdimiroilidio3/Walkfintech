@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jsonError, requireAuth } from "@/lib/api-helpers";
+import { jsonError, requireIdentityAuth } from "@/lib/api-helpers";
+import { getAccountsForUser } from "@/lib/services/accounts.service";
 import { getDashboardAnalytics } from "@/lib/services/finance.service";
 import { currencySchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -19,7 +20,16 @@ export async function GET(request: NextRequest) {
       if (parsed.success) displayCurrency = parsed.data;
     }
 
-    const analytics = getDashboardAnalytics(auth.user.id, displayCurrency, days);
+    // Accounts come from whichever store holds the identity; the rest of the
+    // analytics still reads SQLite until the ledger is ported.
+    const accounts = await getAccountsForUser(auth.user.id);
+    const analytics = getDashboardAnalytics(
+      auth.user.id,
+      displayCurrency,
+      days,
+      accounts,
+      auth.user
+    );
     return NextResponse.json(
       {
         user: auth.user,

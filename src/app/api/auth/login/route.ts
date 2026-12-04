@@ -8,7 +8,7 @@ import {
   revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
-import { authenticateUser } from "@/lib/services/auth.service";
+import { authenticateIdentity } from "@/lib/services/identity.service";
 import { getQuickAccessContext } from "@/lib/services/pin.service";
 import { loginSchema } from "@/lib/validation";
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
-    const result = authenticateUser({
+    const result = await authenticateIdentity({
       email: parsed.data.identifier,
       password: parsed.data.password,
       rememberMe: parsed.data.rememberMe,
