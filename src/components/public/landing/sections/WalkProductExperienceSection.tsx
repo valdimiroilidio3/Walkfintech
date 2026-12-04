@@ -15,6 +15,8 @@ import {
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
 import { DesktopParallaxLayer, EditorialReveal } from "./WalkBelowHeroMotion";
 import { WalkSpotlightCard } from "./WalkSpotlightCard";
+import { WalkCardChip } from "@/components/cards/WalkCardChip";
+import { engravedNumberStyle } from "@/lib/card-engraving";
 import {
   MotionInteractiveCard3DStage,
   MotionMaskText,
@@ -104,6 +106,7 @@ export function WalkProductExperienceSection() {
     CARD_FORMAT_PREVIEWS[0];
 
   const primaryInk = activeCard.isDarkFace ? "text-[#F5F7F6]" : "text-[#0B0F0D]";
+  const inkHex = activeCard.isDarkFace ? "#F5F7F6" : "#0B0F0D";
   const mutedInk = activeCard.isDarkFace
     ? "text-[#A7B2AC]"
     : "text-[#0B0F0D]/65";
@@ -345,23 +348,36 @@ export function WalkProductExperienceSection() {
                         </span>
                       </div>
 
-                      {/* Card Middle Row */}
-                      <div className="relative z-10 flex items-center justify-between">
+                      {/* Card Middle Row — same sculpted chip language as the app cards */}
+                      <div className="relative z-10 flex items-center justify-between gap-3">
                         {activeCard.showChip ? (
-                          <div
-                            aria-hidden="true"
-                            className="h-8 w-11 rounded-[7px] border border-[#B7FF32]/35 bg-[#1B221B]"
-                          />
+                          <div aria-hidden="true" className="shrink-0">
+                            <WalkCardChip
+                              finish={
+                                activeCard.isDarkFace
+                                  ? "satin-gold"
+                                  : "titanium-dark"
+                              }
+                              compact
+                            />
+                          </div>
                         ) : (
                           <span className={`text-xs font-medium ${mutedInk}`}>
                             {activeCard.badge}
                           </span>
                         )}
-                        <span
-                          className={`font-mono text-xs sm:text-[13px] font-semibold tabular-nums ${primaryInk}`}
-                        >
-                          Limite: {selectedLimit}
-                        </span>
+                        <div className="text-right">
+                          <p
+                            className={`text-[8.5px] font-medium uppercase leading-none tracking-[0.16em] ${mutedInk}`}
+                          >
+                            Limite
+                          </p>
+                          <p
+                            className={`mt-1 font-mono text-xs font-semibold leading-none tabular-nums sm:text-[13px] ${primaryInk}`}
+                          >
+                            {selectedLimit}
+                          </p>
+                        </div>
                       </div>
 
                       {/* Card Bottom Row */}
@@ -373,9 +389,13 @@ export function WalkProductExperienceSection() {
                             {activeCard.subtitle}
                           </p>
                           <p
-                            className={`mt-0.5 font-mono text-xs sm:text-[13px] font-semibold tracking-[0.16em] ${primaryInk}`}
+                            className={`mt-1 font-mono text-xs font-semibold tabular-nums tracking-[0.14em] sm:text-[13px] ${primaryInk}`}
+                            style={engravedNumberStyle({
+                              ink: inkHex,
+                              surface: activeCard.isDarkFace ? "dark" : "light",
+                            })}
                           >
-                            •••• &nbsp;•••• &nbsp;•••• &nbsp;WALK
+                            {"•••• •••• •••• 4821"}
                           </p>
                         </div>
 

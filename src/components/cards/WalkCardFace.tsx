@@ -6,6 +6,7 @@ import {
 import { WalkLogo } from "@/components/brand/WalkLogo";
 import { WalkCardArtwork } from "./WalkCardArtwork";
 import { WalkCardChip } from "./WalkCardChip";
+import { engravedNumberStyle } from "@/lib/card-engraving";
 import {
   WalkCardLiquidRevealOverlay,
   type WalkCardLiquidRevealHandle,
@@ -791,21 +792,10 @@ export function WalkCardFace({
                     ? "text-[11px] min-[360px]:text-xs sm:text-sm tracking-[0.11em] min-[375px]:tracking-[0.15em] sm:tracking-[0.18em]"
                     : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
               )}
-              style={{
-                /* Engraved numbering: a vertical metal gradient fills the cut
-                   and the lips come from drop-shadow (text-shadow would paint
-                   over a background-clipped fill and hollow the digits). */
-                backgroundImage: effectiveIsLight
-                  ? `linear-gradient(180deg, ${textPrimary} 0%, ${textPrimary} 46%, color-mix(in srgb, ${textPrimary} 78%, transparent) 100%)`
-                  : `linear-gradient(180deg, ${textPrimary} 0%, ${textPrimary} 42%, color-mix(in srgb, ${textPrimary} 84%, transparent) 100%)`,
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                color: "transparent",
-                WebkitTextFillColor: "transparent",
-                filter: effectiveIsLight
-                  ? "drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.55)) drop-shadow(0 -0.5px 0 rgba(15, 15, 15, 0.2))"
-                  : "drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.14))",
-              }}
+              style={engravedNumberStyle({
+                ink: textPrimary,
+                surface: effectiveIsLight ? "light" : "dark",
+              })}
             >
               {authorizedPanDisplay}
             </p>

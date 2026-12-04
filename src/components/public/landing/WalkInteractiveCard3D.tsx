@@ -11,6 +11,8 @@ import {
 } from "react";
 import { useReducedMotion } from "framer-motion";
 import { WALK_BRAND_EMBLEM_PATH } from "@/components/brand/WalkBrandMark";
+import { WalkCardChip } from "@/components/cards/WalkCardChip";
+import { engravedNumberStyle } from "@/lib/card-engraving";
 import {
   WalkCardLiquidRevealOverlay,
   type WalkCardLiquidRevealHandle,
@@ -529,47 +531,82 @@ export function WalkInteractiveCard3D() {
               }}
             />
 
-            {/* Layer 5 (Foreground Parallax): Top Row — Official WALK Emblem + Contactless NFC */}
+            {/* Layer 5 (Foreground Parallax): Top Row — brand lockup, edition
+                microtype and the same precision contactless mark as the app cards */}
             <div
-              className="relative z-10 flex items-start justify-between"
+              className="relative z-10 flex items-start justify-between gap-3"
               style={{
                 transform:
                   "translate3d(calc(var(--px) * 5px), calc(var(--py) * 4px), 16px)",
               }}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="70 50 260 300"
-                className="h-9 w-9 sm:h-11 sm:w-11 text-[#050505] drop-shadow-[0_1px_1px_rgba(255,255,255,0.3)]"
-                fill="none"
-              >
-                <path
-                  d={WALK_BRAND_EMBLEM_PATH}
-                  fill="currentColor"
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                />
-              </svg>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="70 50 260 300"
+                    className="h-6 w-6 sm:h-7 sm:w-7 text-[#050505] drop-shadow-[0_1px_1px_rgba(255,255,255,0.28)]"
+                    fill="none"
+                  >
+                    <path
+                      d={WALK_BRAND_EMBLEM_PATH}
+                      fill="currentColor"
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  <svg
+                    viewBox="0 0 218 46"
+                    aria-hidden="true"
+                    className="h-4 sm:h-[19px] w-auto fill-[#050505] select-none"
+                  >
+                    <path d="M4 5H14.2L22.2 31.2L30.4 5H39.4L47.6 31.2L55.6 5H65.8L53.6 41H43.2L34.9 15.8L26.6 41H16.2L4 5Z" />
+                    <path d="M84.8 5H96L113.4 41H102.6L99.1 33.4H81.6L78.1 41H67.4L84.8 5ZM95.5 25.4L90.35 14.1L85.2 25.4H95.5Z" />
+                    <path d="M121 5H131.2V32.4H152.5V41H121V5Z" />
+                    <path d="M161 5H171.2V41H161V5Z" />
+                    <path d="M174.4 22.8L194.8 5H208.2L187.4 22.6L210.2 41H196.4L174.4 22.8Z" />
+                  </svg>
+                </div>
 
-              {/* Contactless NFC Waves */}
-              <svg
+                {/* Two-tier edition label with a hairline, as on the app cards. */}
+                <p className="mt-2 flex items-center gap-1.5 text-[8px] uppercase sm:mt-2.5 sm:text-[9px]">
+                  <span className="shrink-0 font-semibold tracking-[0.2em] text-[#050505]/75">
+                    WALK
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-px shrink-0 rounded-full bg-[#050505]/25"
+                  />
+                  <span className="truncate font-medium tracking-[0.14em] text-[#050505]/50">
+                    Virtual · Físico · EUR
+                  </span>
+                </p>
+              </div>
+
+              <span
                 aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-6 w-6 sm:h-7 sm:w-7 text-[#050505]/90"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center self-center sm:h-6 sm:w-6"
+                style={{ color: "#050505", opacity: 0.58 }}
               >
-                <path d="M8.5 16.2a6.2 6.2 0 0 1 0-8.4" />
-                <path d="M12.1 18.8a9.8 9.8 0 0 1 0-13.6" />
-                <path d="M15.8 21.2a13.2 13.2 0 0 1 0-18.4" />
-              </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-full w-full"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                >
+                  <path d="M8.2 7.9A5.2 5.2 0 0 1 8.2 16.1" />
+                  <path d="M10.79 4.59A9.4 9.4 0 0 1 10.79 19.41" />
+                  <path d="M13.38 1.28A13.6 13.6 0 0 1 13.38 22.72" />
+                </svg>
+              </span>
             </div>
 
-            {/* Layer 5.5 (Foreground Parallax): Precision Sculpted Metallic EMV Chip */}
+            {/* Layer 5.5 (Foreground Parallax): sculpted EMV chip + engraved masked
+                number — the same chip and cut-digit treatment the app cards use */}
             <div
-              className="relative z-10 flex items-center"
+              className="relative z-10 flex items-center justify-between gap-3"
               style={{
                 transform:
                   "translate3d(calc(var(--px) * 4px), calc(var(--py) * 3px), 14px)",
@@ -578,41 +615,21 @@ export function WalkInteractiveCard3D() {
               <div
                 aria-hidden="true"
                 data-testid="walk-card-emv-chip"
-                className="relative h-[32px] w-[44px] sm:h-[36px] sm:w-[50px] overflow-hidden rounded-[8px] border border-[#050505]/30"
-                style={{
-                  background:
-                    "linear-gradient(135deg, #2B2F27 0%, #151813 48%, #2E342A 100%)",
-                  boxShadow:
-                    "inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 6px rgba(5,5,5,0.28)",
-                }}
+                className="shrink-0"
               >
-                <svg viewBox="0 0 50 36" fill="none" className="h-full w-full">
-                  <path
-                    d="M0 12H16.5M33.5 12H50M0 24H16.5M33.5 24H50M16.5 0V36M33.5 0V36"
-                    stroke="rgba(185, 255, 0, 0.36)"
-                    strokeWidth="1.1"
-                  />
-                  <rect
-                    x="16.5"
-                    y="12"
-                    width="17"
-                    height="12"
-                    rx="2.5"
-                    stroke="rgba(185, 255, 0, 0.45)"
-                    strokeWidth="1.1"
-                  />
-                </svg>
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(125deg, rgba(255,255,255,0.26) 0%, transparent 48%, rgba(255,255,255,0.12) 100%)",
-                  }}
-                />
+                <WalkCardChip finish="titanium-dark" />
               </div>
+
+              <p
+                className="min-w-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[12px] tracking-[0.12em] sm:text-[15px] sm:tracking-[0.16em]"
+                style={engravedNumberStyle({ ink: "#050505", surface: "light" })}
+              >
+                {"•••• •••• •••• 4821"}
+              </p>
             </div>
 
-            {/* Layer 5 (Foreground Parallax): Bottom Row — Virtual/Physical label + Official geometric WALK wordmark */}
+            {/* Layer 5 (Foreground Parallax): Bottom Row — holder, validity and
+                function as microtype, in the same language as the app cards */}
             <div
               className="relative z-10 flex items-end justify-between gap-3"
               style={{
@@ -621,22 +638,27 @@ export function WalkInteractiveCard3D() {
               }}
             >
               <div className="min-w-0">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#050505]/65">
-                  Virtual · Físico
+                <p className="text-[8px] font-medium uppercase tracking-[0.16em] text-[#050505]/55 sm:text-[9px]">
+                  Titular
+                </p>
+                <p className="mt-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#050505] sm:text-[12px]">
+                  Daniel Costa
                 </p>
               </div>
 
-              <svg
-                viewBox="0 0 218 46"
-                aria-hidden="true"
-                className="h-5 sm:h-6 w-auto fill-[#050505] select-none"
-              >
-                <path d="M4 5H14.2L22.2 31.2L30.4 5H39.4L47.6 31.2L55.6 5H65.8L53.6 41H43.2L34.9 15.8L26.6 41H16.2L4 5Z" />
-                <path d="M84.8 5H96L113.4 41H102.6L99.1 33.4H81.6L78.1 41H67.4L84.8 5ZM95.5 25.4L90.35 14.1L85.2 25.4H95.5Z" />
-                <path d="M121 5H131.2V32.4H152.5V41H121V5Z" />
-                <path d="M161 5H171.2V41H161V5Z" />
-                <path d="M174.4 22.8L194.8 5H208.2L187.4 22.6L210.2 41H196.4L174.4 22.8Z" />
-              </svg>
+              <div className="flex shrink-0 items-end gap-3 sm:gap-4">
+                <div className="text-right">
+                  <p className="text-[8px] font-medium uppercase leading-none tracking-[0.16em] text-[#050505]/55 sm:text-[9px]">
+                    Val.
+                  </p>
+                  <p className="mt-1 font-mono text-[10.5px] font-semibold leading-none tabular-nums text-[#050505] sm:text-[11.5px]">
+                    09/30
+                  </p>
+                </div>
+                <p className="text-[8px] font-medium uppercase leading-none tracking-[0.16em] text-[#050505]/55 sm:text-[9px]">
+                  Débito
+                </p>
+              </div>
             </div>
 
             {/* Layer 6 (Desktop Fine-Pointer Only): Strong Organic Liquid Cursor Reveal Portal */}
