@@ -712,26 +712,39 @@ export function WalkCardFace({
             />
           )}
 
-          {/* Precision Contactless NFC waves (rendered only when supported/enabled) */}
+          {/* Precision Contactless mark — three concentric waves opening right,
+              optically centred against the WALK emblem instead of a faint,
+              top-hugging scribble in the corner. */}
           {contactlessEnabled && (
-            <svg
-              viewBox="0 0 24 24"
+            <span
               data-testid="walk-card-contactless"
               className={cn(
-                "opacity-75 shrink-0",
-                showcase ? "h-[20px] w-[20px]" : compact ? "h-4 w-4" : "h-[19px] w-[19px]"
+                "inline-flex shrink-0 self-center items-center justify-center",
+                showcase
+                  ? "h-6 w-6"
+                  : compact
+                    ? "h-5 w-5"
+                    : "h-[22px] w-[22px]"
               )}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.45"
-              strokeLinecap="round"
-              style={{ color: textSecondary }}
+              style={{
+                color: textPrimary,
+                opacity: effectiveIsLight ? 0.58 : 0.72,
+              }}
               aria-hidden="true"
             >
-              <path d="M8.5 16.5a6.5 6.5 0 0 1 0-9" />
-              <path d="M12 19a10 10 0 0 1 0-14" />
-              <path d="M15.5 21.5a13.5 13.5 0 0 1 0-19" />
-            </svg>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-full w-full"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              >
+                <path d="M8.2 7.9A5.2 5.2 0 0 1 8.2 16.1" />
+                <path d="M10.79 4.59A9.4 9.4 0 0 1 10.79 19.41" />
+                <path d="M13.38 1.28A13.6 13.6 0 0 1 13.38 22.72" />
+              </svg>
+            </span>
           )}
         </div>
       </div>
