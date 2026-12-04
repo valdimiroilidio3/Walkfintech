@@ -791,10 +791,19 @@ export function WalkCardFace({
                     : "text-xs min-[375px]:text-sm sm:text-base tracking-[0.14em] sm:tracking-[0.2em]"
               )}
               style={{
-                color: textPrimary,
-                textShadow: effectiveIsLight
-                  ? "none"
-                  : "0 1px 2px rgba(0, 0, 0, 0.3)",
+                /* Engraved numbering: a vertical metal gradient fills the cut
+                   and the lips come from drop-shadow (text-shadow would paint
+                   over a background-clipped fill and hollow the digits). */
+                backgroundImage: effectiveIsLight
+                  ? `linear-gradient(180deg, ${textPrimary} 0%, ${textPrimary} 46%, color-mix(in srgb, ${textPrimary} 78%, transparent) 100%)`
+                  : `linear-gradient(180deg, ${textPrimary} 0%, ${textPrimary} 42%, color-mix(in srgb, ${textPrimary} 84%, transparent) 100%)`,
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+                WebkitTextFillColor: "transparent",
+                filter: effectiveIsLight
+                  ? "drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.55)) drop-shadow(0 -0.5px 0 rgba(15, 15, 15, 0.2))"
+                  : "drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.14))",
               }}
             >
               {authorizedPanDisplay}
