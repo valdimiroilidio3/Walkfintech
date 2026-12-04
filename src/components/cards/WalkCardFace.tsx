@@ -627,10 +627,12 @@ export function WalkCardFace({
       {/* TOP ROW — Pure Sculpted WALK Mark (+ minimal caption only on non-showcase cards) */}
       <div className="relative z-10 flex items-start justify-between gap-2.5">
         <div className="min-w-0">
+          {/* Brand lockup: emblem sized to the wordmark's cap height so the two
+              read as one mark, not as two competing logos. */}
           <div className="flex items-center gap-2">
             <WalkBrandMark
               variant="card"
-              size={showcase ? 25 : compact ? 18 : 22}
+              size={showcase ? 22 : compact ? 16 : 18}
               decorative
               className={effectiveIsLight ? "text-[#008542]" : "text-white"}
             />
@@ -642,12 +644,27 @@ export function WalkCardFace({
             />
           </div>
           {!isMinimalFace && (
-            <p
-              className="mt-1.5 text-[9.5px] font-medium tracking-[0.16em] uppercase truncate"
-              style={{ color: textSecondary }}
-            >
-              {planBadge} · {kindBadge}
-              {currency ? ` · ${currency}` : ""}
+            /* Edition label: two tiers instead of one loud line — plan first,
+               instrument and currency demoted behind a hairline. */
+            <p className="mt-2.5 flex items-center gap-2 min-w-0 text-[8.5px] uppercase">
+              <span
+                className="shrink-0 font-semibold tracking-[0.2em]"
+                style={{ color: textSecondary }}
+              >
+                {planBadge}
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-2 w-px shrink-0 rounded-full"
+                style={{ background: textMuted, opacity: 0.4 }}
+              />
+              <span
+                className="truncate font-medium tracking-[0.14em]"
+                style={{ color: textMuted }}
+              >
+                {kindBadge}
+                {currency ? ` · ${currency}` : ""}
+              </span>
             </p>
           )}
         </div>
