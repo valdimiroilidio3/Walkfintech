@@ -175,16 +175,33 @@ describe("D1 migrations", () => {
 
   it("does not re-run the initial schema once it is recorded", async () => {
     const db = makeFakeD1();
+
+    // Guard against schema drift: the table dropped below must be one that
+    // 0001 actually creates (this test used to name a table that no longer
+    // exists, so the DROP itself blew up before asserting anything).
+    expect(d1SchemaStatements().join("\n")).toMatch(
+      /CREATE TABLE IF NOT EXISTS password_resets/
+    );
+
     await ensureD1Schema(db);
+
+    const created = await db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'password_resets'"
+      )
+      .first<{ name: string }>();
+    expect(created?.name).toBe("password_resets");
 
     // If 0001 ran again, dropping a table it creates would be undone only by
     // the IF NOT EXISTS guard; the marker is what proves it is skipped.
-    await db.prepare("DROP TABLE reauth_grants").run();
+    await db.prepare("DROP TABLE password_resets").run();
     const result = await runD1Migrations(db);
     expect(result.applied).toEqual([]);
+    expect(result.skipped).toEqual(D1_MIGRATIONS.map((m) => m.id));
+
     const table = await db
       .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'reauth_grants'"
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'password_resets'"
       )
       .first<{ name: string }>();
     expect(table).toBeNull();
