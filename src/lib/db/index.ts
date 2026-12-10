@@ -34,7 +34,7 @@ export function resolveDbPath(): string {
   if (configured) {
     return path.isAbsolute(configured)
       ? configured
-      : path.join(process.cwd(), configured);
+      : path.join(/*turbopackIgnore: true*/ process.cwd(), configured);
   }
   if (process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     return path.join("/tmp", "walk.db");
