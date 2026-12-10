@@ -171,7 +171,7 @@ export function resolvePrivateKycStorageRoot(): string {
   if (configured) {
     const resolved = path.isAbsolute(configured)
       ? configured
-      : path.join(process.cwd(), configured);
+      : path.join(/*turbopackIgnore: true*/ process.cwd(), configured);
     if (resolved.includes(`${path.sep}public${path.sep}`) || resolved.endsWith(`${path.sep}public`)) {
       throw new Error("WALK_KYC_STORAGE_DIR nunca pode apontar para a pasta public/.");
     }
@@ -206,7 +206,7 @@ export function writeEncryptedPrivateFile(params: {
   const root = resolvePrivateKycStorageRoot();
   const safeUserDir = params.userId.replace(/[^a-zA-Z0-9_-]/g, "");
   const safeFile = path.basename(params.storedFilename);
-  const targetDir = path.join(root, safeUserDir);
+  const targetDir = path.join(/*turbopackIgnore: true*/ root, safeUserDir);
   fs.mkdirSync(targetDir, { recursive: true, mode: 0o700 });
 
   const key = deriveStorageEncryptionKey();
@@ -217,7 +217,7 @@ export function writeEncryptedPrivateFile(params: {
 
   // Format: 12-byte IV + 16-byte GCM authTag + ciphertext
   const blob = Buffer.concat([iv, tag, encrypted]);
-  fs.writeFileSync(path.join(targetDir, safeFile), blob, { mode: 0o600 });
+  fs.writeFileSync(path.join(/*turbopackIgnore: true*/ targetDir, safeFile), blob, { mode: 0o600 });
 }
 
 export function readEncryptedPrivateFile(params: {
@@ -227,10 +227,10 @@ export function readEncryptedPrivateFile(params: {
   const root = resolvePrivateKycStorageRoot();
   const safeUserDir = params.userId.replace(/[^a-zA-Z0-9_-]/g, "");
   const safeFile = path.basename(params.storedFilename);
-  const fullPath = path.join(root, safeUserDir, safeFile);
+  const fullPath = path.join(/*turbopackIgnore: true*/ root, safeUserDir, safeFile);
 
-  if (!fs.existsSync(fullPath)) return null;
-  const blob = fs.readFileSync(fullPath);
+  if (!fs.existsSync(/*turbopackIgnore: true*/ fullPath)) return null;
+  const blob = fs.readFileSync(/*turbopackIgnore: true*/ fullPath);
   if (blob.length < 28) return null;
 
   const key = deriveStorageEncryptionKey();
@@ -250,9 +250,9 @@ export function deleteEncryptedPrivateFile(params: {
   const root = resolvePrivateKycStorageRoot();
   const safeUserDir = params.userId.replace(/[^a-zA-Z0-9_-]/g, "");
   const safeFile = path.basename(params.storedFilename);
-  const fullPath = path.join(root, safeUserDir, safeFile);
+  const fullPath = path.join(/*turbopackIgnore: true*/ root, safeUserDir, safeFile);
   try {
-    if (fs.existsSync(fullPath)) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ fullPath)) {
       fs.unlinkSync(fullPath);
     }
   } catch {
