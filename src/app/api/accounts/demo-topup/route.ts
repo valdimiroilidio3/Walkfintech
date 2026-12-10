@@ -10,7 +10,7 @@ import { z } from "zod";
 
 const topupSchema = z.object({
   currency: currencySchema,
-  amountMinor: z.number().int().positive().max(10_000_000),
+  amountMinor: z.number().int().positive().max(9_900_000_000),
   note: z.string().trim().max(120).optional(),
   idempotencyKey: z.string().trim().min(8).max(120).optional(),
 });
