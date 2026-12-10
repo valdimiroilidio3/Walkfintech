@@ -236,7 +236,7 @@ function ToggleRow({
 
 export default function PerfilAppPage() {
   const { user, setUser } = useAppContext();
-  const { theme, setTheme, visualStyle, setVisualStyle } = useTheme();
+  const { theme, setTheme, visualStyle, setVisualStyle, navPrefs, updateNavPrefs } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("identidade");
   const [initialLoading, setInitialLoading] = useState(true);
@@ -1515,6 +1515,49 @@ export default function PerfilAppPage() {
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Interface & Navegação */}
+                  <div className="mt-5 pt-4 border-t border-walk-border space-y-3">
+                    <p className="text-xs font-semibold text-walk-ink">
+                      Interface e Navegação
+                    </p>
+                    <label className="flex items-center justify-between gap-3 rounded-xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 cursor-pointer">
+                      <div>
+                        <span className="block text-xs font-medium text-walk-ink">
+                          Ocultar classificações no menu inferior
+                        </span>
+                        <span className="block text-[11px] text-walk-ink-muted">
+                          Mostrar apenas ícones na barra inferior mobile
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={navPrefs.hideNavLabels}
+                        onChange={(e) =>
+                          updateNavPrefs({ hideNavLabels: e.target.checked })
+                        }
+                        className="h-4 w-4 accent-walk-green"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-3 rounded-xl border border-walk-border bg-walk-surface-alt px-3.5 py-2.5 cursor-pointer">
+                      <div>
+                        <span className="block text-xs font-medium text-walk-ink">
+                          Ocultar barra inferior ao deslizar
+                        </span>
+                        <span className="block text-[11px] text-walk-ink-muted">
+                          A barra inferior ficará oculta para mostrar mais conteúdo
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={navPrefs.hideNavOnScroll}
+                        onChange={(e) =>
+                          updateNavPrefs({ hideNavOnScroll: e.target.checked })
+                        }
+                        className="h-4 w-4 accent-walk-green"
+                      />
+                    </label>
                   </div>
                 </div>
               </section>

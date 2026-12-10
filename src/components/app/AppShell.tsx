@@ -16,6 +16,7 @@ import {
   Sun,
   WifiOff,
   X,
+  Settings,
 } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkIcon } from "@/components/brand/WalkIcon";
@@ -60,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     isOffline,
     sessionExpired,
   } = useAppContext();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { resolvedTheme, toggleTheme, navPrefs } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -285,6 +286,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {user.email}
               </p>
             </div>
+          </Link>
+          <Link
+            href="/app/perfil?tab=definicoes"
+            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#CFE0D8] hover:bg-white/[0.07] hover:text-white transition-colors"
+          >
+            <Settings className="h-4 w-4 text-[#8AA79A]" aria-hidden="true" />
+            <span>Definições</span>
           </Link>
 
           <button
@@ -632,7 +640,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navegação inferior"
       >
         <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1">
-          {MOBILE_BOTTOM_NAV.map((item) => {
+          {[...MOBILE_BOTTOM_NAV]
+            .sort((a, b) => {
+              const order = navPrefs?.navOrder ?? [];
+              const ia = order.indexOf(a.href);
+              const ib = order.indexOf(b.href);
+              return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+            })
+            .map((item) => {
             const active = isActive(item.href, item.exact);
 
             if (item.accent) {

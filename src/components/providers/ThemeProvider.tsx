@@ -28,6 +28,27 @@ export {
 
 export type VisualStyle = "liquid-glass" | "obsidian" | "emerald" | "lava";
 export const VISUAL_STYLE_STORAGE_KEY = "walk-visual-style";
+export const NAV_PREFS_STORAGE_KEY = "walk-nav-prefs";
+
+export interface NavPreferences {
+  hideNavLabels: boolean;
+  hideNavOnScroll: boolean;
+  navOrder: string[];
+}
+
+export const DEFAULT_NAV_ORDER = [
+  "/app",
+  "/app/transferencias",
+  "/app/cartoes",
+  "/app/contas",
+  "/app/analise",
+];
+
+const DEFAULT_NAV_PREFS: NavPreferences = {
+  hideNavLabels: false,
+  hideNavOnScroll: false,
+  navOrder: DEFAULT_NAV_ORDER,
+};
 
 interface ThemeContextValue {
   theme: ThemePreference;
@@ -36,6 +57,8 @@ interface ThemeContextValue {
   toggleTheme: () => void;
   visualStyle: VisualStyle;
   setVisualStyle: (next: VisualStyle) => void;
+  navPrefs: NavPreferences;
+  updateNavPrefs: (patch: Partial<NavPreferences>) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -142,6 +165,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [visualStyle, setVisualStyleState] = useState<VisualStyle>("liquid-glass");
+  const [navPrefs, setNavPrefsState] = useState<NavPreferences>(DEFAULT_NAV_PREFS);
 
   useEffect(() => {
     try {
@@ -153,6 +177,34 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       document.documentElement.dataset.visualStyle = "liquid-glass";
     }
+    try {
+      const rawNav = window.localStorage.getItem(NAV_PREFS_STORAGE_KEY);
+      if (rawNav) {
+        const parsed = JSON.parse(rawNav) as Partial<NavPreferences>;
+        setNavPrefsState({
+          hideNavLabels: Boolean(parsed.hideNavLabels),
+          hideNavOnScroll: Boolean(parsed.hideNavOnScroll),
+          navOrder:
+            Array.isArray(parsed.navOrder) && parsed.navOrder.length > 0
+              ? parsed.navOrder
+              : DEFAULT_NAV_ORDER,
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const updateNavPrefs = useCallback((patch: Partial<NavPreferences>) => {
+    setNavPrefsState((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(NAV_PREFS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
   }, []);
 
   const setVisualStyle = useCallback((next: VisualStyle) => {
@@ -173,7 +225,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider
-      value={{ theme, resolvedTheme, setTheme, toggleTheme, visualStyle, setVisualStyle }}
+      value={{
+        theme,
+        resolvedTheme,
+        setTheme,
+        toggleTheme,
+        visualStyle,
+        setVisualStyle,
+        navPrefs,
+        updateNavPrefs,
+      }}
     >
       {children}
     </ThemeContext.Provider>
@@ -190,6 +251,8 @@ export function useTheme(): ThemeContextValue {
       toggleTheme: () => {},
       visualStyle: "liquid-glass",
       setVisualStyle: () => {},
+      navPrefs: DEFAULT_NAV_PREFS,
+      updateNavPrefs: () => {},
     };
   }
   return ctx;
