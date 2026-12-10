@@ -5,6 +5,7 @@ import { WalkTransitionStrip } from "@/components/public/landing/sections/WalkTr
 import { WalkEditorialBenefitsSection } from "@/components/public/landing/sections/WalkEditorialBenefitsSection";
 import { WalkProductExperienceSection } from "@/components/public/landing/sections/WalkProductExperienceSection";
 import { WalkHowItWorksSection } from "@/components/public/landing/sections/WalkHowItWorksSection";
+import { WalkFaqSection } from "@/components/public/landing/sections/WalkFaqSection";
 import { WalkSecurityClosingSections } from "@/components/public/landing/sections/WalkSecurityClosingSections";
 
 export const metadata: Metadata = {
@@ -68,7 +69,10 @@ export default function HomePage() {
       {/* SECÇÃO D — Connected 3-Step Real Product Flow (#como-funciona) */}
       <WalkHowItWorksSection />
 
-      {/* SECÇÕES E & F — Sober Security Architecture (#seguranca) + Iconic Closing CTA */}
+      {/* SECÇÃO E — Transparent FAQ (#faq) */}
+      <WalkFaqSection />
+
+      {/* SECÇÕES F & G — Sober Security Architecture (#seguranca) + Iconic Closing CTA */}
       <WalkSecurityClosingSections />
     </div>
   );
