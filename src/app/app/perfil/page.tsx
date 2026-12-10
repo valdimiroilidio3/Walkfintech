@@ -459,7 +459,21 @@ export default function PerfilAppPage() {
     try {
       const compressed = await compressImageToDataUrl(file);
       setIdentityDraft((prev) => ({ ...prev, avatarUrl: compressed }));
-      setEditingIdentity(true);
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarUrl: compressed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Não foi possível guardar a fotografia de perfil.",
+        );
+      }
+      if (data.user) {
+        setUser(data.user);
+        setIdentityDraft(extractIdentityDraft(data.user));
+      }
     } catch (err) {
       setIdentityFieldErrors((prev) => ({
         ...prev,
