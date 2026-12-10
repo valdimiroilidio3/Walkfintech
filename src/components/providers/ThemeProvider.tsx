@@ -26,11 +26,16 @@ export {
   type ThemePreference,
 };
 
+export type VisualStyle = "liquid-glass" | "obsidian" | "emerald" | "lava";
+export const VISUAL_STYLE_STORAGE_KEY = "walk-visual-style";
+
 interface ThemeContextValue {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setTheme: (next: ThemePreference) => void;
   toggleTheme: () => void;
+  visualStyle: VisualStyle;
+  setVisualStyle: (next: VisualStyle) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -136,13 +141,39 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setResolvedTheme(resolved);
   }, []);
 
+  const [visualStyle, setVisualStyleState] = useState<VisualStyle>("liquid-glass");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VISUAL_STYLE_STORAGE_KEY) as VisualStyle | null;
+      const valid: VisualStyle[] = ["liquid-glass", "obsidian", "emerald", "lava"];
+      const initial = saved && valid.includes(saved) ? saved : "liquid-glass";
+      setVisualStyleState(initial);
+      document.documentElement.dataset.visualStyle = initial;
+    } catch {
+      document.documentElement.dataset.visualStyle = "liquid-glass";
+    }
+  }, []);
+
+  const setVisualStyle = useCallback((next: VisualStyle) => {
+    setVisualStyleState(next);
+    try {
+      window.localStorage.setItem(VISUAL_STYLE_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.visualStyle = next;
+    }
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }, [resolvedTheme, setTheme]);
 
   return (
     <ThemeContext.Provider
-      value={{ theme, resolvedTheme, setTheme, toggleTheme }}
+      value={{ theme, resolvedTheme, setTheme, toggleTheme, visualStyle, setVisualStyle }}
     >
       {children}
     </ThemeContext.Provider>
@@ -157,6 +188,8 @@ export function useTheme(): ThemeContextValue {
       resolvedTheme: "light",
       setTheme: () => {},
       toggleTheme: () => {},
+      visualStyle: "liquid-glass",
+      setVisualStyle: () => {},
     };
   }
   return ctx;
