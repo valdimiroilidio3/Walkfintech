@@ -60,6 +60,10 @@ export default async function EntrarPage({
   const providers = getAuthProvidersStatus();
   const quickCtx = await getServerQuickAccessContext();
 
+  if (quickCtx && !expired && !demo && !linkPending && !oauthError && !resetPin) {
+    redirect("/pin");
+  }
+
   return (
     <LoginScreen
       initialExpired={expired}
