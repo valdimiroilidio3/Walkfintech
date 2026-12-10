@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import { setIframeFallbackToken } from "@/lib/client-auth";
 import { isValidUserProfilePayload } from "@/lib/profile-form";
 import type { UserProfile } from "@/lib/types";
@@ -218,7 +219,7 @@ export function AppContextProvider({
         refreshUser,
       }}
     >
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </AppContext.Provider>
   );
 }

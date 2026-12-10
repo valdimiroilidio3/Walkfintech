@@ -234,6 +234,7 @@ function DigitalWalkGlobeShowcase({
  * Blends seamlessly into #050907 with zero white/grey box, featuring layered graphite
  * bevels, controlled emerald/lime checkmark, and subtle ambient halo.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function DigitalWalkShieldShowcase({
   reducedMotion,
 }: {
