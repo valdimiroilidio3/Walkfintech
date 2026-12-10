@@ -17,6 +17,7 @@ import {
   WifiOff,
   X,
   Settings,
+  TrendingUp,
 } from "lucide-react";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
 import { WalkIcon } from "@/components/brand/WalkIcon";
@@ -286,6 +287,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {user.email}
               </p>
             </div>
+          </Link>
+          <Link
+            href="/app/mercados"
+            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#CFE0D8] hover:bg-white/[0.07] hover:text-white transition-colors"
+          >
+            <TrendingUp className="h-4 w-4 text-[#56F1A3]" aria-hidden="true" />
+            <span>Mercados · WALK Pro</span>
           </Link>
           <Link
             href="/app/perfil?tab=definicoes"
