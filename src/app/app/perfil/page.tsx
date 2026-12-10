@@ -236,7 +236,7 @@ function ToggleRow({
 
 export default function PerfilAppPage() {
   const { user, setUser } = useAppContext();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, visualStyle, setVisualStyle } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("identidade");
   const [initialLoading, setInitialLoading] = useState(true);
@@ -1459,6 +1459,62 @@ export default function PerfilAppPage() {
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* Estilo Visual — Liquid Glass em primeiro lugar */}
+                  <div className="mt-5 pt-4 border-t border-walk-border">
+                    <p className="text-xs font-semibold text-walk-ink mb-2">
+                      Estilo Visual
+                    </p>
+                    <div
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+                      role="radiogroup"
+                      aria-label="Estilo Visual"
+                    >
+                      {[
+                        {
+                          value: "liquid-glass" as const,
+                          label: "Liquid Glass",
+                          desc: "Vidro translúcido",
+                        },
+                        {
+                          value: "obsidian" as const,
+                          label: "Obsidian",
+                          desc: "Grafite puro",
+                        },
+                        {
+                          value: "emerald" as const,
+                          label: "Emerald",
+                          desc: "Verde WALK",
+                        },
+                        {
+                          value: "lava" as const,
+                          label: "Lava",
+                          desc: "Âmbar intenso",
+                        },
+                      ].map((styleOpt) => {
+                        const isSelected = visualStyle === styleOpt.value;
+                        return (
+                          <button
+                            key={styleOpt.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => setVisualStyle(styleOpt.value)}
+                            className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
+                              isSelected
+                                ? "border-walk-green bg-walk-green-soft text-walk-green-text"
+                                : "border-walk-border bg-walk-surface-alt text-walk-ink hover:border-walk-border-strong"
+                            }`}
+                          >
+                            <span className="text-xs font-bold">{styleOpt.label}</span>
+                            <span className="text-[11px] text-walk-ink-muted">
+                              {styleOpt.desc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </section>

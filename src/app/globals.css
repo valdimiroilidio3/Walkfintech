@@ -386,3 +386,22 @@ html.walk-theme-transitioning .walk-app-shell nav {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ─── WALK Visual Styles (Liquid Glass first) ─────────────────────────────── */
+[data-visual-style="liquid-glass"] .walk-card-surface,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl {
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+
+[data-visual-style="emerald"] {
+  --walk-accent-primary: #56f1a3;
+}
+
+[data-visual-style="lava"] {
+  --walk-accent-primary: #ff6b4a;
+}
+
+[data-visual-style="obsidian"] {
+  --walk-accent-primary: #b9ff00;
+}
