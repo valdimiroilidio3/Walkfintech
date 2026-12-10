@@ -67,6 +67,8 @@ export function WalkTransitionStrip() {
   });
 
   const arcDraw = useTransform(scrollYProgress, [0, 1], [0.25, 1]);
+  const horizonY = useTransform(scrollYProgress, [0, 1], [36, -24]);
+  const cardsY = useTransform(scrollYProgress, [0, 1], [24, 0]);
 
   return (
     <section
@@ -84,15 +86,16 @@ export function WalkTransitionStrip() {
           className="h-full w-full"
           style={{
             background:
-              "linear-gradient(180deg, #050505 0%, #050505 42%, #0B150E 52%, #E8EEE9 64%, #F4F6F5 74%, #F4F6F5 100%)",
+              "linear-gradient(180deg, #050505 0%, #070E0A 32%, #0A1710 68%, #0D1F15 100%)",
           }}
         />
-        {/* Crisp scroll-linked luminous green architectural horizon arc (pure SVG, zero CSS blur halos) */}
-        <svg
+        {/* Crisp scroll-linked luminous green architectural horizon arc with parallax */}
+        <motion.svg
+          style={prefersReducedMotion ? undefined : { y: horizonY }}
           viewBox="0 0 1440 220"
           fill="none"
           preserveAspectRatio="none"
-          className="absolute inset-x-0 top-[24%] h-[150px] w-full"
+          className="absolute inset-x-0 top-[18%] h-[170px] w-full"
         >
           <defs>
             <linearGradient
@@ -130,7 +133,7 @@ export function WalkTransitionStrip() {
               }}
             />
           )}
-        </svg>
+        </motion.svg>
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8">
