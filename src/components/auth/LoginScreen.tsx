@@ -621,6 +621,7 @@ export function LoginScreen({
                   { label: "Daniel", email: "daniel@walk.demo" },
                   { label: "Sofia", email: "sofia@walk.demo" },
                   { label: "Lucas", email: "lucas@walk.demo" },
+                  { label: "Chelton", email: "chelton@walk.demo" },
                 ].map((acc) => (
                   <button
                     key={acc.email}

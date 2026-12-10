@@ -155,6 +155,7 @@ function insertSeedTransactionWithLedger(
 const EXTRA_DEMO_ACCOUNTS: readonly { email: string; fullName: string }[] = [
   { email: "sofia@walk.demo", fullName: "Sofia Mendes" },
   { email: "lucas@walk.demo", fullName: "Lucas Silva" },
+  { email: "chelton@walk.demo", fullName: "Chelton Mahoze" },
 ];
 
 export function ensureDemoSeeded(): void {
