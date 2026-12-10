@@ -152,15 +152,55 @@ function insertSeedTransactionWithLedger(
  *   MZN: 42.000,00 MZN (4200000 minor)
  * matching the official WALK reference showcase.
  */
+const EXTRA_DEMO_ACCOUNTS: readonly { email: string; fullName: string }[] = [
+  { email: "sofia@walk.demo", fullName: "Sofia Mendes" },
+  { email: "lucas@walk.demo", fullName: "Lucas Silva" },
+];
+
 export function ensureDemoSeeded(): void {
   const db = getDb();
   const existing = db
     .prepare("SELECT id FROM users WHERE email = ?")
     .get(DEMO_USER_EMAIL) as { id: string } | undefined;
 
-  if (existing) return;
+  if (!existing) {
+    seedDemoUserAccount(DEMO_USER_EMAIL, DEMO_USER_PASSWORD, "Daniel Matola");
+  }
 
-  seedDemoUserAccount(DEMO_USER_EMAIL, DEMO_USER_PASSWORD, "Daniel Matola");
+  for (const extra of EXTRA_DEMO_ACCOUNTS) {
+    const found = db
+      .prepare("SELECT id FROM users WHERE email = ?")
+      .get(extra.email) as { id: string } | undefined;
+    if (!found) {
+      const now = new Date().toISOString();
+      const userId = generateId("usr");
+      const passwordHash = hashPassword(DEMO_USER_PASSWORD);
+      db.prepare(`
+        INSERT INTO users (
+          id, email, password_hash, email_verified, full_name, phone, country,
+          display_currency, hide_balances_default, onboarding_step, onboarding_completed,
+          verification_status, daily_transfer_limit_minor, travel_mode_country,
+          travel_mode_currency, marketing_consent, analytics_consent,
+          terms_accepted_at, privacy_accepted_at, is_demo_account, created_at, updated_at
+        ) VALUES (?, ?, ?, 1, ?, NULL, 'PT', 'EUR', 0, 5, 1, 'verified', 500000, 'PT', 'EUR', 0, 0, ?, ?, 1, ?, ?)
+      `).run(userId, extra.email, passwordHash, extra.fullName, now, now, now, now);
+
+      for (const currency of ["EUR", "USD", "GBP", "MZN"] as const) {
+        db.prepare(`
+          INSERT INTO accounts (
+            id, user_id, currency, account_number, status, is_primary, created_at
+          ) VALUES (?, ?, ?, ?, 'active', ?, ?)
+        `).run(
+          generateId("acc"),
+          userId,
+          currency,
+          `PT5000330000${Math.floor(100000000 + Math.random() * 899999999)}${currency}`,
+          currency === "EUR" ? 1 : 0,
+          now
+        );
+      }
+    }
+  }
 }
 
 export function seedDemoUserAccount(
