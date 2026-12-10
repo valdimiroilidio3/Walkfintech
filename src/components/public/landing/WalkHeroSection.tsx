@@ -115,9 +115,9 @@ export function WalkHeroSection() {
           className="h-full w-full"
         >
           <defs>
-            <radialGradient id="walk-hero-right-aura" cx="72%" cy="44%" r="42%">
-              <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.16" />
-              <stop offset="48%" stopColor="#00F58A" stopOpacity="0.06" />
+            <radialGradient id="walk-hero-right-aura" cx="72%" cy="44%" r="44%">
+              <stop offset="0%" stopColor="#B9FF00" stopOpacity="0.28" />
+              <stop offset="48%" stopColor="#00F58A" stopOpacity="0.12" />
               <stop offset="100%" stopColor="#050505" stopOpacity="0" />
             </radialGradient>
             <linearGradient
