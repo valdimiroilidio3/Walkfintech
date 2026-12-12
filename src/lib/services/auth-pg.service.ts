@@ -161,3 +161,12 @@ export async function getSessionByRawTokenPg(rawToken: string | undefined): Prom
     },
   };
 }
+
+export async function revokeSessionByRawTokenPg(rawToken: string | undefined): Promise<void> {
+  if (!rawToken) return;
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+  await queryPostgres(
+    "UPDATE sessions SET revoked_at = $1 WHERE token_hash = $2 AND revoked_at IS NULL",
+    [new Date().toISOString(), tokenHash],
+  );
+}
