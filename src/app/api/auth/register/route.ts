@@ -8,6 +8,8 @@ import {
   setSessionCookie,
 } from "@/lib/api-helpers";
 import { assertAccountPersistence } from "@/lib/db/persistence";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { createSessionForUserPg, registerUserPg } from "@/lib/services/auth-pg.service";
 import {
   shouldExposeDevAuthTokens,
   type EmailDispatchStatus,
