@@ -11,7 +11,7 @@ export async function GET() {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
 
-  const portfolio = getUserDemoPortfolio(ctx.user.id);
+  const portfolio = await getUserDemoPortfolio(ctx.user.id);
   return NextResponse.json(portfolio, {
     headers: { "Cache-Control": "no-store" },
   });
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const order = executeDemoMarketOrder(ctx.user.id, {
+    const order = await executeDemoMarketOrder(ctx.user.id, {
       symbol,
       side,
       orderType,
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       limitPriceUsd,
       idempotencyKey,
     });
-    const portfolio = getUserDemoPortfolio(ctx.user.id);
+    const portfolio = await getUserDemoPortfolio(ctx.user.id);
     return NextResponse.json(
       { order, portfolio, demoMode: true },
       { status: 201, headers: { "Cache-Control": "no-store" } },
