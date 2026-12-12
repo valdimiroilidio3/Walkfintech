@@ -61,6 +61,24 @@ export function DashboardCardsStrip({
   const [flipped, setFlipped] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [localMaskDigits, setLocalMaskDigits] = useState(false);
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || e.pointerType === "touch") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rotateX: (0.5 - y) * 10,
+      rotateY: (x - 0.5) * 12,
+      glareX: x * 100,
+      glareY: y * 100,
+    });
+  };
+
+  const resetCardTilt = () => {
+    setTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
+  };
 
   const maskDigits = hideBalances || localMaskDigits;
 
@@ -254,15 +272,32 @@ export function DashboardCardsStrip({
                 ? false
                 : { opacity: 0.55, y: 6, scale: 0.985 }
             }
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              rotateX: prefersReducedMotion ? 0 : tilt.rotateX,
+              rotateY: prefersReducedMotion ? 0 : tilt.rotateY,
+            }}
             exit={
               prefersReducedMotion
                 ? undefined
                 : { opacity: 0.55, y: -4, scale: 0.985 }
             }
-            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
-            className="w-full min-w-0 flex justify-center"
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={resetCardTilt}
+            style={{ transformPerspective: 1000, transformStyle: "preserve-3d" }}
+            className="relative w-full min-w-0 flex justify-center"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 rounded-2xl transition-opacity duration-300"
+              style={{
+                background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(163, 230, 53, 0.16), transparent 55%)`,
+                opacity: tilt.rotateX === 0 && tilt.rotateY === 0 ? 0 : 1,
+              }}
+            />
             <WalkCard
               tier={selected.tier}
               material={selected.material}
