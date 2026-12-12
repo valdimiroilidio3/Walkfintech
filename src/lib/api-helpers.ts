@@ -162,7 +162,36 @@ export async function requireIdentityAuth(request: NextRequest): Promise<
   | { ok: true; user: UserProfile; sessionId: string }
   | { ok: false; response: NextResponse }
 > {
-  const ctx = await sessionIdentity(extractSessionToken(request));
+  const rawToken = extractSessionToken(request);
+  const { resolvePostgresConnectionString } = await import("@/lib/db/postgres");
+  if (resolvePostgresConnectionString().url) {
+    const { getSessionByRawTokenPg } = await import("@/lib/services/auth-pg.service");
+    const pgSession = await getSessionByRawTokenPg(rawToken);
+    if (pgSession) {
+      return {
+        ok: true,
+        sessionId: pgSession.sessionId,
+        user: {
+          ...pgSession.user,
+          role: "user",
+          preferredCurrency: pgSession.user.preferredCurrency,
+          onboardingCompleted: true,
+          onboardingStep: "done",
+          kycStatus: "approved",
+          pinSet: false,
+        } as unknown as UserProfile,
+      };
+    }
+    return {
+      ok: false,
+      response: jsonError(
+        "Sessão expirada ou inexistente. Inicia sessão novamente.",
+        401,
+        { code: "SESSION_EXPIRED" }
+      ),
+    };
+  }
+  const ctx = await sessionIdentity(rawToken);
   if (!ctx) {
     return {
       ok: false,

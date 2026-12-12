@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import { creditSyntheticDemoFunds } from "@/lib/services/ledger.service";
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "demo_topup", 15, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
