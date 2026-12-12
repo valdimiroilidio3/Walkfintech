@@ -150,6 +150,7 @@ export default function MercadosPage() {
   const [favorites, setFavorites] = useState<string[]>(["BTC", "ETH"]);
   const [selectedSymbol, setSelectedSymbol] = useState("BTC");
   const [timeframe, setTimeframe] = useState<Timeframe>("1H");
+  const [liveOffsetPct, setLiveOffsetPct] = useState(0);
 
   // Portfolio & Orders from server
   const [cashUsd, setCashUsd] = useState(10000);
@@ -187,10 +188,28 @@ export default function MercadosPage() {
     void loadPortfolio();
   }, [loadPortfolio]);
 
-  const selectedAsset = useMemo(
-    () => ASSETS.find((a) => a.symbol === selectedSymbol) ?? ASSETS[0],
-    [selectedSymbol],
-  );
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLiveOffsetPct((prev) => {
+        const delta = (Math.random() - 0.49) * 0.0025;
+        return Math.max(-0.015, Math.min(0.015, prev + delta));
+      });
+    }, 2500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const selectedAsset = useMemo(() => {
+    const base = ASSETS.find((a) => a.symbol === selectedSymbol) ?? ASSETS[0];
+    const livePrice = Number(
+      (base.priceUsd * (1 + liveOffsetPct)).toFixed(base.priceUsd < 10 ? 4 : 2),
+    );
+    const candles = base.candles.map((c, idx) =>
+      idx === base.candles.length - 1
+        ? { ...c, c: livePrice, h: Math.max(c.h, livePrice), l: Math.min(c.l, livePrice) }
+        : c,
+    );
+    return { ...base, priceUsd: livePrice, candles };
+  }, [selectedSymbol, liveOffsetPct]);
 
   const filteredAssets = useMemo(() => {
     return ASSETS.filter((a) => {
@@ -729,19 +748,35 @@ export default function MercadosPage() {
               </div>
               <div className="space-y-1 text-xs tabular-nums">
                 {orderBook.asks.map((a, i) => (
-                  <div key={i} className="flex justify-between text-red-400">
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setOrderType("limit");
+                      setLimitPriceInput(a.price.toFixed(2));
+                    }}
+                    className="flex w-full justify-between rounded px-1 py-0.5 text-red-400 hover:bg-white/5"
+                  >
                     <span>{fmtUsd(a.price)}</span>
                     <span className="text-white/70">{a.size}</span>
-                  </div>
+                  </button>
                 ))}
                 <div className="my-1.5 border-y border-white/10 py-1 text-center font-bold text-white">
                   {fmtUsd(selectedAsset.priceUsd)}
                 </div>
                 {orderBook.bids.map((b, i) => (
-                  <div key={i} className="flex justify-between text-emerald-400">
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setOrderType("limit");
+                      setLimitPriceInput(b.price.toFixed(2));
+                    }}
+                    className="flex w-full justify-between rounded px-1 py-0.5 text-emerald-400 hover:bg-white/5"
+                  >
                     <span>{fmtUsd(b.price)}</span>
                     <span className="text-white/70">{b.size}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
