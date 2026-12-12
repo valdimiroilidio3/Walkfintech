@@ -4,6 +4,8 @@ import {
   extractSessionToken,
   guardCsrfAndRateLimit,
 } from "@/lib/api-helpers";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { revokeSessionByRawTokenPg } from "@/lib/services/auth-pg.service";
 import { revokeIdentitySession } from "@/lib/services/identity.service";
 
 export async function POST(request: NextRequest) {
@@ -11,7 +13,11 @@ export async function POST(request: NextRequest) {
   if (blocked) return blocked;
 
   const rawToken = extractSessionToken(request);
-  await revokeIdentitySession(rawToken);
+  if (resolvePostgresConnectionString().url) {
+    await revokeSessionByRawTokenPg(rawToken);
+  } else {
+    await revokeIdentitySession(rawToken);
+  }
 
   const response = NextResponse.json(
     { ok: true },
