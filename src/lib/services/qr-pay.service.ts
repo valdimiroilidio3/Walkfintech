@@ -53,11 +53,66 @@ export interface ResolvedQrRecipient {
   requestId: string | null;
 }
 
-// In-memory + SQLite-backed store (persists across requests in the same instance and uses SQLite when available)
-const personalTokensStore = new Map<string, QrPersonalTokenRecord>(); // token -> record
-const userActiveTokenStore = new Map<string, string>(); // userId -> token
-const paymentRequestsStore = new Map<string, QrPaymentRequestRecord>(); // token -> request
-const paymentRequestByIdStore = new Map<string, QrPaymentRequestRecord>(); // id -> request
+function ensureQrPayTables() {
+  const db = getDb();
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS qr_personal_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_qr_personal_tokens_user_active
+      ON qr_personal_tokens(user_id, active);
+
+    CREATE TABLE IF NOT EXISTS qr_payment_requests (
+      id TEXT PRIMARY KEY,
+      creator_user_id TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      amount_cents INTEGER,
+      currency TEXT NOT NULL,
+      description TEXT,
+      status TEXT NOT NULL,
+      paid_by_user_id TEXT,
+      transfer_id TEXT,
+      idempotency_key TEXT UNIQUE,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      paid_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_qr_payment_requests_creator
+      ON qr_payment_requests(creator_user_id, created_at);
+  `);
+}
+
+function mapTokenRow(row: Record<string, unknown>): QrPersonalTokenRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    token: String(row.token),
+    active: Number(row.active) === 1,
+    createdAt: String(row.created_at),
+  };
+}
+
+function mapRequestRow(row: Record<string, unknown>): QrPaymentRequestRecord {
+  return {
+    id: String(row.id),
+    creatorUserId: String(row.creator_user_id),
+    token: String(row.token),
+    amountCents: row.amount_cents === null || row.amount_cents === undefined ? null : Number(row.amount_cents),
+    currency: String(row.currency) as CurrencyCode,
+    description: row.description === null || row.description === undefined ? null : String(row.description),
+    status: String(row.status) as QrRequestStatus,
+    paidByUserId: row.paid_by_user_id === null || row.paid_by_user_id === undefined ? null : String(row.paid_by_user_id),
+    transferId: row.transfer_id === null || row.transfer_id === undefined ? null : String(row.transfer_id),
+    createdAt: String(row.created_at),
+    expiresAt: String(row.expires_at),
+    paidAt: row.paid_at === null || row.paid_at === undefined ? null : String(row.paid_at),
+  };
+}
 
 function generateSecureToken(): string {
   return crypto.randomBytes(24).toString("hex");
@@ -118,33 +173,46 @@ export function parseQrPayload(raw: string): QrPayload {
 }
 
 export function getOrCreatePersonalQrToken(userId: string): QrPersonalTokenRecord {
-  const existingToken = userActiveTokenStore.get(userId);
-  if (existingToken) {
-    const rec = personalTokensStore.get(existingToken);
-    if (rec && rec.active) return rec;
+  ensureQrPayTables();
+  const db = getDb();
+  const existing = db
+    .prepare("SELECT * FROM qr_personal_tokens WHERE user_id = ? AND active = 1 ORDER BY created_at DESC LIMIT 1")
+    .get(userId);
+  if (existing) {
+    return mapTokenRow(existing);
   }
 
   const token = generateSecureToken();
-  const record: QrPersonalTokenRecord = {
-    id: `qrp_${crypto.randomUUID()}`,
-    userId,
-    token,
-    active: true,
-    createdAt: new Date().toISOString(),
-  };
-  personalTokensStore.set(token, record);
-  userActiveTokenStore.set(userId, token);
-  return record;
+  const now = new Date().toISOString();
+  const id = `qrp_${crypto.randomUUID()}`;
+  db.prepare(
+    "INSERT INTO qr_personal_tokens (id, user_id, token, active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)",
+  ).run(id, userId, token, now, now);
+
+  return { id, userId, token, active: true, createdAt: now };
 }
 
 export function rotatePersonalQrToken(userId: string): QrPersonalTokenRecord {
-  const prevToken = userActiveTokenStore.get(userId);
-  if (prevToken) {
-    const prev = personalTokensStore.get(prevToken);
-    if (prev) prev.active = false;
+  ensureQrPayTables();
+  const db = getDb();
+  const now = new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare("UPDATE qr_personal_tokens SET active = 0, updated_at = ? WHERE user_id = ? AND active = 1").run(
+      now,
+      userId,
+    );
+    const token = generateSecureToken();
+    const id = `qrp_${crypto.randomUUID()}`;
+    db.prepare(
+      "INSERT INTO qr_personal_tokens (id, user_id, token, active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)",
+    ).run(id, userId, token, now, now);
+    db.exec("COMMIT");
+    return { id, userId, token, active: true, createdAt: now };
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
   }
-  userActiveTokenStore.delete(userId);
-  return getOrCreatePersonalQrToken(userId);
 }
 
 export function createQrPaymentRequest(
@@ -160,7 +228,11 @@ export function createQrPaymentRequest(
       throw new Error("O montante do pedido deve ser positivo.");
     }
   }
-  const now = Date.now();
+  ensureQrPayTables();
+  const db = getDb();
+  const nowMs = Date.now();
+  const createdAt = new Date(nowMs).toISOString();
+  const expiresAt = new Date(nowMs + QR_REQUEST_TTL_MS).toISOString();
   const record: QrPaymentRequestRecord = {
     id: `qrr_${crypto.randomUUID()}`,
     creatorUserId,
@@ -171,41 +243,59 @@ export function createQrPaymentRequest(
     status: "pending",
     paidByUserId: null,
     transferId: null,
-    createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + QR_REQUEST_TTL_MS).toISOString(),
+    createdAt,
+    expiresAt,
     paidAt: null,
   };
-  paymentRequestsStore.set(record.token, record);
-  paymentRequestByIdStore.set(record.id, record);
+  db.prepare(
+    "INSERT INTO qr_payment_requests (id, creator_user_id, token, amount_cents, currency, description, status, paid_by_user_id, transfer_id, created_at, expires_at, paid_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, NULL, ?, ?, NULL)",
+  ).run(
+    record.id,
+    record.creatorUserId,
+    record.token,
+    record.amountCents,
+    record.currency,
+    record.description,
+    record.createdAt,
+    record.expiresAt,
+  );
   return record;
 }
 
 export function listUserQrRequests(userId: string): QrPaymentRequestRecord[] {
-  const now = Date.now();
-  const list: QrPaymentRequestRecord[] = [];
-  for (const req of paymentRequestByIdStore.values()) {
-    if (req.creatorUserId !== userId) continue;
-    if (req.status === "pending" && new Date(req.expiresAt).getTime() <= now) {
-      req.status = "expired";
-    }
-    list.push({ ...req });
-  }
-  return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  ensureQrPayTables();
+  const db = getDb();
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    "UPDATE qr_payment_requests SET status = 'expired' WHERE creator_user_id = ? AND status = 'pending' AND expires_at <= ?",
+  ).run(userId, nowIso);
+  const rows = db
+    .prepare("SELECT * FROM qr_payment_requests WHERE creator_user_id = ? ORDER BY created_at DESC")
+    .all(userId);
+  return rows.map(mapRequestRow);
 }
 
 export function cancelQrPaymentRequest(
   requestId: string,
   userId: string,
 ): QrPaymentRequestRecord {
-  const req = paymentRequestByIdStore.get(requestId);
-  if (!req || req.creatorUserId !== userId) {
+  ensureQrPayTables();
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM qr_payment_requests WHERE id = ? AND creator_user_id = ?")
+    .get(requestId, userId);
+  if (!row) {
     throw new Error("Pedido de pagamento não encontrado.");
   }
+  const req = mapRequestRow(row);
   if (req.status !== "pending") {
     throw new Error("Apenas pedidos pendentes podem ser cancelados.");
   }
-  req.status = "cancelled";
-  return { ...req };
+  db.prepare("UPDATE qr_payment_requests SET status = 'cancelled' WHERE id = ? AND creator_user_id = ?").run(
+    requestId,
+    userId,
+  );
+  return { ...req, status: "cancelled" };
 }
 
 function lookupPublicUser(userId: string): {
@@ -235,10 +325,15 @@ export function resolveQrPayload(
   rawPayload: string,
   viewerUserId: string,
 ): ResolvedQrRecipient {
+  ensureQrPayTables();
+  const db = getDb();
   const parsed = parseQrPayload(rawPayload);
 
   if (parsed.type === "walk_pay") {
-    const tokenRec = personalTokensStore.get(parsed.token);
+    const row = db
+      .prepare("SELECT * FROM qr_personal_tokens WHERE token = ?")
+      .get(parsed.token);
+    const tokenRec = row ? mapTokenRow(row) : null;
     if (!tokenRec || !tokenRec.active) {
       throw new Error("Código QR inválido ou revogado.");
     }
@@ -260,7 +355,10 @@ export function resolveQrPayload(
   }
 
   // walk_request
-  const req = paymentRequestsStore.get(parsed.token);
+  const reqRow = db
+    .prepare("SELECT * FROM qr_payment_requests WHERE token = ?")
+    .get(parsed.token);
+  const req = reqRow ? mapRequestRow(reqRow) : null;
   if (!req) {
     throw new Error("Pedido de pagamento QR não encontrado.");
   }
@@ -271,7 +369,7 @@ export function resolveQrPayload(
     throw new Error("Este pedido de pagamento já foi pago.");
   }
   if (new Date(req.expiresAt).getTime() <= Date.now()) {
-    req.status = "expired";
+    db.prepare("UPDATE qr_payment_requests SET status = 'expired' WHERE id = ?").run(req.id);
     throw new Error("Este pedido de pagamento expirou.");
   }
   if (req.creatorUserId === viewerUserId) {
@@ -310,17 +408,26 @@ export async function executeQrDemoTransfer(
     throw new Error("Montante inválido.");
   }
 
+  ensureQrPayTables();
+  const db = getDb();
+
   let recipientUserId: string;
   let requestRecord: QrPaymentRequestRecord | null = null;
 
   if (input.type === "walk_pay") {
-    const tokenRec = personalTokensStore.get(input.token);
+    const row = db
+      .prepare("SELECT * FROM qr_personal_tokens WHERE token = ?")
+      .get(input.token);
+    const tokenRec = row ? mapTokenRow(row) : null;
     if (!tokenRec || !tokenRec.active) {
       throw new Error("Código QR inválido ou revogado.");
     }
     recipientUserId = tokenRec.userId;
   } else {
-    const req = paymentRequestsStore.get(input.token);
+    const reqRow = db
+      .prepare("SELECT * FROM qr_payment_requests WHERE token = ?")
+      .get(input.token);
+    const req = reqRow ? mapRequestRow(reqRow) : null;
     if (!req) {
       throw new Error("Pedido de pagamento QR não encontrado.");
     }
@@ -328,7 +435,7 @@ export async function executeQrDemoTransfer(
       throw new Error("Este pedido de pagamento já não está pendente.");
     }
     if (new Date(req.expiresAt).getTime() <= Date.now()) {
-      req.status = "expired";
+      db.prepare("UPDATE qr_payment_requests SET status = 'expired' WHERE id = ?").run(req.id);
       throw new Error("Este pedido de pagamento expirou.");
     }
     if (req.amountCents !== null && req.amountCents !== input.amountCents) {
@@ -345,7 +452,6 @@ export async function executeQrDemoTransfer(
     throw new Error("Não podes transferir para a tua própria conta.");
   }
 
-  const db = getDb();
   const fromAcc = db
     .prepare("SELECT id FROM accounts WHERE user_id = ? AND currency = ? LIMIT 1")
     .get(senderUserId, input.currency) as { id: string } | undefined;
@@ -374,13 +480,14 @@ export async function executeQrDemoTransfer(
   });
 
   if (requestRecord) {
-    requestRecord.status = "paid";
-    requestRecord.paidByUserId = senderUserId;
-    requestRecord.transferId =
+    const transferId =
       (transfer as { id?: string; transactionId?: string }).id ??
       (transfer as { transactionId?: string }).transactionId ??
       null;
-    requestRecord.paidAt = new Date().toISOString();
+    const paidAt = new Date().toISOString();
+    db.prepare(
+      "UPDATE qr_payment_requests SET status = 'paid', paid_by_user_id = ?, transfer_id = ?, paid_at = ? WHERE id = ? AND status = 'pending'",
+    ).run(senderUserId, transferId, paidAt, requestRecord.id);
   }
 
   return {
