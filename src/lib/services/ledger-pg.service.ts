@@ -8,10 +8,12 @@ export interface PgAccountSummary {
   userId: string;
   currency: CurrencyCode;
   accountNumber: string;
-  status: string;
+  status: "active" | "frozen";
   isPrimary: boolean;
   balanceMinor: number;
+  pendingDebitMinor: number;
   availableMinor: number;
+  createdAt: string;
 }
 
 export async function getUserAccountsPg(userId: string): Promise<PgAccountSummary[]> {
@@ -22,14 +24,15 @@ export async function getUserAccountsPg(userId: string): Promise<PgAccountSummar
     account_number: string;
     status: string;
     is_primary: number;
+    created_at: string;
     balance_minor: string | number;
   }>(
-    `SELECT a.id, a.user_id, a.currency, a.account_number, a.status, a.is_primary,
+    `SELECT a.id, a.user_id, a.currency, a.account_number, a.status, a.is_primary, a.created_at,
             COALESCE(SUM(le.amount_minor), 0) AS balance_minor
      FROM accounts a
      LEFT JOIN ledger_entries le ON le.account_id = a.id
      WHERE a.user_id = $1
-     GROUP BY a.id, a.user_id, a.currency, a.account_number, a.status, a.is_primary
+     GROUP BY a.id, a.user_id, a.currency, a.account_number, a.status, a.is_primary, a.created_at
      ORDER BY a.is_primary DESC, a.currency ASC`,
     [userId],
   );
@@ -41,10 +44,12 @@ export async function getUserAccountsPg(userId: string): Promise<PgAccountSummar
       userId: r.user_id,
       currency: r.currency,
       accountNumber: r.account_number,
-      status: r.status,
+      status: (r.status === "frozen" ? "frozen" : "active") as "active" | "frozen",
       isPrimary: r.is_primary === 1,
       balanceMinor,
+      pendingDebitMinor: 0,
       availableMinor: Math.max(0, balanceMinor),
+      createdAt: new Date(r.created_at).toISOString(),
     };
   });
 }
