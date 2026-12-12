@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = verifyLoginOtpChallenge(challengeId, code);
+  const result = await verifyLoginOtpChallenge(challengeId, code);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
