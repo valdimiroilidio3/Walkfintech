@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { getDb } from "@/lib/db";
 
 export const LIVE_PAYMENTS_BLOCKED = true as const;
 export const DEMO_FEE_RATE = 0.001; // 0.1% simulated DEMO fee
@@ -46,11 +47,17 @@ const userPositionsStore = new Map<string, Map<string, DemoPosition>>();
 const userOrdersStore = new Map<string, DemoOrderRecord[]>();
 const idempotencyStore = new Map<string, DemoOrderRecord>();
 
+function getUserUsdAccount(userId: string): { id: string; balanceMinor: number } | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT id, balance_minor FROM accounts WHERE user_id = ? AND currency = 'USD' LIMIT 1")
+    .get(userId) as { id: string; balance_minor: number } | undefined;
+  return row ? { id: row.id, balanceMinor: row.balance_minor } : null;
+}
+
 export function getUserDemoPortfolio(userId: string) {
-  if (!userCashUsdStore.has(userId)) {
-    userCashUsdStore.set(userId, 10000);
-  }
-  const cashUsd = userCashUsdStore.get(userId)!;
+  const usdAccount = getUserUsdAccount(userId);
+  const cashUsd = usdAccount ? Number((usdAccount.balanceMinor / 100).toFixed(2)) : 0;
   const posMap = userPositionsStore.get(userId) ?? new Map<string, DemoPosition>();
   const orders = userOrdersStore.get(userId) ?? [];
 
@@ -119,10 +126,11 @@ export function executeDemoMarketOrder(
   const grossUsd = input.quantity * execPrice;
   const feeUsd = Number((grossUsd * DEMO_FEE_RATE).toFixed(4));
 
-  if (!userCashUsdStore.has(userId)) {
-    userCashUsdStore.set(userId, 10000);
+  const usdAccount = getUserUsdAccount(userId);
+  if (!usdAccount) {
+    throw new Error("Conta bancária USD não encontrada.");
   }
-  const cashUsd = userCashUsdStore.get(userId)!;
+  const db = getDb();
   let posMap = userPositionsStore.get(userId);
   if (!posMap) {
     posMap = new Map();
@@ -136,14 +144,17 @@ export function executeDemoMarketOrder(
   };
 
   if (input.side === "buy") {
-    const totalCost = grossUsd + feeUsd;
-    if (cashUsd < totalCost) {
-      throw new Error("Saldo DEMO insuficiente para esta compra.");
+    const totalCostCents = Math.round((grossUsd + feeUsd) * 100);
+    if (usdAccount.balanceMinor < totalCostCents) {
+      throw new Error("Saldo bancário USD insuficiente para esta compra.");
     }
+    db.prepare(
+      "UPDATE accounts SET balance_minor = balance_minor - ? WHERE id = ? AND balance_minor >= ?",
+    ).run(totalCostCents, usdAccount.id, totalCostCents);
+
     const newQty = existing.quantity + input.quantity;
     const newAvgCost =
       (existing.quantity * existing.avgCostUsd + grossUsd) / newQty;
-    userCashUsdStore.set(userId, Number((cashUsd - totalCost).toFixed(2)));
     posMap.set(asset.symbol, {
       symbol: asset.symbol,
       quantity: Number(newQty.toFixed(8)),
@@ -153,9 +164,12 @@ export function executeDemoMarketOrder(
     if (existing.quantity < input.quantity) {
       throw new Error("Quantidade insuficiente para venda DEMO.");
     }
-    const netProceeds = Math.max(0, grossUsd - feeUsd);
+    const netProceedsCents = Math.max(0, Math.round((grossUsd - feeUsd) * 100));
+    db.prepare(
+      "UPDATE accounts SET balance_minor = balance_minor + ? WHERE id = ?",
+    ).run(netProceedsCents, usdAccount.id);
+
     const newQty = Number((existing.quantity - input.quantity).toFixed(8));
-    userCashUsdStore.set(userId, Number((cashUsd + netProceeds).toFixed(2)));
     posMap.set(asset.symbol, {
       symbol: asset.symbol,
       quantity: newQty,
