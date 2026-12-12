@@ -456,3 +456,24 @@ html.dark[data-visual-style="lava"] [data-theme-scope="app"] .rounded-2xl {
 html:not(.dark)[data-visual-style="lava"] .walk-app-shell {
   background-color: #fff6f3;
 }
+
+/* ─── Plasma Error CTA Animation ──────────────────────────────────────────── */
+@keyframes walk-plasma-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.walk-plasma-error-btn {
+  background-image: linear-gradient(120deg, #991b1b, #dc2626, #ea580c, #b91c1c);
+  background-size: 240% 240%;
+  animation: walk-plasma-shift 6s ease-in-out infinite;
+  color: #F8FAF9;
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.28);
+}
