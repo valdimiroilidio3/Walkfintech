@@ -615,16 +615,26 @@ export default function MercadosPage() {
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleSubmitOrder()}
-                className={`w-full rounded-xl py-2.5 text-sm font-bold transition-opacity disabled:opacity-50 ${
-                  side === "buy"
-                    ? "bg-[#B9FF00] text-[#050505]"
-                    : "bg-red-500 text-white"
+                onClick={() => {
+                  if (side === "buy" && totalEstimatedUsd > cashUsd) {
+                    window.location.href = "/app/adicionar";
+                    return;
+                  }
+                  void handleSubmitOrder();
+                }}
+                className={`w-full rounded-xl py-2.5 text-sm font-bold transition-all disabled:opacity-50 ${
+                  side === "buy" && totalEstimatedUsd > cashUsd
+                    ? "walk-plasma-error-btn"
+                    : side === "buy"
+                      ? "bg-[#B9FF00] text-[#050505]"
+                      : "bg-red-500 text-white"
                 }`}
               >
                 {submitting
                   ? "A executar..."
-                  : `${side === "buy" ? "Comprar" : "Vender"} ${selectedAsset.symbol} (DEMO)`}
+                  : side === "buy" && totalEstimatedUsd > cashUsd
+                    ? "Saldo insuficiente · Adicionar fundos DEMO"
+                    : `${side === "buy" ? "Comprar" : "Vender"} ${selectedAsset.symbol} (DEMO)`}
               </button>
             </div>
 
