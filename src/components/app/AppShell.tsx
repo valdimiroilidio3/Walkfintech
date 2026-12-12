@@ -1,5 +1,7 @@
 "use client";
 
+import { QrCode } from "lucide-react";
+
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -288,6 +290,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
             </div>
           </Link>
+          <Link
+            href="/app/qr-pay"
+            className={cn(
+              "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+              pathname === "/app/qr-pay"
+                ? "bg-walk-green text-white shadow-xs"
+                : "text-emerald-100/75 hover:bg-white/10 hover:text-white",
+            )}
+          >
+            <QrCode className="h-4 w-4 shrink-0" />
+            <span className="truncate">QR Pay</span>
+          </Link>
+
           <Link
             href="/app/mercados"
             className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#CFE0D8] hover:bg-white/[0.07] hover:text-white transition-colors"
