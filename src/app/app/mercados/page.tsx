@@ -153,12 +153,20 @@ export default function MercadosPage() {
   const [liveOffsetPct, setLiveOffsetPct] = useState(0);
 
   // Portfolio & Orders from server
-  const [cashUsd, setCashUsd] = useState(10000);
+  const [cashUsd, setCashUsd] = useState(0);
+  const [bankUsdBalance, setBankUsdBalance] = useState(0);
   const [assetsValueUsd, setAssetsValueUsd] = useState(0);
-  const [totalPortfolioUsd, setTotalPortfolioUsd] = useState(10000);
+  const [totalPortfolioUsd, setTotalPortfolioUsd] = useState(0);
   const [positions, setPositions] = useState<DemoPosition[]>([]);
   const [orders, setOrders] = useState<DemoOrderRecord[]>([]);
   const [loadingPortfolio, setLoadingPortfolio] = useState(true);
+
+  // Crypto Wallet Transfer modal
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [walletDirection, setWalletDirection] = useState<"deposit" | "withdraw">("deposit");
+  const [walletAmountInput, setWalletAmountInput] = useState("500");
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
 
   // Order form
   const [side, setSide] = useState<OrderSide>("buy");
@@ -174,9 +182,10 @@ export default function MercadosPage() {
       const res = await fetch("/api/mercados/orders", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setCashUsd(data.cashUsd ?? 10000);
+      setCashUsd(data.cashUsd ?? 0);
+      setBankUsdBalance(data.bankUsdBalance ?? 0);
       setAssetsValueUsd(data.assetsValueUsd ?? 0);
-      setTotalPortfolioUsd(data.totalPortfolioUsd ?? 10000);
+      setTotalPortfolioUsd(data.totalPortfolioUsd ?? 0);
       setPositions(data.positions ?? []);
       setOrders(data.orders ?? []);
     } finally {
@@ -242,6 +251,39 @@ export default function MercadosPage() {
   const feeUsd = grossUsd * 0.001;
   const totalEstimatedUsd = side === "buy" ? grossUsd + feeUsd : Math.max(0, grossUsd - feeUsd);
 
+  async function handleWalletTransfer() {
+    setWalletError(null);
+    const amountUsd = Number(walletAmountInput);
+    if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+      setWalletError("Introduz um montante válido.");
+      return;
+    }
+    setWalletLoading(true);
+    try {
+      const res = await fetch("/api/mercados/wallet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ direction: walletDirection, amountUsd }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setWalletError(data.error ?? "Erro ao transferir fundos.");
+        return;
+      }
+      if (data.portfolio) {
+        setCashUsd(data.portfolio.cashUsd);
+        setBankUsdBalance(data.portfolio.bankUsdBalance ?? 0);
+        setAssetsValueUsd(data.portfolio.assetsValueUsd);
+        setTotalPortfolioUsd(data.portfolio.totalPortfolioUsd);
+      }
+      setWalletModalOpen(false);
+    } catch {
+      setWalletError("Erro de rede ao transferir fundos.");
+    } finally {
+      setWalletLoading(false);
+    }
+  }
+
   async function handleSubmitOrder() {
     setOrderError(null);
     setOrderSuccess(null);
@@ -276,6 +318,7 @@ export default function MercadosPage() {
       }
       if (data.portfolio) {
         setCashUsd(data.portfolio.cashUsd);
+        setBankUsdBalance(data.portfolio.bankUsdBalance ?? 0);
         setAssetsValueUsd(data.portfolio.assetsValueUsd);
         setTotalPortfolioUsd(data.portfolio.totalPortfolioUsd);
         setPositions(data.portfolio.positions ?? []);
@@ -356,13 +399,26 @@ export default function MercadosPage() {
 
       {/* Portfolio Summary Strip */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Saldo Disponível (DEMO)
-          </p>
-          <p className="mt-1 tabular-nums text-lg font-bold text-[var(--text-primary)]">
-            {loadingPortfolio ? "…" : fmtUsd(cashUsd)}
-          </p>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Carteira Cripto (USD)
+            </p>
+            <p className="mt-1 tabular-nums text-lg font-bold text-[var(--text-primary)]">
+              {loadingPortfolio ? "…" : fmtUsd(cashUsd)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setWalletDirection("deposit");
+              setWalletError(null);
+              setWalletModalOpen(true);
+            }}
+            className="rounded-xl bg-[#B9FF00] px-3 py-1.5 text-xs font-bold text-[#050505] hover:opacity-90 transition-opacity shrink-0"
+          >
+            + Transferir
+          </button>
         </div>
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -635,14 +691,16 @@ export default function MercadosPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => {
-                  if (side === "buy" && totalEstimatedUsd > cashUsd) {
-                    window.location.href = "/app/adicionar";
+                  if (side === "buy" && (cashUsd <= 0 || totalEstimatedUsd > cashUsd)) {
+                    setWalletDirection("deposit");
+                    setWalletError(null);
+                    setWalletModalOpen(true);
                     return;
                   }
                   void handleSubmitOrder();
                 }}
                 className={`w-full rounded-xl py-2.5 text-sm font-bold transition-all disabled:opacity-50 ${
-                  side === "buy" && totalEstimatedUsd > cashUsd
+                  side === "buy" && (cashUsd <= 0 || totalEstimatedUsd > cashUsd)
                     ? "walk-plasma-error-btn"
                     : side === "buy"
                       ? "bg-[#B9FF00] text-[#050505]"
@@ -651,9 +709,11 @@ export default function MercadosPage() {
               >
                 {submitting
                   ? "A executar..."
-                  : side === "buy" && totalEstimatedUsd > cashUsd
-                    ? "Saldo insuficiente · Adicionar fundos DEMO"
-                    : `${side === "buy" ? "Comprar" : "Vender"} ${selectedAsset.symbol} (DEMO)`}
+                  : side === "buy" && cashUsd <= 0
+                    ? "Adicionar fundos da Conta Principal"
+                    : side === "buy" && totalEstimatedUsd > cashUsd
+                      ? "Saldo insuficiente · Transferir fundos"
+                      : `${side === "buy" ? "Comprar" : "Vender"} ${selectedAsset.symbol} (DEMO)`}
               </button>
             </div>
 
@@ -868,6 +928,105 @@ export default function MercadosPage() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Crypto Wallet Transfer Modal */}
+      {walletModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Transferir Fundos · Carteira Cripto
+              </h2>
+              <button
+                type="button"
+                onClick={() => setWalletModalOpen(false)}
+                className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg-secondary)] p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setWalletDirection("deposit");
+                  setWalletError(null);
+                }}
+                className={`rounded-lg py-2 transition-colors ${
+                  walletDirection === "deposit"
+                    ? "bg-[#B9FF00] text-[#050505]"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                Conta Principal → Cripto
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWalletDirection("withdraw");
+                  setWalletError(null);
+                }}
+                className={`rounded-lg py-2 transition-colors ${
+                  walletDirection === "withdraw"
+                    ? "bg-[#B9FF00] text-[#050505]"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                Cripto → Conta Principal
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl bg-[var(--bg-secondary)] p-3">
+                <p className="text-[var(--text-muted)]">Conta Principal (USD)</p>
+                <p className="mt-1 tabular-nums font-bold text-[var(--text-primary)]">
+                  {fmtUsd(bankUsdBalance)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[var(--bg-secondary)] p-3">
+                <p className="text-[var(--text-muted)]">Carteira Cripto (USD)</p>
+                <p className="mt-1 tabular-nums font-bold text-emerald-400">
+                  {fmtUsd(cashUsd)}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[var(--text-muted)]">
+                Montante (USD)
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                value={walletAmountInput}
+                onChange={(e) => setWalletAmountInput(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-2 text-sm tabular-nums text-[var(--text-primary)] outline-none focus:border-[#B9FF00]"
+              />
+            </div>
+
+            {walletError && (
+              <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400">
+                {walletError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={walletLoading}
+              onClick={() => void handleWalletTransfer()}
+              className="w-full rounded-xl bg-[#B9FF00] py-2.5 text-sm font-bold text-[#050505] hover:opacity-90 disabled:opacity-50"
+            >
+              {walletLoading
+                ? "A transferir..."
+                : walletDirection === "deposit"
+                  ? "Transferir para Carteira Cripto"
+                  : "Retirar para Conta Principal"}
+            </button>
           </div>
         </div>
       )}

@@ -41,8 +41,8 @@ export interface DemoOrderRecord {
   createdAt: string;
 }
 
-// Per-user DEMO portfolio store (starts with $10,000.00 DEMO cash)
-const userCashUsdStore = new Map<string, number>();
+// Per-user DEMO crypto wallet balance in cents (starts at $0.00 — user must fund from main USD account)
+const userCryptoWalletCentsStore = new Map<string, number>();
 const userPositionsStore = new Map<string, Map<string, DemoPosition>>();
 const userOrdersStore = new Map<string, DemoOrderRecord[]>();
 const idempotencyStore = new Map<string, DemoOrderRecord>();
@@ -57,7 +57,9 @@ function getUserUsdAccount(userId: string): { id: string; balanceMinor: number }
 
 export function getUserDemoPortfolio(userId: string) {
   const usdAccount = getUserUsdAccount(userId);
-  const cashUsd = usdAccount ? Number((usdAccount.balanceMinor / 100).toFixed(2)) : 0;
+  const bankUsdBalance = usdAccount ? Number((usdAccount.balanceMinor / 100).toFixed(2)) : 0;
+  const walletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
+  const cashUsd = Number((walletCents / 100).toFixed(2));
   const posMap = userPositionsStore.get(userId) ?? new Map<string, DemoPosition>();
   const orders = userOrdersStore.get(userId) ?? [];
 
@@ -82,6 +84,7 @@ export function getUserDemoPortfolio(userId: string) {
 
   return {
     cashUsd,
+    bankUsdBalance,
     assetsValueUsd,
     totalPortfolioUsd,
     positions,
@@ -89,6 +92,51 @@ export function getUserDemoPortfolio(userId: string) {
     demoMode: true as const,
     livePaymentsBlocked: LIVE_PAYMENTS_BLOCKED,
   };
+}
+
+export function transferBetweenBankAndCryptoWallet(
+  userId: string,
+  input: { direction: "deposit" | "withdraw"; amountUsd: number },
+) {
+  if (!Number.isFinite(input.amountUsd) || input.amountUsd <= 0) {
+    throw new Error("Montante inválido.");
+  }
+  const amountCents = Math.round(input.amountUsd * 100);
+  if (amountCents <= 0) {
+    throw new Error("Montante inválido.");
+  }
+
+  const usdAccount = getUserUsdAccount(userId);
+  if (!usdAccount) {
+    throw new Error("Conta bancária USD não encontrada.");
+  }
+
+  const db = getDb();
+  const currentWalletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
+
+  if (input.direction === "deposit") {
+    if (usdAccount.balanceMinor < amountCents) {
+      throw new Error("Saldo insuficiente na conta principal USD.");
+    }
+    const result = db
+      .prepare("UPDATE accounts SET balance_minor = balance_minor - ? WHERE id = ? AND balance_minor >= ?")
+      .run(amountCents, usdAccount.id, amountCents);
+    if (result.changes === 0) {
+      throw new Error("Saldo insuficiente na conta principal USD.");
+    }
+    userCryptoWalletCentsStore.set(userId, currentWalletCents + amountCents);
+  } else {
+    if (currentWalletCents < amountCents) {
+      throw new Error("Saldo insuficiente na carteira de criptomoedas.");
+    }
+    db.prepare("UPDATE accounts SET balance_minor = balance_minor + ? WHERE id = ?").run(
+      amountCents,
+      usdAccount.id,
+    );
+    userCryptoWalletCentsStore.set(userId, currentWalletCents - amountCents);
+  }
+
+  return getUserDemoPortfolio(userId);
 }
 
 export function executeDemoMarketOrder(
@@ -126,11 +174,7 @@ export function executeDemoMarketOrder(
   const grossUsd = input.quantity * execPrice;
   const feeUsd = Number((grossUsd * DEMO_FEE_RATE).toFixed(4));
 
-  const usdAccount = getUserUsdAccount(userId);
-  if (!usdAccount) {
-    throw new Error("Conta bancária USD não encontrada.");
-  }
-  const db = getDb();
+  const walletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
   let posMap = userPositionsStore.get(userId);
   if (!posMap) {
     posMap = new Map();
@@ -145,12 +189,12 @@ export function executeDemoMarketOrder(
 
   if (input.side === "buy") {
     const totalCostCents = Math.round((grossUsd + feeUsd) * 100);
-    if (usdAccount.balanceMinor < totalCostCents) {
-      throw new Error("Saldo bancário USD insuficiente para esta compra.");
+    if (walletCents < totalCostCents) {
+      throw new Error(
+        "Saldo insuficiente na carteira cripto. Transfira fundos da conta principal primeiro.",
+      );
     }
-    db.prepare(
-      "UPDATE accounts SET balance_minor = balance_minor - ? WHERE id = ? AND balance_minor >= ?",
-    ).run(totalCostCents, usdAccount.id, totalCostCents);
+    userCryptoWalletCentsStore.set(userId, walletCents - totalCostCents);
 
     const newQty = existing.quantity + input.quantity;
     const newAvgCost =
@@ -165,9 +209,7 @@ export function executeDemoMarketOrder(
       throw new Error("Quantidade insuficiente para venda DEMO.");
     }
     const netProceedsCents = Math.max(0, Math.round((grossUsd - feeUsd) * 100));
-    db.prepare(
-      "UPDATE accounts SET balance_minor = balance_minor + ? WHERE id = ?",
-    ).run(netProceedsCents, usdAccount.id);
+    userCryptoWalletCentsStore.set(userId, walletCents + netProceedsCents);
 
     const newQty = Number((existing.quantity - input.quantity).toFixed(8));
     posMap.set(asset.symbol, {
