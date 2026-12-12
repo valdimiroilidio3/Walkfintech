@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
+import {
+  getUserAccountByCurrency,
+  postBalancedLedgerEntries,
+} from "@/lib/services/ledger.service";
 
 export const LIVE_PAYMENTS_BLOCKED = true as const;
 export const DEMO_FEE_RATE = 0.001; // 0.1% simulated DEMO fee
@@ -41,43 +45,111 @@ export interface DemoOrderRecord {
   createdAt: string;
 }
 
-// Per-user DEMO crypto wallet balance in cents (starts at $0.00 — user must fund from main USD account)
-const userCryptoWalletCentsStore = new Map<string, number>();
-const userPositionsStore = new Map<string, Map<string, DemoPosition>>();
-const userOrdersStore = new Map<string, DemoOrderRecord[]>();
-const idempotencyStore = new Map<string, DemoOrderRecord>();
+function ensureMercadosTables() {
+  const db = getDb();
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS crypto_wallets (
+      user_id TEXT PRIMARY KEY,
+      balance_cents INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS crypto_positions (
+      user_id TEXT NOT NULL,
+      symbol TEXT NOT NULL,
+      quantity REAL NOT NULL DEFAULT 0,
+      avg_cost_usd REAL NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, symbol)
+    );
+    CREATE TABLE IF NOT EXISTS crypto_orders (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      symbol TEXT NOT NULL,
+      side TEXT NOT NULL,
+      order_type TEXT NOT NULL,
+      quantity REAL NOT NULL,
+      price_usd REAL NOT NULL,
+      fee_usd REAL NOT NULL,
+      total_usd REAL NOT NULL,
+      status TEXT NOT NULL,
+      idempotency_key TEXT UNIQUE,
+      created_at TEXT NOT NULL
+    );
+  `);
+}
 
-function getUserUsdAccount(userId: string): { id: string; balanceMinor: number } | null {
+function getCryptoWalletCents(userId: string): number {
+  ensureMercadosTables();
   const db = getDb();
   const row = db
-    .prepare("SELECT id, balance_minor FROM accounts WHERE user_id = ? AND currency = 'USD' LIMIT 1")
-    .get(userId) as { id: string; balance_minor: number } | undefined;
-  return row ? { id: row.id, balanceMinor: row.balance_minor } : null;
+    .prepare("SELECT balance_cents FROM crypto_wallets WHERE user_id = ?")
+    .get(userId) as { balance_cents: number } | undefined;
+  return row ? row.balance_cents : 0;
+}
+
+function getUserUsdAccount(userId: string): { id: string; balanceMinor: number } | null {
+  const acc = getUserAccountByCurrency(userId, "USD");
+  return acc ? { id: acc.id, balanceMinor: acc.balanceMinor } : null;
 }
 
 export function getUserDemoPortfolio(userId: string) {
+  ensureMercadosTables();
+  const db = getDb();
   const usdAccount = getUserUsdAccount(userId);
   const bankUsdBalance = usdAccount ? Number((usdAccount.balanceMinor / 100).toFixed(2)) : 0;
-  const walletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
+  const walletCents = getCryptoWalletCents(userId);
   const cashUsd = Number((walletCents / 100).toFixed(2));
-  const posMap = userPositionsStore.get(userId) ?? new Map<string, DemoPosition>();
-  const orders = userOrdersStore.get(userId) ?? [];
 
-  const positions = Array.from(posMap.values())
-    .filter((p) => p.quantity > 0)
-    .map((p) => {
-      const asset = DEMO_MARKET_ASSETS.find((a) => a.symbol === p.symbol);
-      const currentPrice = asset?.priceUsd ?? p.avgCostUsd;
-      const marketValueUsd = p.quantity * currentPrice;
-      const costBasisUsd = p.quantity * p.avgCostUsd;
-      const unrealizedPnlUsd = marketValueUsd - costBasisUsd;
-      return {
-        ...p,
-        currentPriceUsd: currentPrice,
-        marketValueUsd,
-        unrealizedPnlUsd,
-      };
-    });
+  const posRows = db
+    .prepare("SELECT symbol, quantity, avg_cost_usd FROM crypto_positions WHERE user_id = ? AND quantity > 0")
+    .all(userId) as Array<{ symbol: string; quantity: number; avg_cost_usd: number }>;
+
+  const orderRows = db
+    .prepare(
+      "SELECT id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, created_at FROM crypto_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+    )
+    .all(userId) as Array<{
+    id: string;
+    user_id: string;
+    symbol: string;
+    side: "buy" | "sell";
+    order_type: "market" | "limit";
+    quantity: number;
+    price_usd: number;
+    fee_usd: number;
+    total_usd: number;
+    status: "filled";
+    created_at: string;
+  }>;
+
+  const positions = posRows.map((p) => {
+    const asset = DEMO_MARKET_ASSETS.find((a) => a.symbol === p.symbol);
+    const currentPrice = asset?.priceUsd ?? p.avg_cost_usd;
+    const marketValueUsd = p.quantity * currentPrice;
+    const costBasisUsd = p.quantity * p.avg_cost_usd;
+    const unrealizedPnlUsd = marketValueUsd - costBasisUsd;
+    return {
+      symbol: p.symbol,
+      quantity: p.quantity,
+      avgCostUsd: p.avg_cost_usd,
+      currentPriceUsd: currentPrice,
+      marketValueUsd,
+      unrealizedPnlUsd,
+    };
+  });
+
+  const orders: DemoOrderRecord[] = orderRows.map((o) => ({
+    id: o.id,
+    userId: o.user_id,
+    symbol: o.symbol,
+    side: o.side,
+    orderType: o.order_type,
+    quantity: o.quantity,
+    priceUsd: o.price_usd,
+    feeUsd: o.fee_usd,
+    totalUsd: o.total_usd,
+    status: o.status,
+    createdAt: o.created_at,
+  }));
 
   const assetsValueUsd = positions.reduce((sum, p) => sum + p.marketValueUsd, 0);
   const totalPortfolioUsd = cashUsd + assetsValueUsd;
@@ -112,28 +184,79 @@ export function transferBetweenBankAndCryptoWallet(
   }
 
   const db = getDb();
-  const currentWalletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
+  ensureMercadosTables();
+  const now = new Date().toISOString();
 
-  if (input.direction === "deposit") {
-    if (usdAccount.balanceMinor < amountCents) {
-      throw new Error("Saldo insuficiente na conta principal USD.");
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const currentWalletCents = getCryptoWalletCents(userId);
+    if (input.direction === "deposit") {
+      if (usdAccount.balanceMinor < amountCents) {
+        throw new Error("Saldo insuficiente na conta principal USD.");
+      }
+      const txId = `tx_crypto_dep_${crypto.randomUUID()}`;
+      db.prepare(
+        "INSERT INTO transactions (id, user_id, account_id, reference, type, direction, category, status, amount_minor, currency, title, description, counterparty_name, created_at, updated_at) VALUES (?, ?, ?, ?, 'transfer', 'debit', 'transfer', 'completed', ?, 'USD', 'Carteira Cripto (DEMO)', 'Transferência da Conta Principal para Carteira Cripto', 'WALK Crypto Wallet (DEMO)', ?, ?)",
+      ).run(txId, userId, usdAccount.id, txId, amountCents, now, now);
+      postBalancedLedgerEntries(
+        db,
+        txId,
+        [
+          {
+            accountId: usdAccount.id,
+            systemAccountCode: null,
+            currency: "USD",
+            amountMinor: -amountCents,
+          },
+          {
+            accountId: null,
+            systemAccountCode: "DEMO_CRYPTO_VAULT_USD",
+            currency: "USD",
+            amountMinor: amountCents,
+          },
+        ],
+        now,
+      );
+      db.prepare(
+        "INSERT INTO crypto_wallets (user_id, balance_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET balance_cents = balance_cents + excluded.balance_cents, updated_at = excluded.updated_at",
+      ).run(userId, amountCents, now);
+    } else {
+      if (currentWalletCents < amountCents) {
+        throw new Error("Saldo insuficiente na carteira de criptomoedas.");
+      }
+      db.prepare("UPDATE crypto_wallets SET balance_cents = balance_cents - ?, updated_at = ? WHERE user_id = ?").run(
+        amountCents,
+        now,
+        userId,
+      );
+      const txId = `tx_crypto_wd_${crypto.randomUUID()}`;
+      db.prepare(
+        "INSERT INTO transactions (id, user_id, account_id, reference, type, direction, category, status, amount_minor, currency, title, description, counterparty_name, created_at, updated_at) VALUES (?, ?, ?, ?, 'transfer', 'credit', 'transfer', 'completed', ?, 'USD', 'Carteira Cripto (DEMO)', 'Levantamento da Carteira Cripto para Conta Principal', 'WALK Crypto Wallet (DEMO)', ?, ?)",
+      ).run(txId, userId, usdAccount.id, txId, amountCents, now, now);
+      postBalancedLedgerEntries(
+        db,
+        txId,
+        [
+          {
+            accountId: null,
+            systemAccountCode: "DEMO_CRYPTO_VAULT_USD",
+            currency: "USD",
+            amountMinor: -amountCents,
+          },
+          {
+            accountId: usdAccount.id,
+            systemAccountCode: null,
+            currency: "USD",
+            amountMinor: amountCents,
+          },
+        ],
+        now,
+      );
     }
-    const result = db
-      .prepare("UPDATE accounts SET balance_minor = balance_minor - ? WHERE id = ? AND balance_minor >= ?")
-      .run(amountCents, usdAccount.id, amountCents);
-    if (result.changes === 0) {
-      throw new Error("Saldo insuficiente na conta principal USD.");
-    }
-    userCryptoWalletCentsStore.set(userId, currentWalletCents + amountCents);
-  } else {
-    if (currentWalletCents < amountCents) {
-      throw new Error("Saldo insuficiente na carteira de criptomoedas.");
-    }
-    db.prepare("UPDATE accounts SET balance_minor = balance_minor + ? WHERE id = ?").run(
-      amountCents,
-      usdAccount.id,
-    );
-    userCryptoWalletCentsStore.set(userId, currentWalletCents - amountCents);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
   }
 
   return getUserDemoPortfolio(userId);
@@ -154,8 +277,44 @@ export function executeDemoMarketOrder(
     throw new Error("Configuração de segurança inválida.");
   }
 
-  if (input.idempotencyKey && idempotencyStore.has(input.idempotencyKey)) {
-    return idempotencyStore.get(input.idempotencyKey)!;
+  ensureMercadosTables();
+  const db = getDb();
+
+  if (input.idempotencyKey) {
+    const existingOrder = db
+      .prepare(
+        "SELECT id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, created_at FROM crypto_orders WHERE idempotency_key = ?",
+      )
+      .get(input.idempotencyKey) as
+      | {
+          id: string;
+          user_id: string;
+          symbol: string;
+          side: "buy" | "sell";
+          order_type: "market" | "limit";
+          quantity: number;
+          price_usd: number;
+          fee_usd: number;
+          total_usd: number;
+          status: "filled";
+          created_at: string;
+        }
+      | undefined;
+    if (existingOrder) {
+      return {
+        id: existingOrder.id,
+        userId: existingOrder.user_id,
+        symbol: existingOrder.symbol,
+        side: existingOrder.side,
+        orderType: existingOrder.order_type,
+        quantity: existingOrder.quantity,
+        priceUsd: existingOrder.price_usd,
+        feeUsd: existingOrder.fee_usd,
+        totalUsd: existingOrder.total_usd,
+        status: existingOrder.status,
+        createdAt: existingOrder.created_at,
+      };
+    }
   }
 
   const asset = DEMO_MARKET_ASSETS.find((a) => a.symbol === input.symbol);
@@ -174,51 +333,7 @@ export function executeDemoMarketOrder(
   const grossUsd = input.quantity * execPrice;
   const feeUsd = Number((grossUsd * DEMO_FEE_RATE).toFixed(4));
 
-  const walletCents = userCryptoWalletCentsStore.get(userId) ?? 0;
-  let posMap = userPositionsStore.get(userId);
-  if (!posMap) {
-    posMap = new Map();
-    userPositionsStore.set(userId, posMap);
-  }
-
-  const existing = posMap.get(asset.symbol) ?? {
-    symbol: asset.symbol,
-    quantity: 0,
-    avgCostUsd: 0,
-  };
-
-  if (input.side === "buy") {
-    const totalCostCents = Math.round((grossUsd + feeUsd) * 100);
-    if (walletCents < totalCostCents) {
-      throw new Error(
-        "Saldo insuficiente na carteira cripto. Transfira fundos da conta principal primeiro.",
-      );
-    }
-    userCryptoWalletCentsStore.set(userId, walletCents - totalCostCents);
-
-    const newQty = existing.quantity + input.quantity;
-    const newAvgCost =
-      (existing.quantity * existing.avgCostUsd + grossUsd) / newQty;
-    posMap.set(asset.symbol, {
-      symbol: asset.symbol,
-      quantity: Number(newQty.toFixed(8)),
-      avgCostUsd: Number(newAvgCost.toFixed(4)),
-    });
-  } else {
-    if (existing.quantity < input.quantity) {
-      throw new Error("Quantidade insuficiente para venda DEMO.");
-    }
-    const netProceedsCents = Math.max(0, Math.round((grossUsd - feeUsd) * 100));
-    userCryptoWalletCentsStore.set(userId, walletCents + netProceedsCents);
-
-    const newQty = Number((existing.quantity - input.quantity).toFixed(8));
-    posMap.set(asset.symbol, {
-      symbol: asset.symbol,
-      quantity: newQty,
-      avgCostUsd: newQty > 0 ? existing.avgCostUsd : 0,
-    });
-  }
-
+  const now = new Date().toISOString();
   const order: DemoOrderRecord = {
     id: `ord_${crypto.randomUUID()}`,
     userId,
@@ -230,15 +345,73 @@ export function executeDemoMarketOrder(
     feeUsd,
     totalUsd: Number((input.side === "buy" ? grossUsd + feeUsd : grossUsd - feeUsd).toFixed(2)),
     status: "filled",
-    createdAt: new Date().toISOString(),
+    createdAt: now,
   };
 
-  const orders = userOrdersStore.get(userId) ?? [];
-  orders.unshift(order);
-  userOrdersStore.set(userId, orders);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const walletCents = getCryptoWalletCents(userId);
+    const posRow = db
+      .prepare("SELECT quantity, avg_cost_usd FROM crypto_positions WHERE user_id = ? AND symbol = ?")
+      .get(userId, asset.symbol) as { quantity: number; avg_cost_usd: number } | undefined;
+    const existing = posRow
+      ? { symbol: asset.symbol, quantity: posRow.quantity, avgCostUsd: posRow.avg_cost_usd }
+      : { symbol: asset.symbol, quantity: 0, avgCostUsd: 0 };
 
-  if (input.idempotencyKey) {
-    idempotencyStore.set(input.idempotencyKey, order);
+    if (input.side === "buy") {
+      const totalCostCents = Math.round((grossUsd + feeUsd) * 100);
+      if (walletCents < totalCostCents) {
+        throw new Error(
+          "Saldo insuficiente na carteira cripto. Transfira fundos da conta principal primeiro.",
+        );
+      }
+      db.prepare("UPDATE crypto_wallets SET balance_cents = balance_cents - ?, updated_at = ? WHERE user_id = ?").run(
+        totalCostCents,
+        now,
+        userId,
+      );
+
+      const newQty = Number((existing.quantity + input.quantity).toFixed(8));
+      const newAvgCost = Number(((existing.quantity * existing.avgCostUsd + grossUsd) / newQty).toFixed(4));
+      db.prepare(
+        "INSERT INTO crypto_positions (user_id, symbol, quantity, avg_cost_usd) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, symbol) DO UPDATE SET quantity = excluded.quantity, avg_cost_usd = excluded.avg_cost_usd",
+      ).run(userId, asset.symbol, newQty, newAvgCost);
+    } else {
+      if (existing.quantity < input.quantity) {
+        throw new Error("Quantidade insuficiente para venda DEMO.");
+      }
+      const netProceedsCents = Math.max(0, Math.round((grossUsd - feeUsd) * 100));
+      db.prepare(
+        "INSERT INTO crypto_wallets (user_id, balance_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET balance_cents = balance_cents + excluded.balance_cents, updated_at = excluded.updated_at",
+      ).run(userId, netProceedsCents, now);
+
+      const newQty = Number((existing.quantity - input.quantity).toFixed(8));
+      const newAvgCost = newQty > 0 ? existing.avgCostUsd : 0;
+      db.prepare(
+        "INSERT INTO crypto_positions (user_id, symbol, quantity, avg_cost_usd) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, symbol) DO UPDATE SET quantity = excluded.quantity, avg_cost_usd = excluded.avg_cost_usd",
+      ).run(userId, asset.symbol, newQty, newAvgCost);
+    }
+
+    db.prepare(
+      "INSERT INTO crypto_orders (id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, idempotency_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(
+      order.id,
+      order.userId,
+      order.symbol,
+      order.side,
+      order.orderType,
+      order.quantity,
+      order.priceUsd,
+      order.feeUsd,
+      order.totalUsd,
+      order.status,
+      input.idempotencyKey ?? null,
+      order.createdAt,
+    );
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
   }
 
   return order;
