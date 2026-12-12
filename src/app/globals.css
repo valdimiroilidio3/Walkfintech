@@ -393,19 +393,33 @@ html.walk-theme-transitioning .walk-app-shell nav {
 }
 
 [data-visual-style="liquid-glass"] .walk-card-surface,
-[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl {
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] aside,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] header,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] nav,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] button,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] input,
+[data-visual-style="liquid-glass"] [data-theme-scope="app"] select {
+  backdrop-filter: blur(26px) saturate(1.55);
+  -webkit-backdrop-filter: blur(26px) saturate(1.55);
 }
 
-html.dark[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl {
-  background-color: rgba(18, 28, 24, 0.62);
-  border-color: rgba(255, 255, 255, 0.14);
+html.dark[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl,
+html.dark[data-visual-style="liquid-glass"] [data-theme-scope="app"] aside,
+html.dark[data-visual-style="liquid-glass"] [data-theme-scope="app"] header,
+html.dark[data-visual-style="liquid-glass"] [data-theme-scope="app"] nav {
+  background-color: rgba(16, 26, 22, 0.56);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
-html:not(.dark)[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl {
-  background-color: rgba(255, 255, 255, 0.72);
-  border-color: rgba(15, 23, 42, 0.10);
+html:not(.dark)[data-visual-style="liquid-glass"] [data-theme-scope="app"] .rounded-2xl,
+html:not(.dark)[data-visual-style="liquid-glass"] [data-theme-scope="app"] aside,
+html:not(.dark)[data-visual-style="liquid-glass"] [data-theme-scope="app"] header,
+html:not(.dark)[data-theme-scope="app"] [data-visual-style="liquid-glass"] nav {
+  background-color: rgba(255, 255, 255, 0.66);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 10px 28px rgba(15, 23, 42, 0.08);
 }
 
 [data-visual-style="obsidian"] {
