@@ -178,15 +178,33 @@ export function WalkEditorialBenefitsSection() {
                       className="pointer-events-none absolute -bottom-2.5 left-4 right-4 h-12 rounded-[22px] bg-[#003328]/80 -rotate-[3.5deg] transition-transform duration-500 ease-out group-hover:-rotate-[1.5deg]"
                     />
 
-                    {/* Main Metallic Lime-Green WALK Card */}
+                    {/* Main Satin Metallic Lime-Green WALK Card */}
                     <div
-                      className="relative aspect-[1.68/1] w-full overflow-hidden rounded-[22px] p-4 sm:p-6 flex flex-col justify-between -rotate-[2.8deg] transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-[0.8deg]"
+                      onPointerMove={(e) => {
+                        if (prefersReducedMotion || e.pointerType === "touch") return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / rect.width;
+                        const y = (e.clientY - rect.top) / rect.height;
+                        e.currentTarget.style.setProperty("--rx", `${((0.5 - y) * 9).toFixed(2)}deg`);
+                        e.currentTarget.style.setProperty("--ry", `${((x - 0.5) * 11).toFixed(2)}deg`);
+                        e.currentTarget.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
+                        e.currentTarget.style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+                      }}
+                      onPointerLeave={(e) => {
+                        e.currentTarget.style.setProperty("--rx", "0deg");
+                        e.currentTarget.style.setProperty("--ry", "0deg");
+                        e.currentTarget.style.setProperty("--gx", "50%");
+                        e.currentTarget.style.setProperty("--gy", "50%");
+                      }}
+                      className="relative aspect-[1.586/1] w-full overflow-hidden rounded-[22px] p-4 sm:p-6 flex flex-col justify-between -rotate-[2.4deg] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:-rotate-[0.6deg]"
                       style={{
+                        transform: "rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))",
+                        transformStyle: "preserve-3d",
                         background:
-                          "linear-gradient(128deg, #D5FF4D 0%, #B9FF00 38%, #7FD616 74%, #0D3A24 100%)",
-                        border: "1px solid rgba(255, 255, 255, 0.55)",
+                          "radial-gradient(circle at var(--gx, 28%) var(--gy, 22%), rgba(255, 255, 255, 0.28) 0%, transparent 52%), linear-gradient(128deg, #D9FF54 0%, #B9FF00 38%, #89DA1A 74%, #17482B 100%)",
+                        border: "1px solid rgba(255, 255, 255, 0.58)",
                         boxShadow:
-                          "0 30px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.62)",
+                          "0 28px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 -1px 0 rgba(8, 10, 8, 0.22)",
                       }}
                     >
                       {/* Animated metallic specular reflection sheen */}
@@ -255,16 +273,32 @@ export function WalkEditorialBenefitsSection() {
                         </svg>
                       </div>
 
-                      {/* Card Middle: Brushed Metallic EMV Chip */}
+                      {/* Card Middle: Recessed Brushed Metallic EMV Chip */}
                       <div className="relative z-10 flex items-center justify-between">
                         <div
-                          className="h-7 w-10 rounded-[6px] border border-[#080A08]/25"
+                          className="relative flex h-7 w-10 items-center justify-center rounded-[6px] border border-[#080A08]/30 shadow-[inset_0_1px_2px_rgba(0,0,0,0.22),0_1px_0_rgba(255,255,255,0.45)]"
                           style={{
                             background:
-                              "linear-gradient(135deg, #F3F7E4 0%, #C7D4B6 48%, #8EA17D 100%)",
+                              "linear-gradient(135deg, #F4F7E8 0%, #CBD6BA 50%, #92A482 100%)",
                           }}
-                        />
-                        <span className="rounded-full bg-[#080A08]/85 px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#B9FF00]">
+                        >
+                          <svg
+                            viewBox="0 0 36 26"
+                            className="h-5 w-8 text-[#080A08]/35"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          >
+                            <rect x="2" y="2" width="32" height="22" rx="3" />
+                            <line x1="12" y1="2" x2="12" y2="24" />
+                            <line x1="24" y1="2" x2="24" y2="24" />
+                            <line x1="2" y1="10" x2="12" y2="10" />
+                            <line x1="24" y1="10" x2="34" y2="10" />
+                            <line x1="2" y1="16" x2="12" y2="16" />
+                            <line x1="24" y1="16" x2="34" y2="16" />
+                          </svg>
+                        </div>
+                        <span className="rounded-full bg-[#080A08]/88 px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#B9FF00] shadow-sm">
                           Multimoeda
                         </span>
                       </div>
