@@ -38,13 +38,15 @@ export async function POST(request: NextRequest) {
   if (blocked) return blocked;
 
   // A real account must survive the request that created it. On ephemeral
-  // storage the row would vanish with the instance, so nothing is created.
-  const persistence = assertAccountPersistence();
-  if (!persistence.ok) {
-    return NextResponse.json(
-      { error: persistence.message, code: "PERSISTENCE_NOT_CONFIGURED" },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
+  // storage without PostgreSQL, nothing is created.
+  if (!resolvePostgresConnectionString().url) {
+    const persistence = assertAccountPersistence();
+    if (!persistence.ok) {
+      return NextResponse.json(
+        { error: persistence.message, code: "PERSISTENCE_NOT_CONFIGURED" },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
+    }
   }
 
   try {
