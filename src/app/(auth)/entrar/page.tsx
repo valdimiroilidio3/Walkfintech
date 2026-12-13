@@ -49,7 +49,12 @@ export default async function EntrarPage({
       : null;
 
   if (!expired && !demo && !linkPending && !oauthError && !resetPin) {
-    const ctx = await getAuthenticatedContext();
+    let ctx = null;
+    try {
+      ctx = await getAuthenticatedContext();
+    } catch {
+      ctx = null;
+    }
     if (ctx) {
       redirect(
         ctx.user.onboardingCompleted ? safeNext || "/app" : "/onboarding"
@@ -57,8 +62,23 @@ export default async function EntrarPage({
     }
   }
 
-  const providers = getAuthProvidersStatus();
-  const quickCtx = await getServerQuickAccessContext();
+  let providers: ReturnType<typeof getAuthProvidersStatus> = {
+    google: { configured: false, label: "Google" },
+    apple: { configured: false, label: "Apple" },
+    email: { configured: true, transactionalEmailConfigured: false },
+  };
+  try {
+    providers = getAuthProvidersStatus();
+  } catch {
+    // Fallback if provider status lookup fails
+  }
+
+  let quickCtx = null;
+  try {
+    quickCtx = await getServerQuickAccessContext();
+  } catch {
+    quickCtx = null;
+  }
 
   if (quickCtx && !expired && !demo && !linkPending && !oauthError && !resetPin) {
     redirect("/pin");
