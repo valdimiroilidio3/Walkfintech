@@ -9,6 +9,7 @@ import {
   setSessionCookie,
 } from "@/lib/api-helpers";
 import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { authenticateUser } from "@/lib/services/auth.service";
 import { authenticateUserPg, createSessionForUserPg } from "@/lib/services/auth-pg.service";
 import { authenticateIdentity } from "@/lib/services/identity.service";
 import { getQuickAccessContext } from "@/lib/services/pin.service";
@@ -47,13 +48,21 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
-    const result = await authenticateIdentity({
-      email: parsed.data.identifier,
-      password: parsed.data.password,
-      rememberMe: parsed.data.rememberMe,
-      ipAddress,
-      userAgent,
-    });
+    const result = isDemoWalkAccount
+      ? authenticateUser({
+          email: parsed.data.identifier,
+          password: parsed.data.password,
+          rememberMe: parsed.data.rememberMe,
+          ipAddress,
+          userAgent,
+        })
+      : await authenticateIdentity({
+          email: parsed.data.identifier,
+          password: parsed.data.password,
+          rememberMe: parsed.data.rememberMe,
+          ipAddress,
+          userAgent,
+        });
 
     // Strict session rotation: revoke any prior session cookie carried by the browser
     await revokeExistingRequestSession(request);
