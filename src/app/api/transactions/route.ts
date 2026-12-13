@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/api-helpers";
+import { requireIdentityAuth } from "@/lib/api-helpers";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import {
   exportTransactionsCsv,
   listUserTransactions,
 } from "@/lib/services/ledger.service";
+import { listUserTransactionsPg } from "@/lib/services/ledger-pg.service";
 import type {
   CurrencyCode,
   TransactionCategory,
@@ -12,7 +14,7 @@ import type {
 } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);
@@ -42,10 +44,12 @@ export async function GET(request: NextRequest) {
         : 20,
   };
 
-  const result = listUserTransactions(auth.user.id, filters);
+  const result = resolvePostgresConnectionString().url
+    ? await listUserTransactionsPg(auth.user.id, filters.page, filters.pageSize)
+    : listUserTransactions(auth.user.id, filters);
 
   if (format === "csv") {
-    const csv = exportTransactionsCsv(result.items);
+    const csv = exportTransactionsCsv(result.items as Parameters<typeof exportTransactionsCsv>[0]);
     return new NextResponse(csv, {
       status: 200,
       headers: {

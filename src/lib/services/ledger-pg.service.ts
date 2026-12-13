@@ -147,3 +147,90 @@ export async function creditSyntheticDemoFundsPg(params: {
     };
   });
 }
+
+export interface PgTransactionItem {
+  id: string;
+  userId: string;
+  accountId: string;
+  reference: string;
+  type: string;
+  direction: "credit" | "debit";
+  category: string;
+  status: string;
+  amountMinor: number;
+  currency: CurrencyCode;
+  title: string;
+  description: string;
+  counterpartyName: string | null;
+  createdAt: string;
+}
+
+export async function listUserTransactionsPg(
+  userId: string,
+  page = 1,
+  pageSize = 20,
+): Promise<{
+  items: PgTransactionItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}> {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
+  const offset = (safePage - 1) * safeSize;
+
+  const countRes = await queryPostgres<{ total: string | number }>(
+    "SELECT COUNT(*)::int AS total FROM transactions WHERE user_id = $1",
+    [userId],
+  );
+  const total = Number(countRes.rows[0]?.total ?? 0);
+
+  const res = await queryPostgres<{
+    id: string;
+    user_id: string;
+    account_id: string;
+    reference: string;
+    type: string;
+    direction: "credit" | "debit";
+    category: string;
+    status: string;
+    amount_minor: string | number;
+    currency: CurrencyCode;
+    title: string;
+    description: string;
+    counterparty_name: string | null;
+    created_at: string;
+  }>(
+    `SELECT id, user_id, account_id, reference, type, direction, category, status,
+            amount_minor, currency, title, description, counterparty_name, created_at
+     FROM transactions
+     WHERE user_id = $1
+     ORDER BY created_at DESC
+     LIMIT $2 OFFSET $3`,
+    [userId, safeSize, offset],
+  );
+
+  return {
+    items: res.rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      accountId: r.account_id,
+      reference: r.reference,
+      type: r.type,
+      direction: r.direction,
+      category: r.category,
+      status: r.status,
+      amountMinor: Number(r.amount_minor),
+      currency: r.currency,
+      title: r.title,
+      description: r.description,
+      counterpartyName: r.counterparty_name,
+      createdAt: new Date(r.created_at).toISOString(),
+    })),
+    total,
+    page: safePage,
+    pageSize: safeSize,
+    totalPages: Math.max(1, Math.ceil(total / safeSize)),
+  };
+}
