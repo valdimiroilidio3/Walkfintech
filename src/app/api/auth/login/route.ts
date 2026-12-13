@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (err) {
     const message =
-      err instanceof Error && /e-mail|palavra-passe|conta foi encerrada/i.test(err.message)
+      err instanceof Error && err.message.trim()
         ? err.message
         : "Não foi possível iniciar sessão neste momento.";
     return jsonError(message, 401);
