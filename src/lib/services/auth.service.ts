@@ -476,12 +476,16 @@ export async function getAuthenticatedContext(): Promise<{
     const { getSessionByRawTokenPg } = await import("@/lib/services/auth-pg.service");
     const pgSession = await getSessionByRawTokenPg(rawToken);
     if (pgSession) {
+      const [firstName = "Utilizador", ...restName] = (pgSession.user.fullName || "Utilizador").trim().split(/\s+/);
       return {
         sessionId: pgSession.sessionId,
         user: {
           ...pgSession.user,
+          firstName,
+          lastName: restName.join(" "),
           role: "user",
           preferredCurrency: pgSession.user.preferredCurrency,
+          displayCurrency: pgSession.user.preferredCurrency,
           onboardingCompleted: true,
           onboardingStep: "done",
           kycStatus: "approved",
