@@ -15,7 +15,16 @@ export default async function AuthenticatedAppLayout({
 }: {
   children: ReactNode;
 }) {
-  const ctx = await getAuthenticatedContext();
+  let ctx = null;
+  try {
+    ctx = await getAuthenticatedContext();
+  } catch (err) {
+    console.error(
+      "AppLayout auth context error:",
+      err instanceof Error ? err.message : "unknown_error",
+    );
+    ctx = null;
+  }
   if (!ctx) {
     const requestHeaders = await headers();
     if (!shouldUseIframeAuthGate(requestHeaders)) {
