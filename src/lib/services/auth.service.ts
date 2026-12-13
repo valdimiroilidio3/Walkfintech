@@ -493,7 +493,6 @@ export async function getAuthenticatedContext(): Promise<{
         } as unknown as UserProfile,
       };
     }
-    return null;
   }
   return getSessionByRawToken(rawToken);
 }

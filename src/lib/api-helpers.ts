@@ -187,14 +187,6 @@ export async function requireIdentityAuth(request: NextRequest): Promise<
         } as unknown as UserProfile,
       };
     }
-    return {
-      ok: false,
-      response: jsonError(
-        "Sessão expirada ou inexistente. Inicia sessão novamente.",
-        401,
-        { code: "SESSION_EXPIRED" }
-      ),
-    };
   }
   const ctx = await sessionIdentity(rawToken);
   if (!ctx) {
