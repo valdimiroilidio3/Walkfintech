@@ -267,7 +267,7 @@ describe("Public Landing Page — Premium Cinematic Redesign, Honesty & Accessib
     const card2Start = benefitsHtml.indexOf('data-testid="walk-card-multicurrency"');
     const card1Html = benefitsHtml.slice(card1Start, card2Start);
     expect(card1Html).toContain("walk-card1-studio");
-    expect(card1Html).toContain("linear-gradient(128deg, #D5FF4D");
+    expect(card1Html).toContain("linear-gradient(128deg, #D9FF54");
     expect(card1Html).not.toMatch(/smartphone|iphone|phone-frame|telem[óo]vel/i);
 
     // Card 2 orbital currency tokens

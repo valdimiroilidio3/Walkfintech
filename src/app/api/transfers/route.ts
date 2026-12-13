@@ -4,10 +4,15 @@ import {
   jsonError,
   requireIdentityAuth,
 } from "@/lib/api-helpers";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import {
-  createTransferForStore,
-  lookupTransferByIdempotencyKeyForStore,
+  createTransfer,
+  lookupTransferByIdempotencyKey,
 } from "@/lib/services/transfer.service";
+import {
+  createTransferPg,
+  lookupTransferByIdempotencyKeyPg,
+} from "@/lib/services/transfer-pg.service";
 import { transferCreateSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -20,7 +25,9 @@ export async function GET(request: NextRequest) {
     return jsonError("Parâmetro idempotencyKey obrigatório.", 400);
   }
 
-  const result = await lookupTransferByIdempotencyKeyForStore(auth.user.id, idempotencyKey);
+  const result = resolvePostgresConnectionString().url
+    ? await lookupTransferByIdempotencyKeyPg(auth.user.id, idempotencyKey)
+    : lookupTransferByIdempotencyKey(auth.user.id, idempotencyKey);
   if (!result) {
     return NextResponse.json({ found: false, result: null }, { status: 200 });
   }
@@ -46,11 +53,17 @@ export async function POST(request: NextRequest) {
     }
 
     const idempotencyKey = request.headers.get("idempotency-key");
-    const result = await createTransferForStore({
-      userId: auth.user.id,
-      ...parsed.data,
-      idempotencyKey,
-    });
+    const result = resolvePostgresConnectionString().url
+      ? await createTransferPg({
+          userId: auth.user.id,
+          ...parsed.data,
+          idempotencyKey,
+        })
+      : createTransfer({
+          userId: auth.user.id,
+          ...parsed.data,
+          idempotencyKey,
+        });
 
     const status = result.uncertainTimeout ? 202 : 200;
     return NextResponse.json({ result }, { status });

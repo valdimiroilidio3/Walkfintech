@@ -471,9 +471,30 @@ export async function getAuthenticatedContext(): Promise<{
 } | null> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const { identityStoreIsPostgres, pgSessionByRawToken } =
-    await import("../db/identity.repository");
-  if (identityStoreIsPostgres()) return pgSessionByRawToken(rawToken);
+  const { resolvePostgresConnectionString } = await import("@/lib/db/postgres");
+  if (resolvePostgresConnectionString().url) {
+    const { getSessionByRawTokenPg } = await import("@/lib/services/auth-pg.service");
+    const pgSession = await getSessionByRawTokenPg(rawToken);
+    if (pgSession) {
+      const [firstName = "Utilizador", ...restName] = (pgSession.user.fullName || "Utilizador").trim().split(/\s+/);
+      return {
+        sessionId: pgSession.sessionId,
+        user: {
+          ...pgSession.user,
+          firstName,
+          lastName: restName.join(" "),
+          role: "user",
+          preferredCurrency: pgSession.user.preferredCurrency,
+          displayCurrency: pgSession.user.preferredCurrency,
+          onboardingCompleted: true,
+          onboardingStep: "done",
+          kycStatus: "approved",
+          pinSet: false,
+        } as unknown as UserProfile,
+      };
+    }
+    return null;
+  }
   return getSessionByRawToken(rawToken);
 }
 

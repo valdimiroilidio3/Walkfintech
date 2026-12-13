@@ -299,13 +299,13 @@ export default function DashboardPage() {
       {/* 2. Área principal de saldo com gradiente suave WALK */}
       <motion.section
         aria-label="Saldo principal"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: "easeOut" }}
-        className="relative overflow-hidden rounded-3xl border border-walk-border/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(0,51,40,0.05)]"
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="relative overflow-hidden rounded-3xl border border-walk-border/70 p-5 sm:p-6 shadow-[0_12px_36px_rgba(0,51,40,0.08)]"
         style={{
           background:
-            "linear-gradient(135deg, rgba(0, 133, 66, 0.16) 0%, rgba(0, 51, 40, 0.07) 52%, rgba(233, 239, 234, 0.92) 100%)",
+            "radial-gradient(circle at 88% 14%, rgba(163, 230, 53, 0.22) 0%, transparent 42%), linear-gradient(135deg, rgba(0, 133, 66, 0.16) 0%, rgba(0, 51, 40, 0.08) 52%, rgba(233, 239, 234, 0.94) 100%)",
         }}
       >
         <div className="flex items-center justify-between gap-3">

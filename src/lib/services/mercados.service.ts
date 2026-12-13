@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
 import {
+  queryPostgres,
+  resolvePostgresConnectionString,
+  withPostgresTransaction,
+} from "@/lib/db/postgres";
+import {
   getUserAccountByCurrency,
   postBalancedLedgerEntries,
 } from "@/lib/services/ledger.service";
@@ -91,23 +96,14 @@ function getUserUsdAccount(userId: string): { id: string; balanceMinor: number }
   return acc ? { id: acc.id, balanceMinor: acc.balanceMinor } : null;
 }
 
-export function getUserDemoPortfolio(userId: string) {
-  ensureMercadosTables();
-  const db = getDb();
+export async function getUserDemoPortfolio(userId: string) {
+  const usePg = Boolean(resolvePostgresConnectionString().url);
   const usdAccount = getUserUsdAccount(userId);
   const bankUsdBalance = usdAccount ? Number((usdAccount.balanceMinor / 100).toFixed(2)) : 0;
-  const walletCents = getCryptoWalletCents(userId);
-  const cashUsd = Number((walletCents / 100).toFixed(2));
 
-  const posRows = db
-    .prepare("SELECT symbol, quantity, avg_cost_usd FROM crypto_positions WHERE user_id = ? AND quantity > 0")
-    .all(userId) as Array<{ symbol: string; quantity: number; avg_cost_usd: number }>;
-
-  const orderRows = db
-    .prepare(
-      "SELECT id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, created_at FROM crypto_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
-    )
-    .all(userId) as Array<{
+  let walletCents = 0;
+  let posRows: Array<{ symbol: string; quantity: number; avg_cost_usd: number }> = [];
+  let orderRows: Array<{
     id: string;
     user_id: string;
     symbol: string;
@@ -119,7 +115,64 @@ export function getUserDemoPortfolio(userId: string) {
     total_usd: number;
     status: "filled";
     created_at: string;
-  }>;
+  }> = [];
+
+  if (usePg) {
+    const wRes = await queryPostgres<{ balance_cents: string | number }>(
+      "SELECT balance_cents FROM crypto_wallets WHERE user_id = $1",
+      [userId],
+    );
+    walletCents = wRes.rows[0] ? Number(wRes.rows[0].balance_cents) : 0;
+
+    const pRes = await queryPostgres<{ symbol: string; quantity: number; avg_cost_usd: number }>(
+      "SELECT symbol, quantity, avg_cost_usd FROM crypto_positions WHERE user_id = $1 AND quantity > 0",
+      [userId],
+    );
+    posRows = pRes.rows.map((r) => ({
+      symbol: r.symbol,
+      quantity: Number(r.quantity),
+      avg_cost_usd: Number(r.avg_cost_usd),
+    }));
+
+    const oRes = await queryPostgres<{
+      id: string;
+      user_id: string;
+      symbol: string;
+      side: "buy" | "sell";
+      order_type: "market" | "limit";
+      quantity: number;
+      price_usd: number;
+      fee_usd: number;
+      total_usd: number;
+      status: "filled";
+      created_at: string;
+    }>(
+      "SELECT id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, created_at FROM crypto_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+      [userId],
+    );
+    orderRows = oRes.rows.map((o) => ({
+      ...o,
+      quantity: Number(o.quantity),
+      price_usd: Number(o.price_usd),
+      fee_usd: Number(o.fee_usd),
+      total_usd: Number(o.total_usd),
+      created_at: new Date(o.created_at).toISOString(),
+    }));
+  } else {
+    ensureMercadosTables();
+    const db = getDb();
+    walletCents = getCryptoWalletCents(userId);
+    posRows = db
+      .prepare("SELECT symbol, quantity, avg_cost_usd FROM crypto_positions WHERE user_id = ? AND quantity > 0")
+      .all(userId) as Array<{ symbol: string; quantity: number; avg_cost_usd: number }>;
+    orderRows = db
+      .prepare(
+        "SELECT id, user_id, symbol, side, order_type, quantity, price_usd, fee_usd, total_usd, status, created_at FROM crypto_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+      )
+      .all(userId) as typeof orderRows;
+  }
+
+  const cashUsd = Number((walletCents / 100).toFixed(2));
 
   const positions = posRows.map((p) => {
     const asset = DEMO_MARKET_ASSETS.find((a) => a.symbol === p.symbol);
@@ -166,7 +219,7 @@ export function getUserDemoPortfolio(userId: string) {
   };
 }
 
-export function transferBetweenBankAndCryptoWallet(
+export async function transferBetweenBankAndCryptoWallet(
   userId: string,
   input: { direction: "deposit" | "withdraw"; amountUsd: number },
 ) {
@@ -183,9 +236,40 @@ export function transferBetweenBankAndCryptoWallet(
     throw new Error("Conta bancária USD não encontrada.");
   }
 
+  const usePg = Boolean(resolvePostgresConnectionString().url);
+  const now = new Date().toISOString();
+
+  if (usePg) {
+    await withPostgresTransaction(async (client) => {
+      const wRes = await client.query<{ balance_cents: string | number }>(
+        "SELECT balance_cents FROM crypto_wallets WHERE user_id = $1 FOR UPDATE",
+        [userId],
+      );
+      const currentWalletCents = wRes.rows[0] ? Number(wRes.rows[0].balance_cents) : 0;
+
+      if (input.direction === "deposit") {
+        if (usdAccount.balanceMinor < amountCents) {
+          throw new Error("Saldo insuficiente na conta principal USD.");
+        }
+        await client.query(
+          "INSERT INTO crypto_wallets (user_id, balance_cents, updated_at) VALUES ($1, $2, $3) ON CONFLICT(user_id) DO UPDATE SET balance_cents = crypto_wallets.balance_cents + EXCLUDED.balance_cents, updated_at = EXCLUDED.updated_at",
+          [userId, amountCents, now],
+        );
+      } else {
+        if (currentWalletCents < amountCents) {
+          throw new Error("Saldo insuficiente na carteira de criptomoedas.");
+        }
+        await client.query(
+          "UPDATE crypto_wallets SET balance_cents = balance_cents - $1, updated_at = $2 WHERE user_id = $3",
+          [amountCents, now, userId],
+        );
+      }
+    });
+    return getUserDemoPortfolio(userId);
+  }
+
   const db = getDb();
   ensureMercadosTables();
-  const now = new Date().toISOString();
 
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -262,7 +346,7 @@ export function transferBetweenBankAndCryptoWallet(
   return getUserDemoPortfolio(userId);
 }
 
-export function executeDemoMarketOrder(
+export async function executeDemoMarketOrder(
   userId: string,
   input: {
     symbol: string;
@@ -272,7 +356,7 @@ export function executeDemoMarketOrder(
     limitPriceUsd?: number;
     idempotencyKey?: string;
   },
-): DemoOrderRecord {
+): Promise<DemoOrderRecord> {
   if (!LIVE_PAYMENTS_BLOCKED) {
     throw new Error("Configuração de segurança inválida.");
   }

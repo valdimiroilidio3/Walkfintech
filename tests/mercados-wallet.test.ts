@@ -33,33 +33,33 @@ function createTestUserWithUsdAccount(balanceUsd: number) {
 }
 
 describe("Mercados Crypto Wallet & SQLite Persistence", () => {
-  it("starts crypto wallet at $0.00 and blocks buying before funding from main USD account", () => {
+  it("starts crypto wallet at $0.00 and blocks buying before funding from main USD account", async () => {
     const { userId } = createTestUserWithUsdAccount(1000);
-    const initial = getUserDemoPortfolio(userId);
+    const initial = await getUserDemoPortfolio(userId);
     expect(initial.cashUsd).toBe(0);
     expect(initial.bankUsdBalance).toBe(1000);
 
-    expect(() =>
+    await expect(
       executeDemoMarketOrder(userId, {
         symbol: "BTC",
         side: "buy",
         orderType: "market",
         quantity: 0.001,
       }),
-    ).toThrow(/Saldo insuficiente na carteira cripto/i);
+    ).rejects.toThrow(/Saldo insuficiente na carteira cripto/i);
   });
 
-  it("transfers funds between main USD account and crypto wallet, executes order, and withdraws back", () => {
+  it("transfers funds between main USD account and crypto wallet, executes order, and withdraws back", async () => {
     const { userId } = createTestUserWithUsdAccount(1000);
 
-    const funded = transferBetweenBankAndCryptoWallet(userId, {
+    const funded = await transferBetweenBankAndCryptoWallet(userId, {
       direction: "deposit",
       amountUsd: 500,
     });
     expect(funded.cashUsd).toBe(500);
     expect(funded.bankUsdBalance).toBe(500);
 
-    const order = executeDemoMarketOrder(userId, {
+    const order = await executeDemoMarketOrder(userId, {
       symbol: "SOL",
       side: "buy",
       orderType: "market",
@@ -69,12 +69,12 @@ describe("Mercados Crypto Wallet & SQLite Persistence", () => {
     expect(order.symbol).toBe("SOL");
     expect(order.status).toBe("filled");
 
-    const afterOrder = getUserDemoPortfolio(userId);
+    const afterOrder = await getUserDemoPortfolio(userId);
     expect(afterOrder.positions.length).toBe(1);
     expect(afterOrder.positions[0].symbol).toBe("SOL");
     expect(afterOrder.orders.length).toBe(1);
 
-    const withdrawn = transferBetweenBankAndCryptoWallet(userId, {
+    const withdrawn = await transferBetweenBankAndCryptoWallet(userId, {
       direction: "withdraw",
       amountUsd: 100,
     });

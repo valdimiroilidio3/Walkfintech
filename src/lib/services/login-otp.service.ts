@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
+import { queryPostgres, resolvePostgresConnectionString } from "@/lib/db/postgres";
 
 export const LOGIN_OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 export const LOGIN_OTP_MAX_ATTEMPTS = 5;

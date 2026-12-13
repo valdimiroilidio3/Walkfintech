@@ -8,6 +8,8 @@ import {
   revokeExistingRequestSession,
   setSessionCookie,
 } from "@/lib/api-helpers";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { authenticateUserPg, createSessionForUserPg } from "@/lib/services/auth-pg.service";
 import { authenticateIdentity } from "@/lib/services/identity.service";
 import { getQuickAccessContext } from "@/lib/services/pin.service";
 import { loginSchema } from "@/lib/validation";
@@ -27,6 +29,23 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
+    if (resolvePostgresConnectionString().url) {
+      const pgAuth = await authenticateUserPg({
+        identifier: parsed.data.identifier,
+        password: parsed.data.password,
+      });
+      if (!pgAuth) {
+        return jsonError("Credenciais inválidas.", 401);
+      }
+      const session = await createSessionForUserPg(pgAuth.user.id);
+      const response = NextResponse.json(
+        { user: pgAuth.user, hasQuickPin: false, persistence: "postgres" },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
+      setSessionCookie(response, session.rawToken, session.expiresAt);
+      return response;
+    }
+
     const result = await authenticateIdentity({
       email: parsed.data.identifier,
       password: parsed.data.password,

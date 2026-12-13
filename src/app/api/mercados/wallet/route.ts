@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const portfolio = transferBetweenBankAndCryptoWallet(ctx.user.id, {
+    const portfolio = await transferBetweenBankAndCryptoWallet(ctx.user.id, {
       direction,
       amountUsd,
     });

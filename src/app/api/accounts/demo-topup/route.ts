@@ -4,7 +4,9 @@ import {
   jsonError,
   requireIdentityAuth,
 } from "@/lib/api-helpers";
-import { creditSyntheticDemoFundsForStore } from "@/lib/services/ledger.service";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { creditSyntheticDemoFunds } from "@/lib/services/ledger.service";
+import { creditSyntheticDemoFundsPg } from "@/lib/services/ledger-pg.service";
 import { currencySchema } from "@/lib/validation";
 import { z } from "zod";
 
@@ -32,13 +34,21 @@ export async function POST(request: NextRequest) {
     const headerKey = request.headers.get("idempotency-key")?.trim() || undefined;
     const idempotencyKey = parsed.data.idempotencyKey || headerKey;
 
-    const tx = await creditSyntheticDemoFundsForStore({
-      userId: auth.user.id,
-      currency: parsed.data.currency,
-      amountMinor: parsed.data.amountMinor,
-      note: parsed.data.note,
-      idempotencyKey,
-    });
+    const tx = resolvePostgresConnectionString().url
+      ? await creditSyntheticDemoFundsPg({
+          userId: auth.user.id,
+          currency: parsed.data.currency,
+          amountMinor: parsed.data.amountMinor,
+          note: parsed.data.note,
+          idempotencyKey,
+        })
+      : creditSyntheticDemoFunds({
+          userId: auth.user.id,
+          currency: parsed.data.currency,
+          amountMinor: parsed.data.amountMinor,
+          note: parsed.data.note,
+          idempotencyKey,
+        });
 
     return NextResponse.json(
       { transaction: tx },
