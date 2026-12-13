@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { ipAddress, userAgent } = getClientMeta(request);
-    if (resolvePostgresConnectionString().url) {
+    const isDemoWalkAccount = parsed.data.identifier.trim().toLowerCase().endsWith("@walk.demo");
+    if (resolvePostgresConnectionString().url && !isDemoWalkAccount) {
       const pgAuth = await authenticateUserPg({
         identifier: parsed.data.identifier,
         password: parsed.data.password,
