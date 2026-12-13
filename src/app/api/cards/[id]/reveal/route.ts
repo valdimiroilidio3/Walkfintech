@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
-import { revealAuthorizedCardDetails } from "@/lib/services/card.service";
+import { revealAuthorizedCardDetailsForStore } from "@/lib/services/card.service";
 
 function resolveServiceStatus(err: unknown, fallback = 400): number {
   return typeof (err as { statusCode?: unknown })?.statusCode === "number"
@@ -19,12 +19,12 @@ export async function POST(
   const blocked = guardCsrfAndRateLimit(request, "card_reveal", 15, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
     const { id } = await context.params;
-    const details = revealAuthorizedCardDetails(auth.user.id, id);
+    const details = await revealAuthorizedCardDetailsForStore(auth.user.id, id);
     return NextResponse.json(
       { details },
       {

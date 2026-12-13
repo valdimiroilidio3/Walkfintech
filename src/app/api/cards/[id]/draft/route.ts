@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  discardCardDesignDraft,
-  saveCardDesignDraft,
+  discardCardDesignDraftForStore,
+  saveCardDesignDraftForStore,
 } from "@/lib/services/card.service";
 import { cardStudioDraftSchema } from "@/lib/validation";
 
@@ -23,7 +23,7 @@ export async function PUT(
   const blocked = guardCsrfAndRateLimit(request, "card_studio_draft", 40, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -37,7 +37,7 @@ export async function PUT(
       );
     }
 
-    const result = saveCardDesignDraft(auth.user.id, id, parsed.data.draft);
+    const result = await saveCardDesignDraftForStore(auth.user.id, id, parsed.data.draft);
     return NextResponse.json({ card: result.card, savedAt: result.savedAt });
   } catch (err) {
     return jsonError(
@@ -54,12 +54,12 @@ export async function DELETE(
   const blocked = guardCsrfAndRateLimit(request, "card_studio_draft_delete", 30, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
     const { id } = await context.params;
-    const result = discardCardDesignDraft(auth.user.id, id);
+    const result = await discardCardDesignDraftForStore(auth.user.id, id);
     return NextResponse.json({ card: result.card });
   } catch (err) {
     return jsonError(

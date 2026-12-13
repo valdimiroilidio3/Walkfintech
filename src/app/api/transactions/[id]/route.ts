@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardRateLimitOnly,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
-import { getTransactionDetailWithLedger } from "@/lib/services/ledger.service";
+import { getTransactionDetailForStore } from "@/lib/services/ledger.service";
 
 const VALID_TX_ID_RE = /^[a-zA-Z0-9_-]{2,128}$/;
 
@@ -15,7 +15,7 @@ export async function GET(
   const blocked = guardRateLimitOnly(request, "tx_detail", 90, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -27,7 +27,7 @@ export async function GET(
     });
   }
 
-  const detail = getTransactionDetailWithLedger(auth.user.id, normalizedId);
+  const detail = await getTransactionDetailForStore(auth.user.id, normalizedId);
   if (!detail) {
     return jsonError("Movimento não encontrado.", 404, {
       code: "TRANSACTION_NOT_FOUND",

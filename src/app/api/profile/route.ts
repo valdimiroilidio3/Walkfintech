@@ -4,7 +4,6 @@ import {
   getClientMeta,
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
   requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
@@ -43,7 +42,7 @@ export async function PATCH(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "profile_update", 30, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -99,7 +98,7 @@ export async function DELETE(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "profile_close", 5, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   let body: unknown;

@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
-import { creditSyntheticDemoFunds } from "@/lib/services/ledger.service";
+import { creditSyntheticDemoFundsForStore } from "@/lib/services/ledger.service";
 import { currencySchema } from "@/lib/validation";
 import { z } from "zod";
 
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "demo_topup", 15, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     const headerKey = request.headers.get("idempotency-key")?.trim() || undefined;
     const idempotencyKey = parsed.data.idempotencyKey || headerKey;
 
-    const tx = creditSyntheticDemoFunds({
+    const tx = await creditSyntheticDemoFundsForStore({
       userId: auth.user.id,
       currency: parsed.data.currency,
       amountMinor: parsed.data.amountMinor,

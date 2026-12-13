@@ -93,10 +93,11 @@ export function guardRateLimitOnly(
   return null;
 }
 
-export function revokeExistingRequestSession(request: NextRequest): void {
+export async function revokeExistingRequestSession(request: NextRequest): Promise<void> {
   const existingToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (existingToken) {
-    revokeSessionByRawToken(existingToken);
+    const { revokeIdentitySession } = await import("./services/identity.service");
+    await revokeIdentitySession(existingToken);
   }
 }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jsonError, requireIdentityAuth } from "@/lib/api-helpers";
 import { getAccountsForUser } from "@/lib/services/accounts.service";
-import { getDashboardAnalytics } from "@/lib/services/finance.service";
+import { getDashboardAnalyticsForStore } from "@/lib/services/finance.service";
 import { currencySchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     // Accounts come from whichever store holds the identity; the rest of the
     // analytics still reads SQLite until the ledger is ported.
     const accounts = await getAccountsForUser(auth.user.id);
-    const analytics = getDashboardAnalytics(
+    const analytics = await getDashboardAnalyticsForStore(
       auth.user.id,
       displayCurrency,
       days,

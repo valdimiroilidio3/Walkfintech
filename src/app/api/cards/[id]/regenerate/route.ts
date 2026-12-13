@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
-import { regenerateDisposableCard } from "@/lib/services/card.service";
+import { regenerateDisposableCardForStore } from "@/lib/services/card.service";
 import { cardRegenerateSchema } from "@/lib/validation";
 
 export async function POST(
@@ -14,7 +14,7 @@ export async function POST(
   const blocked = guardCsrfAndRateLimit(request, "card_regenerate", 30, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -31,7 +31,7 @@ export async function POST(
       return jsonError("Pedido de regeneração inválido.", 400);
     }
 
-    const result = regenerateDisposableCard(
+    const result = await regenerateDisposableCardForStore(
       auth.user.id,
       id,
       parsed.data.reason

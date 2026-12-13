@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  createTransfer,
-  lookupTransferByIdempotencyKey,
+  createTransferForStore,
+  lookupTransferByIdempotencyKeyForStore,
 } from "@/lib/services/transfer.service";
 import { transferCreateSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     return jsonError("Parâmetro idempotencyKey obrigatório.", 400);
   }
 
-  const result = lookupTransferByIdempotencyKey(auth.user.id, idempotencyKey);
+  const result = await lookupTransferByIdempotencyKeyForStore(auth.user.id, idempotencyKey);
   if (!result) {
     return NextResponse.json({ found: false, result: null }, { status: 200 });
   }
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "transfer_create", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     }
 
     const idempotencyKey = request.headers.get("idempotency-key");
-    const result = createTransfer({
+    const result = await createTransferForStore({
       userId: auth.user.id,
       ...parsed.data,
       idempotencyKey,

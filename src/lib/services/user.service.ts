@@ -11,6 +11,15 @@ import type {
   SupportTicketRecord,
   UserProfile,
 } from "../types";
+import { postgresStoreIsActive } from "../db/postgres-store";
+import {
+  pgCreateBeneficiary,
+  pgDeleteBeneficiary,
+  pgListBeneficiaries,
+  pgListNotifications,
+  pgMarkNotificationRead,
+  pgToggleBeneficiaryFavorite,
+} from "../db/core-user.repository";
 
 export function updateUserProfile(
   userId: string,
@@ -287,6 +296,54 @@ export function deleteBeneficiary(userId: string, beneficiaryId: string): boolea
     .prepare("DELETE FROM beneficiaries WHERE id = ? AND user_id = ?")
     .run(beneficiaryId, userId);
   return Number(res.changes) > 0;
+}
+
+export async function listBeneficiariesForStore(
+  userId: string
+): Promise<BeneficiaryRecord[]> {
+  if (postgresStoreIsActive()) return pgListBeneficiaries(userId);
+  return listBeneficiaries(userId);
+}
+
+export async function createBeneficiaryForStore(params: Parameters<typeof createBeneficiary>[0]) {
+  if (postgresStoreIsActive()) return pgCreateBeneficiary(params);
+  return createBeneficiary(params);
+}
+
+export async function toggleBeneficiaryFavoriteForStore(
+  userId: string,
+  beneficiaryId: string
+) {
+  if (postgresStoreIsActive()) {
+    return pgToggleBeneficiaryFavorite(userId, beneficiaryId);
+  }
+  return toggleBeneficiaryFavorite(userId, beneficiaryId);
+}
+
+export async function deleteBeneficiaryForStore(
+  userId: string,
+  beneficiaryId: string
+) {
+  if (postgresStoreIsActive()) {
+    return pgDeleteBeneficiary(userId, beneficiaryId);
+  }
+  return deleteBeneficiary(userId, beneficiaryId);
+}
+
+export async function listNotificationsForStore(userId: string) {
+  if (postgresStoreIsActive()) return pgListNotifications(userId);
+  return listNotifications(userId);
+}
+
+export async function markNotificationReadForStore(
+  userId: string,
+  notificationId?: string
+) {
+  if (postgresStoreIsActive()) {
+    return pgMarkNotificationRead(userId, notificationId);
+  }
+  markNotificationRead(userId, notificationId);
+  return listNotifications(userId);
 }
 
 export function listNotifications(userId: string): {

@@ -44,6 +44,18 @@ import type {
   CardTier,
   CurrencyCode,
 } from "../types";
+import { postgresStoreIsActive } from "../db/postgres-store";
+import {
+  pgCreateUserCardWithReceipt,
+  pgGetUserCardForStudio,
+  pgListUserCards,
+  pgRegenerateDisposableCard,
+  pgRevealAuthorizedCardDetails,
+  pgSaveCardDesignDraft,
+  pgDiscardCardDesignDraft,
+  pgUpdateUserCard,
+  type PgCreateUserCardInput,
+} from "../db/card.repository";
 
 function parseStudioDesignColumn(raw: unknown): CardStudioDesign | null {
   if (!raw || typeof raw !== "string") return null;
@@ -1133,5 +1145,80 @@ export function revealAuthorizedCardDetails(
     revealedAt,
     expiresAt,
   };
+}
+
+export async function listUserCardsForStore(userId: string): Promise<CardRecord[]> {
+  if (postgresStoreIsActive()) return pgListUserCards(userId);
+  return listUserCards(userId);
+}
+
+export async function createUserCardWithReceiptForStore(
+  input: CreateUserCardInput
+): Promise<{ card: CardRecord; receipt: CardPaymentReceipt | null }> {
+  if (postgresStoreIsActive()) {
+    return pgCreateUserCardWithReceipt(input as PgCreateUserCardInput);
+  }
+  return createUserCardWithReceipt(input);
+}
+
+export async function getUserCardForStore(
+  userId: string,
+  cardId: string
+): Promise<CardRecord> {
+  if (postgresStoreIsActive()) return pgGetUserCardForStudio(userId, cardId);
+  return getUserCardForStudio(userId, cardId);
+}
+
+export async function updateUserCardWithReceiptForStore(
+  userId: string,
+  cardId: string,
+  updates: UpdateUserCardInput
+) {
+  if (postgresStoreIsActive()) {
+    return pgUpdateUserCard(userId, cardId, updates as unknown as Record<string, unknown>);
+  }
+  return updateUserCardWithReceipt(userId, cardId, updates);
+}
+
+export async function regenerateDisposableCardForStore(
+  userId: string,
+  cardId: string,
+  reason: "manual" | "simulated_purchase" = "manual"
+) {
+  if (postgresStoreIsActive()) {
+    return pgRegenerateDisposableCard(userId, cardId, reason);
+  }
+  return regenerateDisposableCard(userId, cardId, reason);
+}
+
+export async function revealAuthorizedCardDetailsForStore(
+  userId: string,
+  cardId: string
+) {
+  if (postgresStoreIsActive()) {
+    return pgRevealAuthorizedCardDetails(userId, cardId);
+  }
+  return revealAuthorizedCardDetails(userId, cardId);
+}
+
+export async function saveCardDesignDraftForStore(
+  userId: string,
+  cardId: string,
+  rawDraft: CardStudioDesign
+) {
+  if (postgresStoreIsActive()) {
+    return pgSaveCardDesignDraft(userId, cardId, rawDraft);
+  }
+  return saveCardDesignDraft(userId, cardId, rawDraft);
+}
+
+export async function discardCardDesignDraftForStore(
+  userId: string,
+  cardId: string
+) {
+  if (postgresStoreIsActive()) {
+    return pgDiscardCardDesignDraft(userId, cardId);
+  }
+  return discardCardDesignDraft(userId, cardId);
 }
 

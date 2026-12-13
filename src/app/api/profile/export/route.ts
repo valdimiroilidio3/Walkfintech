@@ -1,25 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/api-helpers";
-import { listUserCards } from "@/lib/services/card.service";
+import { requireIdentityAuth } from "@/lib/api-helpers";
+import { listUserCardsForStore } from "@/lib/services/card.service";
 import { listUserBudgets } from "@/lib/services/finance.service";
-import { getUserAccounts, listUserTransactions } from "@/lib/services/ledger.service";
+import { getAccountsForUser } from "@/lib/services/accounts.service";
+import { listUserTransactionsForStore } from "@/lib/services/ledger.service";
 import {
-  listBeneficiaries,
+  listBeneficiariesForStore,
   listSecurityEvents,
 } from "@/lib/services/user.service";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const payload = {
     exportedAt: new Date().toISOString(),
     environment: "WALK_DEMO",
     profile: auth.user,
-    accounts: getUserAccounts(auth.user.id),
-    transactions: listUserTransactions(auth.user.id, { page: 1, pageSize: 100 }).items,
-    beneficiaries: listBeneficiaries(auth.user.id),
-    cards: listUserCards(auth.user.id),
+    accounts: await getAccountsForUser(auth.user.id),
+    transactions: (await listUserTransactionsForStore(auth.user.id, { page: 1, pageSize: 100 })).items,
+    beneficiaries: await listBeneficiariesForStore(auth.user.id),
+    cards: await listUserCardsForStore(auth.user.id),
     budgets: listUserBudgets(auth.user.id),
     securityEvents: listSecurityEvents(auth.user.id),
   };

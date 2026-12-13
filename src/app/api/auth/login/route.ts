@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Strict session rotation: revoke any prior session cookie carried by the browser
-    revokeExistingRequestSession(request);
+    await revokeExistingRequestSession(request);
 
     const existingQuick = getQuickAccessContext(extractQuickAccessToken(request));
     const hasQuickPin = Boolean(
@@ -55,7 +55,9 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Erro ao iniciar sessão.";
+      err instanceof Error && /e-mail|palavra-passe|conta foi encerrada/i.test(err.message)
+        ? err.message
+        : "Não foi possível iniciar sessão neste momento.";
     return jsonError(message, 401);
   }
 }

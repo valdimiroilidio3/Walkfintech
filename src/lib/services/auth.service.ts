@@ -471,6 +471,9 @@ export async function getAuthenticatedContext(): Promise<{
 } | null> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const { identityStoreIsPostgres, pgSessionByRawToken } =
+    await import("../db/identity.repository");
+  if (identityStoreIsPostgres()) return pgSessionByRawToken(rawToken);
   return getSessionByRawToken(rawToken);
 }
 

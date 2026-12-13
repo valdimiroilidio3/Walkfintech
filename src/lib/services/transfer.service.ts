@@ -16,6 +16,12 @@ import type {
   TransactionCategory,
   TransactionStatus,
 } from "../types";
+import { postgresStoreIsActive } from "../db/postgres-store";
+import {
+  pgCreateTransfer,
+  pgLookupTransferByIdempotencyKey,
+  pgResolvePendingTransfer,
+} from "../db/transfer.repository";
 
 export interface TransferResult {
   transactionId: string;
@@ -789,5 +795,29 @@ export function lookupServicePaymentByIdempotencyKey(
   }
 
   return { ...parsed, replayedFromIdempotency: true };
+}
+
+export async function createTransferForStore(
+  params: Parameters<typeof createTransfer>[0]
+): Promise<TransferResult> {
+  if (postgresStoreIsActive()) return pgCreateTransfer(params);
+  return createTransfer(params);
+}
+
+export async function resolvePendingTransferForStore(
+  params: Parameters<typeof resolvePendingTransfer>[0]
+) {
+  if (postgresStoreIsActive()) return pgResolvePendingTransfer(params);
+  return resolvePendingTransfer(params);
+}
+
+export async function lookupTransferByIdempotencyKeyForStore(
+  userId: string,
+  idempotencyKey: string
+): Promise<TransferResult | null> {
+  if (postgresStoreIsActive()) {
+    return pgLookupTransferByIdempotencyKey(userId, idempotencyKey);
+  }
+  return lookupTransferByIdempotencyKey(userId, idempotencyKey);
 }
 

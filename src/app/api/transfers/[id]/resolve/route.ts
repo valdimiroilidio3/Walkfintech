@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  resolvePendingTransfer,
+  resolvePendingTransferForStore,
   TransferResolutionError,
 } from "@/lib/services/transfer.service";
+import { PgTransferResolutionError } from "@/lib/db/transfer.repository";
 import { z } from "zod";
 
 const resolveSchema = z.object({
@@ -21,7 +22,7 @@ export async function POST(
   const blocked = guardCsrfAndRateLimit(request, "transfer_resolve", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -32,7 +33,7 @@ export async function POST(
       return jsonError("Ação de reconciliação inválida.", 400);
     }
 
-    const outcome = resolvePendingTransfer({
+    const outcome = await resolvePendingTransferForStore({
       userId: auth.user.id,
       transactionId: id,
       action: parsed.data.action,
@@ -45,7 +46,7 @@ export async function POST(
       },
     });
   } catch (err) {
-    if (err instanceof TransferResolutionError) {
+    if (err instanceof TransferResolutionError || err instanceof PgTransferResolutionError) {
       return jsonError(err.message, err.statusCode, { code: err.code });
     }
     return jsonError(

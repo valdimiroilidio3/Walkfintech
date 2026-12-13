@@ -31,7 +31,6 @@ const SESSION_SHORT_MS = 1000 * 60 * 60 * 12;
 const SESSION_LONG_MS = 1000 * 60 * 60 * 24 * 14;
 
 export function identityStoreIsPostgres(): boolean {
-  if (process.env.WALK_IDENTITY_STORE !== "postgres") return false;
   return Boolean(resolvePostgresConnectionString().url);
 }
 

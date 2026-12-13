@@ -57,24 +57,21 @@ describe("Account persistence guard", () => {
     expect(assertAccountPersistence().ok).toBe(true);
   });
 
-  it("treats a URL alone as configured but not active", () => {
+  it("treats a PostgreSQL URL alone as the active persistent identity store", () => {
     process.env.VERCEL = "1";
     process.env.VERCEL_ENV = "production";
     process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/walk_test";
 
     const status = getPersistenceStatus();
-    expect(accountStoreUsesPostgres()).toBe(false);
+    expect(accountStoreUsesPostgres()).toBe(true);
     expect(status.postgresConfigured).toBe(true);
-    expect(status.driver).toBe("sqlite");
-    expect(status.productionEphemeral).toBe(true);
-    expect(status.persistent).toBe(false);
+    expect(status.driver).toBe("postgres");
+    expect(status.productionEphemeral).toBe(false);
+    expect(status.persistent).toBe(true);
     expect(status.detail).not.toContain("pass");
 
     const check = assertAccountPersistence();
-    expect(check.ok).toBe(false);
-    if (!check.ok) {
-      expect(check.message).toMatch(/PostgreSQL configurada/i);
-    }
+    expect(check.ok).toBe(true);
   });
 
   it("reports PostgreSQL once the identity store actually uses it", () => {

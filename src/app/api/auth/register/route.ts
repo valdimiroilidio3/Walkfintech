@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Strict session rotation on fresh registration
-    revokeExistingRequestSession(request);
+    await revokeExistingRequestSession(request);
 
     // PostgreSQL writes the KYC profile and the first 6-digit OTP inside the
     // registration transaction, so there is nothing to replay here. On SQLite
@@ -142,9 +142,12 @@ export async function POST(request: NextRequest) {
         400
       );
     }
+    console.error("[auth/register] Registration failed", {
+      errorCode: typeof err === "object" && err && "code" in err ? String((err as { code: unknown }).code) : undefined,
+    });
     return jsonError(
-      rawMsg || "Não foi possível concluir o registo.",
-      400
+      "Não foi possível concluir o registo neste momento. Tenta novamente.",
+      500
     );
   }
 }

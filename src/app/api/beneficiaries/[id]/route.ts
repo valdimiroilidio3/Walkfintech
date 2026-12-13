@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  deleteBeneficiary,
-  toggleBeneficiaryFavorite,
+  deleteBeneficiaryForStore,
+  toggleBeneficiaryFavoriteForStore,
 } from "@/lib/services/user.service";
 
 export async function PATCH(
@@ -16,11 +16,11 @@ export async function PATCH(
   const blocked = guardCsrfAndRateLimit(request, "beneficiary_patch", 30, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const updated = toggleBeneficiaryFavorite(auth.user.id, id);
+  const updated = await toggleBeneficiaryFavoriteForStore(auth.user.id, id);
   if (!updated) return jsonError("Beneficiário não encontrado.", 404);
   return NextResponse.json({ beneficiary: updated });
 }
@@ -32,11 +32,11 @@ export async function DELETE(
   const blocked = guardCsrfAndRateLimit(request, "beneficiary_delete", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const deleted = deleteBeneficiary(auth.user.id, id);
+  const deleted = await deleteBeneficiaryForStore(auth.user.id, id);
   if (!deleted) return jsonError("Beneficiário não encontrado.", 404);
   return NextResponse.json({ deleted: true });
 }

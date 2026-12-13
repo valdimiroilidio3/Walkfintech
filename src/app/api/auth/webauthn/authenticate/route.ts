@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
       userAgent,
     });
 
-    revokeExistingRequestSession(request);
+    await revokeExistingRequestSession(request);
 
     const allowFallback =
       Boolean(body.iframeFallback) && isIframeBearerFallbackEnabled();

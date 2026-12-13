@@ -2,18 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  createUserCardWithReceipt,
-  listUserCards,
+  createUserCardWithReceiptForStore,
+  listUserCardsForStore,
 } from "@/lib/services/card.service";
 import { cardCreateSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
-  const cards = listUserCards(auth.user.id);
+  const cards = await listUserCardsForStore(auth.user.id);
   return NextResponse.json({ cards });
 }
 
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "card_create", 15, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = createUserCardWithReceipt({
+    const result = await createUserCardWithReceiptForStore({
       userId: auth.user.id,
       ...parsed.data,
     });

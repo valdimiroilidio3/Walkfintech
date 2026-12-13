@@ -22,7 +22,6 @@ export type PersistenceDriver = "postgres" | "sqlite";
  * an env var alone still cannot make this module claim durability.
  */
 export function accountStoreUsesPostgres(): boolean {
-  if (process.env.WALK_IDENTITY_STORE !== "postgres") return false;
   return Boolean(resolvePostgresConnectionString().url);
 }
 

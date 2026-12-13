@@ -13,6 +13,8 @@ import type {
   TransactionCategory,
   UserProfile,
 } from "../types";
+import { postgresStoreIsActive } from "../db/postgres-store";
+import { pgGetDashboardAnalytics } from "../db/dashboard.repository";
 
 /**
  * Computes complete dashboard & financial analytics strictly derived from
@@ -318,6 +320,31 @@ export function getDashboardAnalytics(
     },
     methodologyNote: `Valores consolidados em ${displayCurrency} a partir dos lançamentos reais do ledger nos últimos ${rangeDays} dias (moedas diferentes convertidas pela taxa de referência sem soma direta; transferências internas e conversões FX excluídas de entradas/saídas para evitar dupla contagem).`,
   };
+}
+
+export async function getDashboardAnalyticsForStore(
+  userId: string,
+  overrideDisplayCurrency?: CurrencyCode,
+  rangeDays = 30,
+  accountsOverride?: AccountSummary[],
+  userOverride?: UserProfile
+): Promise<DashboardAnalytics> {
+  if (postgresStoreIsActive()) {
+    return pgGetDashboardAnalytics(
+      userId,
+      overrideDisplayCurrency ?? userOverride?.displayCurrency ?? "EUR",
+      rangeDays,
+      accountsOverride,
+      userOverride
+    );
+  }
+  return getDashboardAnalytics(
+    userId,
+    overrideDisplayCurrency,
+    rangeDays,
+    accountsOverride,
+    userOverride
+  );
 }
 
 export function listUserBudgets(userId: string): BudgetRecord[] {

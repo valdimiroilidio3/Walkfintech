@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Strict session ID rotation on authentication
-    revokeExistingRequestSession(request);
+    await revokeExistingRequestSession(request);
 
     const session = createSessionForUser({
       userId: resolution.user.id,

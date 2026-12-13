@@ -32,7 +32,10 @@ export default function VerificarCodigoPage() {
   }
 
   useEffect(() => {
-    void sendChallenge();
+    const timer = window.setTimeout(() => {
+      void sendChallenge();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

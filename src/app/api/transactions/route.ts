@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/api-helpers";
+import { requireIdentityAuth } from "@/lib/api-helpers";
 import {
   exportTransactionsCsv,
-  listUserTransactions,
+  listUserTransactionsForStore,
 } from "@/lib/services/ledger.service";
 import type {
   CurrencyCode,
@@ -12,7 +12,7 @@ import type {
 } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
         : 20,
   };
 
-  const result = listUserTransactions(auth.user.id, filters);
+  const result = await listUserTransactionsForStore(auth.user.id, filters);
 
   if (format === "csv") {
     const csv = exportTransactionsCsv(result.items);

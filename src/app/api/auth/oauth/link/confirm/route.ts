@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Strict session rotation on authentication
-    revokeExistingRequestSession(request);
+    await revokeExistingRequestSession(request);
 
     const session = createSessionForUser({
       userId: user.id,

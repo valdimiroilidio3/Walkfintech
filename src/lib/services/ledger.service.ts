@@ -19,6 +19,12 @@ import type {
   TransactionStatus,
   TransactionType,
 } from "../types";
+import { postgresStoreIsActive } from "../db/postgres-store";
+import {
+  pgCreditSyntheticDemoFunds,
+  pgGetTransactionDetail,
+  pgListUserTransactions,
+} from "../db/ledger.repository";
 
 function mapTransactionRow(row: Record<string, unknown>): TransactionRecord {
   let metadata: Record<string, unknown> | null = null;
@@ -625,6 +631,33 @@ export function getTransactionDetailWithLedger(
       transaction.status === "completed" ? transaction.updatedAt : null,
     capabilities,
   };
+}
+
+export async function creditSyntheticDemoFundsForStore(params: {
+  userId: string;
+  currency: CurrencyCode;
+  amountMinor: number;
+  note?: string;
+  idempotencyKey?: string | null;
+}): Promise<TransactionRecord> {
+  if (postgresStoreIsActive()) return pgCreditSyntheticDemoFunds(params);
+  return creditSyntheticDemoFunds(params);
+}
+
+export async function listUserTransactionsForStore(
+  userId: string,
+  filters: TransactionFilterOptions = {}
+) {
+  if (postgresStoreIsActive()) return pgListUserTransactions(userId, filters);
+  return listUserTransactions(userId, filters);
+}
+
+export async function getTransactionDetailForStore(
+  userId: string,
+  transactionId: string
+): Promise<TransactionDetailPayload | null> {
+  if (postgresStoreIsActive()) return pgGetTransactionDetail(userId, transactionId);
+  return getTransactionDetailWithLedger(userId, transactionId);
 }
 
 export function exportTransactionsCsv(items: TransactionRecord[]): string {

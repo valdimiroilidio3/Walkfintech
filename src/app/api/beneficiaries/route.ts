@@ -2,18 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import {
-  createBeneficiary,
-  listBeneficiaries,
+  createBeneficiaryForStore,
+  listBeneficiariesForStore,
 } from "@/lib/services/user.service";
 import { beneficiarySchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
-  const beneficiaries = listBeneficiaries(auth.user.id);
+  const beneficiaries = await listBeneficiariesForStore(auth.user.id);
   return NextResponse.json({ beneficiaries });
 }
 
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "beneficiary_create", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const beneficiary = createBeneficiary({
+    const beneficiary = await createBeneficiaryForStore({
       userId: auth.user.id,
       ...parsed.data,
     });
