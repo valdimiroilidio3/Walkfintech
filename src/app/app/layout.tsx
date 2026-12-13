@@ -24,7 +24,12 @@ export default async function AuthenticatedAppLayout({
     return <AppAuthGate>{children}</AppAuthGate>;
   }
 
-  const { unreadCount } = listNotifications(ctx.user.id);
+  let unreadCount = 0;
+  try {
+    unreadCount = listNotifications(ctx.user.id).unreadCount;
+  } catch {
+    unreadCount = 0;
+  }
 
   return (
     <AppContextProvider
