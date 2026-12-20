@@ -25,7 +25,7 @@ export function resolvePostgresConnectionString(): {
   const candidates = ["DATABASE_URL", "POSTGRES_URL", "SUPABASE_DB_URL"] as const;
   for (const name of candidates) {
     const val = process.env[name]?.trim();
-    if (val) {
+    if (val && !val.includes(".postgresql")) {
       return { url: val, envVarName: name };
     }
   }
