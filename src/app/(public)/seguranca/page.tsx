@@ -41,7 +41,7 @@ export default function SegurancaPublicPage() {
             {
               icon: Database,
               title: "Integridade Contabilística & RLS",
-              desc: "Transações atómicas com dupla entrada (soma zero por operação) e esquema PostgreSQL/Supabase pronto com Row Level Security.",
+              desc: "Transações atómicas com dupla entrada e proteção rigorosa de dados por utilizador.",
             },
             {
               icon: FileSearch,
