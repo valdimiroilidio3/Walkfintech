@@ -104,7 +104,7 @@ export function getPostgresPool(): Pool {
     max: process.env.VERCEL === "1" ? 5 : 10,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
-    ssl: useSsl ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== "false" } : undefined,
+    ssl: useSsl ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED === "true" } : undefined,
   });
 
   pool.on("error", (err) => {
