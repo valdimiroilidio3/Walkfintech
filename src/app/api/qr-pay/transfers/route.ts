@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import {
   executeQrDemoTransfer,
   type CurrencyCode,
 } from "@/lib/services/qr-pay.service";
+import { executeQrDemoTransferPg } from "@/lib/services/qr-pay-pg.service";
 
 const ALLOWED_CURRENCIES: CurrencyCode[] = ["EUR", "USD", "GBP", "MZN"];
 
@@ -35,14 +37,24 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await executeQrDemoTransfer(ctx.user.id, {
-      token,
-      type,
-      amountCents,
-      currency,
-      description,
-      idempotencyKey,
-    });
+    const usePg = Boolean(resolvePostgresConnectionString()) && !ctx.user.email.endsWith("@walk.demo");
+    const result = usePg
+      ? await executeQrDemoTransferPg(ctx.user.id, {
+          token,
+          type,
+          amountCents,
+          currency,
+          description,
+          idempotencyKey,
+        })
+      : await executeQrDemoTransfer(ctx.user.id, {
+          token,
+          type,
+          amountCents,
+          currency,
+          description,
+          idempotencyKey,
+        });
     return NextResponse.json(
       {
         transfer: result.transfer,

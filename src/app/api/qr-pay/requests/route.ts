@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import {
   buildQrPayloadString,
   createQrPaymentRequest,
   type CurrencyCode,
 } from "@/lib/services/qr-pay.service";
+import { createQrPaymentRequestPg } from "@/lib/services/qr-pay-pg.service";
 
 const ALLOWED_CURRENCIES: CurrencyCode[] = ["EUR", "USD", "GBP", "MZN"];
 
@@ -26,11 +28,18 @@ export async function POST(request: Request) {
       : Number(body.amountCents);
 
   try {
-    const record = createQrPaymentRequest(ctx.user.id, {
-      amountCents,
-      currency,
-      description: typeof body?.description === "string" ? body.description : null,
-    });
+    const usePg = Boolean(resolvePostgresConnectionString()) && !ctx.user.email.endsWith("@walk.demo");
+    const record = usePg
+      ? await createQrPaymentRequestPg(ctx.user.id, {
+          amountCents: amountCents ?? 0,
+          currency,
+          description: typeof body?.description === "string" ? body.description : undefined,
+        })
+      : createQrPaymentRequest(ctx.user.id, {
+          amountCents,
+          currency,
+          description: typeof body?.description === "string" ? body.description : null,
+        });
     return NextResponse.json(
       {
         request: {

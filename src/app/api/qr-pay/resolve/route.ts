@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import { resolveQrPayload } from "@/lib/services/qr-pay.service";
+import { resolveQrPayloadPg } from "@/lib/services/qr-pay-pg.service";
 
 export async function POST(request: Request) {
   const ctx = await getAuthenticatedContext();
@@ -12,7 +14,10 @@ export async function POST(request: Request) {
   const rawPayload = typeof body?.payload === "string" ? body.payload : "";
 
   try {
-    const resolved = resolveQrPayload(rawPayload, ctx.user.id);
+    const usePg = Boolean(resolvePostgresConnectionString()) && !ctx.user.email.endsWith("@walk.demo");
+    const resolved = usePg
+      ? await resolveQrPayloadPg(ctx.user.id, rawPayload)
+      : resolveQrPayload(rawPayload, ctx.user.id);
     return NextResponse.json(
       { recipient: resolved },
       { headers: { "Cache-Control": "no-store" } },
