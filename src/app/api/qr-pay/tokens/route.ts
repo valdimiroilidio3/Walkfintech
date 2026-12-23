@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import { getAuthenticatedContext } from "@/lib/services/auth.service";
 import {
   buildQrPayloadString,
   rotatePersonalQrToken,
 } from "@/lib/services/qr-pay.service";
+import { rotatePersonalQrTokenPg } from "@/lib/services/qr-pay-pg.service";
 
 export async function POST() {
   const ctx = await getAuthenticatedContext();
@@ -11,7 +13,10 @@ export async function POST() {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
 
-  const tokenRecord = rotatePersonalQrToken(ctx.user.id);
+  const usePg = Boolean(resolvePostgresConnectionString()) && !ctx.user.email.endsWith("@walk.demo");
+  const tokenRecord = usePg
+    ? await rotatePersonalQrTokenPg(ctx.user.id)
+    : rotatePersonalQrToken(ctx.user.id);
   const payload = buildQrPayloadString("walk_pay", tokenRecord.token);
 
   return NextResponse.json(
