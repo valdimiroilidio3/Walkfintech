@@ -99,8 +99,14 @@ export function getPostgresPool(): Pool {
       url.includes("supabase.co") ||
       url.includes("sslmode=require"));
 
+  const cleanUrl = url
+    .replace(/([?&])sslmode=[^&]*(&?)/gi, (_m, p1, p2) =>
+      p1 === "?" && p2 ? "?" : p2 ? p1 : "",
+    )
+    .replace(/[?&]$/, "");
+
   const pool = new Pool({
-    connectionString: url,
+    connectionString: cleanUrl,
     max: process.env.VERCEL === "1" ? 5 : 10,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
