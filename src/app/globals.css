@@ -28,6 +28,12 @@ button:focus-visible {
   --volt-lime: #C7F94C;
   --volt-lime-strong: #B5E93A;
   --volt-lime-ink: #0B1406;
+  /* WALK 2.0 Canonical Surface & Editorial Tokens */
+  --walk-obsidian: #050505;
+  --walk-surface: #0B0D0B;
+  --walk-ink: #F7F8F5;
+  --walk-ink-secondary: #9A9D98;
+  --walk-border-subtle: rgba(247, 248, 245, 0.08);
   --bg-primary: #F2F5F3;
   --bg-secondary: #EAEFED;
   --bg-surface: #FAFBF9;
