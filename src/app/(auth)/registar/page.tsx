@@ -13,20 +13,31 @@ export const metadata: Metadata = {
 };
 
 export default async function RegistarPage() {
-  const ctx = await getAuthenticatedContext();
+  let ctx: Awaited<ReturnType<typeof getAuthenticatedContext>> = null;
+  try {
+    ctx = await getAuthenticatedContext();
+  } catch {
+    ctx = null;
+  }
   if (ctx) {
     redirect(ctx.user.onboardingCompleted ? "/app" : "/onboarding");
   }
 
-  const providers = getAuthProvidersStatus();
+  let providers = {
+    google: { configured: false },
+    apple: { configured: false },
+    email: { configured: true as const, transactionalEmailConfigured: false },
+  };
+  try {
+    const p = getAuthProvidersStatus();
+    providers = {
+      google: { configured: p.google.configured },
+      apple: { configured: p.apple.configured },
+      email: p.email,
+    };
+  } catch {
+    // fallback to email-only
+  }
 
-  return (
-    <RegisterScreen
-      providers={{
-        google: { configured: providers.google.configured },
-        apple: { configured: providers.apple.configured },
-        email: providers.email,
-      }}
-    />
-  );
+  return <RegisterScreen providers={providers} />;
 }
