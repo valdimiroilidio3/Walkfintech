@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jsonError, requireAuth } from "@/lib/api-helpers";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
+import { jsonError, requireIdentityAuth } from "@/lib/api-helpers";
 import { AuthError } from "@/lib/services/auth.service";
 import { getKycStatusForUser } from "@/lib/services/kyc.service";
+import { getKycStatusForUserPg } from "@/lib/services/kyc-pg.service";
 
 export async function GET(request: NextRequest) {
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
-    const data = getKycStatusForUser(auth.user.id);
+    const usePg =
+      Boolean(resolvePostgresConnectionString()) &&
+      !auth.user.email.endsWith("@walk.demo");
+    const data = usePg
+      ? await getKycStatusForUserPg(auth.user.id)
+      : getKycStatusForUser(auth.user.id);
     return NextResponse.json(data, {
       headers: { "Cache-Control": "no-store" },
     });
