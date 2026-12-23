@@ -599,46 +599,6 @@ export function LoginScreen({
               position="below"
               onContinueWithEmail={() => identifierInputRef.current?.focus()}
             />
-
-            {/* Discreet Demo Account Access */}
-            <div className="pt-1">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={handleDemoLogin}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E6ECE9] bg-[#F7F9F8] px-4 text-xs font-semibold text-[#38433E] transition-colors hover:border-[#C5D0CA] hover:bg-[#EFF3F1] hover:text-[#050807] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
-              >
-                <PlayCircle
-                  className="h-4 w-4 text-[#075B3C]"
-                  aria-hidden="true"
-                />
-                <span>Explorar conta de demonstração</span>
-              </button>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-[#5C6661]">
-                <span>Testar como:</span>
-                {[
-                  { label: "Daniel", email: "daniel@walk.demo" },
-                  { label: "Sofia", email: "sofia@walk.demo" },
-                  { label: "Lucas", email: "lucas@walk.demo" },
-                  { label: "Chelton", email: "chelton@walk.demo" },
-                ].map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => {
-                      setIdentifier(acc.email);
-                      setPassword("WalkDemo2026!");
-                      void submitCredentials(acc.email, "WalkDemo2026!", true);
-                    }}
-                    className="rounded-full border border-[#E6ECE9] bg-white px-2.5 py-1 font-medium text-[#075B3C] transition-colors hover:border-[#075B3C]/40 hover:bg-[#F7F9F8] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
-                  >
-                    {acc.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </>
         )}
 
