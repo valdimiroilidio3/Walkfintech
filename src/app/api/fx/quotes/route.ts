@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import { calculateFxQuote } from "@/lib/fx-engine";
 import {
   createPersistedFxQuote,
   getExchangeRate,
 } from "@/lib/services/fx.service";
+import { createPersistedFxQuotePg } from "@/lib/services/fx-pg.service";
 import { fxQuoteRequestSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -25,15 +27,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const auth = requireAuth(request);
+    const auth = await requireIdentityAuth(request);
     if (auth.ok) {
-      const quote = createPersistedFxQuote({
-        userId: auth.user.id,
-        fromCurrency: parsed.data.fromCurrency,
-        toCurrency: parsed.data.toCurrency,
-        sourceAmountMinor: parsed.data.sourceAmountMinor,
-        simulateUnavailable: parsed.data.simulateUnavailable,
-      });
+      const usePg =
+        Boolean(resolvePostgresConnectionString()) &&
+        !auth.user.email.endsWith("@walk.demo");
+      const quote = usePg
+        ? await createPersistedFxQuotePg({
+            userId: auth.user.id,
+            fromCurrency: parsed.data.fromCurrency,
+            toCurrency: parsed.data.toCurrency,
+            sourceAmountMinor: parsed.data.sourceAmountMinor,
+          })
+        : createPersistedFxQuote({
+            userId: auth.user.id,
+            fromCurrency: parsed.data.fromCurrency,
+            toCurrency: parsed.data.toCurrency,
+            sourceAmountMinor: parsed.data.sourceAmountMinor,
+            simulateUnavailable: parsed.data.simulateUnavailable,
+          });
       return NextResponse.json({ quote }, { status: 201 });
     }
 

@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolvePostgresConnectionString } from "@/lib/db/postgres";
 import {
   guardCsrfAndRateLimit,
   jsonError,
-  requireAuth,
+  requireIdentityAuth,
 } from "@/lib/api-helpers";
 import { executeFxQuote } from "@/lib/services/fx.service";
+import { executeFxQuotePg } from "@/lib/services/fx-pg.service";
 import { fxExecuteSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   const blocked = guardCsrfAndRateLimit(request, "fx_execute", 20, 60_000);
   if (blocked) return blocked;
 
-  const auth = requireAuth(request);
+  const auth = await requireIdentityAuth(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -22,11 +24,20 @@ export async function POST(request: NextRequest) {
     }
 
     const idempotencyKey = request.headers.get("idempotency-key");
-    const result = executeFxQuote({
-      userId: auth.user.id,
-      quoteId: parsed.data.quoteId,
-      idempotencyKey,
-    });
+    const usePg =
+      Boolean(resolvePostgresConnectionString()) &&
+      !auth.user.email.endsWith("@walk.demo");
+    const result = usePg
+      ? await executeFxQuotePg({
+          userId: auth.user.id,
+          quoteId: parsed.data.quoteId,
+          idempotencyKey,
+        })
+      : executeFxQuote({
+          userId: auth.user.id,
+          quoteId: parsed.data.quoteId,
+          idempotencyKey,
+        });
 
     return NextResponse.json({ result });
   } catch (err) {
