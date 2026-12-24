@@ -148,9 +148,12 @@ export async function POST(request: NextRequest) {
     }
     console.error("[auth/register] Registration failed", {
       errorCode: typeof err === "object" && err && "code" in err ? String((err as { code: unknown }).code) : undefined,
+      message: rawMsg,
     });
     return jsonError(
-      "Não foi possível concluir o registo neste momento. Tenta novamente.",
+      rawMsg
+        ? `Não foi possível concluir o registo: ${rawMsg}`
+        : "Não foi possível concluir o registo neste momento. Tenta novamente.",
       500
     );
   }
