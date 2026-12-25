@@ -32,20 +32,24 @@ export async function POST(request: NextRequest) {
     const { ipAddress, userAgent } = getClientMeta(request);
     const isDemoWalkAccount = parsed.data.identifier.trim().toLowerCase().endsWith("@walk.demo");
     if (resolvePostgresConnectionString().url && !isDemoWalkAccount) {
-      const pgAuth = await authenticateUserPg({
-        identifier: parsed.data.identifier,
-        password: parsed.data.password,
-      });
-      if (!pgAuth) {
-        return jsonError("Credenciais inválidas.", 401);
+      try {
+        const pgAuth = await authenticateUserPg({
+          identifier: parsed.data.identifier,
+          password: parsed.data.password,
+        });
+        if (!pgAuth) {
+          return jsonError("Credenciais inválidas.", 401);
+        }
+        const session = await createSessionForUserPg(pgAuth.user.id);
+        const response = NextResponse.json(
+          { user: pgAuth.user, hasQuickPin: false, persistence: "postgres" },
+          { status: 200, headers: { "Cache-Control": "no-store" } },
+        );
+        setSessionCookie(response, session.rawToken, session.expiresAt);
+        return response;
+      } catch {
+        // Fall back to local/demo store if PostgreSQL is unreachable
       }
-      const session = await createSessionForUserPg(pgAuth.user.id);
-      const response = NextResponse.json(
-        { user: pgAuth.user, hasQuickPin: false, persistence: "postgres" },
-        { status: 200, headers: { "Cache-Control": "no-store" } },
-      );
-      setSessionCookie(response, session.rawToken, session.expiresAt);
-      return response;
     }
 
     const result = isDemoWalkAccount
