@@ -599,6 +599,21 @@ export function LoginScreen({
               position="below"
               onContinueWithEmail={() => identifierInputRef.current?.focus()}
             />
+
+            <div className="pt-1">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleDemoLogin}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E6ECE9] bg-[#F7F9F8] px-4 text-xs font-semibold text-[#38433E] transition-colors hover:border-[#C5D0CA] hover:bg-[#EFF3F1] hover:text-[#050807] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075B3C]"
+              >
+                <PlayCircle
+                  className="h-4 w-4 text-[#075B3C]"
+                  aria-hidden="true"
+                />
+                <span>Entrar no App (Modo Demo)</span>
+              </button>
+            </div>
           </>
         )}
 
