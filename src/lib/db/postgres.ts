@@ -22,13 +22,7 @@ export function resolvePostgresConnectionString(): {
   envVarName: string | null;
 } {
   assertServerOnly();
-  const candidates = ["DATABASE_URL", "POSTGRES_URL", "SUPABASE_DB_URL"] as const;
-  for (const name of candidates) {
-    const val = process.env[name]?.trim();
-    if (val && !val.includes(".postgresql")) {
-      return { url: val, envVarName: name };
-    }
-  }
+  // Supabase / PostgreSQL disabled — run 100% on local/demo store
   return { url: null, envVarName: null };
 }
 
