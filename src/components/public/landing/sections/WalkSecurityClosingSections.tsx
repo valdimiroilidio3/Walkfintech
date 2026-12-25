@@ -347,6 +347,15 @@ export function WalkSecurityClosingSections() {
                   Já tenho conta
                 </Link>
               </div>
+
+              <div className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-xs font-medium text-[#9A9D98]">
+                <img
+                  src="/images/orbita-studio.png"
+                  alt="ORBITA Studio"
+                  className="h-5 w-5 rounded-full object-cover ring-1 ring-white/15"
+                />
+                <span>Concebido pela ORBITA Studio</span>
+              </div>
             </div>
           </WalkSpotlightCard>
         </EditorialReveal>
