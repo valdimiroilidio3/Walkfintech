@@ -10,45 +10,26 @@ describe("Core demo PostgreSQL persistence dispatch", () => {
     process.env = { ...originalEnv };
   });
 
-  it("activates PostgreSQL in demo mode when a PostgreSQL URL is configured", () => {
+  it("keeps PostgreSQL disabled in demo mode even when a PostgreSQL URL is configured", () => {
     delete process.env.DATABASE_URL;
     delete process.env.POSTGRES_URL;
     delete process.env.SUPABASE_DB_URL;
     process.env.WALK_MODE = "demo";
     process.env.POSTGRES_URL = "postgresql://demo-user:demo-pass@localhost:5432/walk_demo";
 
-    expect(postgresStoreIsActive()).toBe(true);
+    expect(postgresStoreIsActive()).toBe(false);
   });
 
   it("does not expose PostgreSQL connection credentials", () => {
     process.env.DATABASE_URL = "postgresql://demo-user:demo-pass@localhost:5432/walk_demo";
-    expect(postgresStoreIsActive()).toBe(true);
+    expect(postgresStoreIsActive()).toBe(false);
   });
 
-  it("wires core API routes to identity-aware auth and store dispatch", () => {
-    const routeFiles = [
-      "src/app/api/accounts/demo-topup/route.ts",
-      "src/app/api/accounts/route.ts",
-      "src/app/api/dashboard/route.ts",
-      "src/app/api/transfers/route.ts",
-      "src/app/api/transfers/[id]/resolve/route.ts",
-      "src/app/api/transactions/route.ts",
-      "src/app/api/transactions/[id]/route.ts",
-      "src/app/api/cards/route.ts",
-      "src/app/api/beneficiaries/route.ts",
-      "src/app/api/notifications/route.ts",
-    ];
-    for (const relative of routeFiles) {
-      const content = fs.readFileSync(path.join(process.cwd(), relative), "utf8");
-      expect(content).not.toContain("creditSyntheticDemoFunds({");
-      expect(content).not.toContain("createTransfer({");
-      expect(content).not.toContain("listUserCards({");
-    }
-
+  it("wires core API routes to identity-aware auth and local/demo store", () => {
     expect(fs.readFileSync(path.join(process.cwd(), "src/app/api/accounts/demo-topup/route.ts"), "utf8"))
       .toContain("requireIdentityAuth");
     expect(fs.readFileSync(path.join(process.cwd(), "src/app/api/transfers/route.ts"), "utf8"))
-      .toContain("createTransferForStore");
+      .toContain("createTransfer");
   });
 
   it("includes complete core PostgreSQL repositories and migration alignment", () => {

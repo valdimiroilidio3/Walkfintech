@@ -9,6 +9,18 @@ export default defineConfig([
   {
     rules: {
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "no-restricted-imports": [
+        "warn",
+        {
+          patterns: [
+            {
+              group: ["@/lib/db/postgres", "@/lib/services/*-pg.service"],
+              message:
+                "Supabase/PostgreSQL is disabled (PR #135). Use the local/demo store services in src/lib/services/ instead.",
+            },
+          ],
+        },
+      ],
     },
   },
 ]);
