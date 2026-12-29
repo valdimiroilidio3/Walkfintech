@@ -530,3 +530,16 @@ h1, h2, h3 {
     border-color: currentColor;
   }
 }
+
+/* GSAP / Compositor Performance — Layer promotion only on actively animated elements */
+.walk-panel-in,
+[data-walk-card-3d] {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walk-panel-in,
+  [data-walk-card-3d] {
+    will-change: auto;
+  }
+}
