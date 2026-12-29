@@ -663,14 +663,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navegação inferior"
       >
         <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1">
-          {[...MOBILE_BOTTOM_NAV]
-            .sort((a, b) => {
-              const order = navPrefs?.navOrder ?? [];
+          {(() => {
+            const order = navPrefs?.navOrder ?? [];
+            const centerItem = MOBILE_BOTTOM_NAV.find((i) => i.accent);
+            const others = MOBILE_BOTTOM_NAV.filter((i) => !i.accent).sort((a, b) => {
               const ia = order.indexOf(a.href);
               const ib = order.indexOf(b.href);
               return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-            })
-            .map((item) => {
+            });
+            const orderedNav = centerItem
+              ? [...others.slice(0, 2), centerItem, ...others.slice(2)]
+              : others;
+            return orderedNav;
+          })().map((item) => {
             const active = isActive(item.href, item.exact);
 
             if (item.accent) {
