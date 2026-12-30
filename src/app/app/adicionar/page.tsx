@@ -18,6 +18,7 @@ import {
 } from "@/components/app/transfers/AmountKeypad";
 import { CurrencyBadge } from "@/components/brand/CurrencyBadge";
 import { WalkBrandMark } from "@/components/brand/WalkBrandMark";
+import { TransactionSuccess } from "@/components/app/TransactionSuccess";
 import { AlertBanner, Button, Skeleton } from "@/components/ui/primitives";
 import { formatMinorMoney, parseMoneyInputToMinor } from "@/lib/money";
 import { fetchJsonWithTimeout } from "@/lib/wallet-helpers";
@@ -160,46 +161,29 @@ export default function AddMoneyPage() {
   }
 
   if (phase === "succeeded" && confirmedTx) {
+    const formattedAmount = formatMinorMoney(
+      confirmedTx.amountMinor,
+      confirmedTx.currency
+    );
+    const formattedDate = new Intl.DateTimeFormat("pt-PT", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
+
     return (
-      <div
-        data-testid="deposit-success-screen"
-        className="flex min-h-[100dvh] w-full flex-col items-center justify-center space-y-6 bg-[#0F0F0F] px-6 py-10 text-white"
-      >
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-walk-green/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#4ADE80]">
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          DEPÓSITO CONFIRMADO
-        </span>
-
-        {/* Cartão visual WALK */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mx-auto w-full max-w-[420px] rounded-2xl border border-white/15 bg-gradient-to-br from-[#003328] via-[#071F15] to-[#0F0F0F] p-6 shadow-xl space-y-6"
-        >
-          <div className="flex items-center justify-between">
-            <WalkBrandMark variant="card" size={24} decorative />
-            <span className="text-xs font-semibold text-white/60">
-              Conta {selectedCurrency}
-            </span>
-          </div>
-          <div>
-            <p className="text-xs text-white/60">Montante adicionado</p>
-            <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
-              {formatMinorMoney(confirmedTx.amountMinor, confirmedTx.currency)}
-            </p>
-          </div>
-          <p className="text-[11px] font-mono text-white/50">
-            Ref: {confirmedTx.id}
-          </p>
-        </motion.div>
-
-        <Button
-          onClick={() => router.push("/app")}
-          className="mx-auto w-full max-w-[420px] h-12 rounded-full bg-walk-green text-white hover:bg-walk-green-hover"
-        >
-          Concluir
-        </Button>
-      </div>
+      <TransactionSuccess
+        type="deposit"
+        testId="deposit-success-screen"
+        amountFormatted={formattedAmount}
+        timestampFormatted={formattedDate}
+        reference={confirmedTx.id}
+        details={[
+          { label: "Conta de destino", value: `Conta ${selectedCurrency}` },
+          { label: "Montante adicionado", value: formattedAmount },
+          { label: "Referência", value: confirmedTx.id },
+          { label: "Estado", value: "Confirmado", highlight: true },
+        ]}
+      />
     );
   }
 
