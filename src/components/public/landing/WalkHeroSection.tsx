@@ -164,9 +164,9 @@ export function WalkHeroSection() {
         </svg>
       </motion.div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pb-10 pt-8 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8 lg:pb-14 lg:pt-12">
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pb-8 pt-4 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8 lg:pb-14 lg:pt-12">
         {/* Main Two-Column Desktop / Single-Column Mobile Hero Grid */}
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-8">
           {/* Left Column: Complete Value Proposition, Benefits & Conversion CTAs */}
           <div className="order-2 lg:order-1 lg:col-span-6 max-w-[560px]">
             {/* Eyebrow */}
@@ -189,7 +189,7 @@ export function WalkHeroSection() {
             {/* Three-Line Fluid Headline with Typographic Clip-Mask Sequence */}
             <h1
               id="walk-hero-heading"
-              className="mt-5 text-[clamp(2.25rem,7.2vw,4.1rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[#F5F7F6]"
+              className="mt-3 text-[clamp(1.75rem,6vw,4.1rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[#F5F7F6] sm:mt-5"
             >
               <MotionMaskText immediate delay={0.04}>
                 O teu dinheiro.
@@ -211,7 +211,7 @@ export function WalkHeroSection() {
                 delay: 0.16,
                 ease: WALK_MOTION.ease.cinematic,
               }}
-              className="mt-4 max-w-[500px] text-[0.98rem] leading-[1.6] text-[#A1A7A4] sm:mt-5 sm:text-[1.08rem]"
+              className="mt-2.5 max-w-[500px] text-[0.875rem] leading-[1.45] text-[#A1A7A4] sm:mt-5 sm:text-[1.08rem] sm:leading-[1.6]"
             >
               Gere a tua conta, acompanha as tuas operações e utiliza o teu
               cartão WALK de forma simples, diretamente na app.
@@ -220,7 +220,7 @@ export function WalkHeroSection() {
             {/* Three Concise Product Benefits with Staggered Micro-Motion */}
             <ul
               aria-label="Benefícios principais WALK"
-              className="mt-6 space-y-2.5 sm:mt-7"
+              className="mt-3.5 space-y-1.5 sm:mt-7 sm:space-y-2.5"
             >
               {HERO_CORE_BENEFITS.map((benefit, index) => {
                 const Icon = benefit.icon;
@@ -234,7 +234,7 @@ export function WalkHeroSection() {
                       delay: 0.22 + index * WALK_MOTION.stagger.tight,
                       ease: WALK_MOTION.ease.cinematic,
                     }}
-                    className="group flex items-center gap-3 text-[14.5px] font-medium text-[#E4E9E6] sm:text-[15px]"
+                    className="group flex items-center gap-2.5 text-[13px] font-medium text-[#E4E9E6] sm:gap-3 sm:text-[15px]"
                   >
                     <span
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#B9FF00]/25 bg-[#111510] text-[#B9FF00] transition-transform duration-200 group-hover:scale-105 group-hover:border-[#B9FF00]/55"
@@ -257,11 +257,11 @@ export function WalkHeroSection() {
                 delay: 0.32,
                 ease: WALK_MOTION.ease.cinematic,
               }}
-              className="mt-7 flex flex-col items-stretch gap-3 sm:mt-8 sm:flex-row sm:items-center"
+              className="mt-4 flex flex-col items-stretch gap-2.5 sm:mt-8 sm:flex-row sm:items-center sm:gap-3"
             >
               <Link
                 href="/registar"
-                className="group/cta relative inline-flex min-h-[52px] items-center justify-center gap-2 overflow-hidden rounded-full bg-[#B9FF00] px-7 text-[15px] font-bold text-[#050505] shadow-[0_12px_32px_rgba(185,255,0,0.22)] transition-all duration-200 hover:bg-[#CAFF3B] hover:shadow-[0_16px_38px_rgba(185,255,0,0.32)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF6B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
+                className="group/cta relative inline-flex min-h-[46px] sm:min-h-[52px] items-center justify-center gap-2 overflow-hidden rounded-full bg-[#B9FF00] px-7 text-[14.5px] sm:text-[15px] font-bold text-[#050505] shadow-[0_12px_32px_rgba(185,255,0,0.22)] transition-all duration-200 hover:bg-[#CAFF3B] hover:shadow-[0_16px_38px_rgba(185,255,0,0.32)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8FF6B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
               >
                 <span className="relative z-10">Obter o cartão</span>
                 <ArrowRight
@@ -273,7 +273,7 @@ export function WalkHeroSection() {
 
               <Link
                 href="#funcionalidades"
-                className="group/sec inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/[0.14] bg-[#121412] px-6 text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9FF00]/40 hover:bg-[#1B1E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
+                className="group/sec inline-flex min-h-[46px] sm:min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/[0.14] bg-[#121412] px-6 text-[14.5px] sm:text-[15px] font-semibold text-[#F5F7F6] transition-all duration-200 hover:border-[#B9FF00]/40 hover:bg-[#1B1E1B] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
               >
                 <span>Descobrir a WALK</span>
                 <ArrowDownRight
