@@ -168,7 +168,7 @@ export function WalkHeroSection() {
         {/* Main Two-Column Desktop / Single-Column Mobile Hero Grid */}
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Left Column: Complete Value Proposition, Benefits & Conversion CTAs */}
-          <div className="lg:col-span-6 max-w-[560px]">
+          <div className="order-2 lg:order-1 lg:col-span-6 max-w-[560px]">
             {/* Eyebrow */}
             <motion.p
               initial={prefersReducedMotion ? false : { y: 10 }}
@@ -294,7 +294,7 @@ export function WalkHeroSection() {
               ease: WALK_MOTION.ease.cinematic,
             }}
             style={parallaxActive ? { y: cardDepthY } : undefined}
-            className="lg:col-span-6 flex w-full items-center justify-center lg:justify-end will-change-transform"
+            className="order-1 lg:order-2 lg:col-span-6 flex w-full items-center justify-center lg:justify-end will-change-transform"
           >
             <WalkInteractiveCard3D />
           </motion.div>
