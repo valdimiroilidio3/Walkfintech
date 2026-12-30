@@ -376,53 +376,6 @@ export default function DashboardPage() {
                 } · Referência em ${analytics.displayCurrency}`
               : "A carregar contas..."}
           </p>
-
-          {analytics && (
-            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-[#E2E8F0] pt-3.5">
-              <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
-                  Entradas
-                </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-[#00A854]">
-                  {formatMinorMoney(
-                    analytics.inflowsThisMonthDisplayMinor,
-                    analytics.displayCurrency,
-                    { masked: hideBalances }
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
-                  Saídas
-                </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-[#111827]">
-                  {formatMinorMoney(
-                    analytics.outflowsThisMonthDisplayMinor,
-                    analytics.displayCurrency,
-                    { masked: hideBalances }
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
-                  Saldo do mês
-                </dt>
-                <dd
-                  className={`mt-1 font-mono text-[12.5px] font-semibold tabular-nums ${
-                    analytics.netCashflowDisplayMinor >= 0
-                      ? "text-[#00A854]"
-                      : "text-rose-600"
-                  }`}
-                >
-                  {formatMinorMoney(
-                    analytics.netCashflowDisplayMinor,
-                    analytics.displayCurrency,
-                    { masked: hideBalances }
-                  )}
-                </dd>
-              </div>
-            </dl>
-          )}
         </div>
 
         {/* 3. Ações rápidas simplificadas (4 botões circulares) */}
