@@ -188,8 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       data-focus-mode={focusMode ? "true" : undefined}
       className={cn(
-        "walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip text-walk-ink flex",
-        focusMode ? "bg-volt-canvas" : "bg-walk-canvas"
+        "walk-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip text-[#111827] flex bg-[linear-gradient(180deg,#F0FAFF_0%,#FFFFFF_48%,#F8FAFC_100%)]"
       )}
     >
       {/* Desktop Sidebar — Deep Architectural WALK Forest Spine */}
