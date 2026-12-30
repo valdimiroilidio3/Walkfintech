@@ -430,8 +430,8 @@ export default function DashboardPage() {
           {quickActions.map((action) => {
             const Icon = action.icon;
             const circleClass = action.primary
-              ? "bg-walk-green text-[#FAFBF9] group-hover:bg-walk-green-hover shadow-[0_6px_16px_rgba(0,133,66,0.28)]"
-              : "bg-white/95 text-[#151719] border border-white/20 group-hover:bg-white";
+              ? "bg-[#C8FF38] text-[#111827] group-hover:bg-[#DFFF72] shadow-[0_4px_16px_rgba(200,255,56,0.35)]"
+              : "bg-white text-[#111827] border border-[#E2E8F0] group-hover:bg-[#E8F7FF]";
 
             const inner = (
               <>
