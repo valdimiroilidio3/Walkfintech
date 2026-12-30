@@ -655,13 +655,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Clean Transparent/Frosted Bottom Navigation */}
+      {/* Mobile Minimalist White Bottom Navigation */}
       {!focusMode && (
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-black/5 bg-white/85 backdrop-blur-lg px-2 pt-1.5 pb-safe dark:border-white/10 dark:bg-[#0B0D0B]/85"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-[#E8EDF0] bg-[#FFFFFF] px-2 pt-2 pb-safe"
         aria-label="Navegação inferior"
       >
-        <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1">
+        <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1 min-h-[64px]">
           {(() => {
             const order = navPrefs?.navOrder ?? [];
             const centerItem = MOBILE_BOTTOM_NAV.find((i) => i.accent);
@@ -677,60 +677,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           })().map((item) => {
             const active = isActive(item.href, item.exact);
 
-            if (item.accent) {
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className="flex flex-col items-center justify-center min-h-[48px] gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green rounded-xl"
-                >
-                  <span
-                    className={cn(
-                      "flex h-9 w-11 items-center justify-center rounded-2xl transition-all duration-150 shadow-walk-xs",
-                      active
-                        ? "bg-walk-green-hover text-white scale-[1.03]"
-                        : "bg-walk-green text-white hover:bg-walk-green-hover"
-                    )}
-                  >
-                    {renderNavIcon(item, "h-4 w-4", 16)}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-[10px] font-semibold leading-none",
-                      active ? "text-walk-green-text" : "text-walk-ink-muted"
-                    )}
-                  >
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            }
-
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl gap-1 transition-colors duration-150",
+                  "flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl gap-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E676]",
                   active
-                    ? "text-walk-green-text"
-                    : "text-walk-ink-muted hover:text-walk-ink"
+                    ? "text-[#00A854]"
+                    : "text-[#78838A] hover:text-[#111827]"
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
-                    active && "bg-walk-green-soft"
+                    "flex h-8 w-11 items-center justify-center rounded-xl transition-colors duration-150",
+                    active ? "bg-[#E8F7EE] text-[#00E676]" : "bg-transparent text-[#78838A]"
                   )}
                 >
-                  {renderNavIcon(item, "h-[18px] w-[18px]", 18)}
+                  {renderNavIcon(item, "h-[22px] w-[22px]", 22)}
                 </span>
                 <span
                   className={cn(
-                    "text-[10px] leading-none",
-                    active ? "font-bold" : "font-medium"
+                    "text-[12px] leading-none tracking-tight",
+                    active ? "font-semibold text-[#00A854]" : "font-medium text-[#78838A]"
                   )}
                 >
                   {item.label}
