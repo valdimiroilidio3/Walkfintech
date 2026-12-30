@@ -9,6 +9,15 @@ button:focus-visible {
 }
 
 :root {
+  --walk-ref-ink: #080D10;
+  --walk-ref-deep: #111B20;
+  --walk-ref-blue-gray: #405663;
+  --walk-ref-mist: #E9EDF0;
+  --walk-ref-white: #FFFFFF;
+  --walk-ref-text: #151719;
+  --walk-ref-muted: #747A7E;
+  --walk-ref-divider: #ECEEEF;
+  --walk-ref-control: #253239;
   --walk-white: #F7F8F7;
   --walk-green: #008542;
   --walk-green-hover: #006E36;
