@@ -2,7 +2,7 @@ import { getDb, runInTransaction, type SqlDatabase } from "./index";
 import { generateId, hashPassword } from "../security/crypto";
 import { SUPPORTED_CURRENCIES, type CurrencyCode, type TransactionCategory } from "../types";
 
-export const DEMO_USER_EMAIL = "daniel@walk.demo";
+export const DEMO_USER_EMAIL = "chelton@walk.demo";
 export const DEMO_USER_PASSWORD = "WalkDemo2026!";
 
 function daysAgoIso(days: number, hoursOffset = 10): string {
@@ -165,7 +165,7 @@ export function ensureDemoSeeded(): void {
     .get(DEMO_USER_EMAIL) as { id: string } | undefined;
 
   if (!existing) {
-    seedDemoUserAccount(DEMO_USER_EMAIL, DEMO_USER_PASSWORD, "Daniel Matola");
+    seedDemoUserAccount(DEMO_USER_EMAIL, DEMO_USER_PASSWORD, "Chelton Mahoze");
   }
 
   for (const extra of EXTRA_DEMO_ACCOUNTS) {

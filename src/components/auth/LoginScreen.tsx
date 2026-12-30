@@ -76,7 +76,7 @@ export function LoginScreen({
   providers?: ClientAuthProvidersStatus;
 }) {
   const [identifier, setIdentifier] = useState(
-    initialWantDemo ? "daniel@walk.demo" : ""
+    initialWantDemo ? "chelton@walk.demo" : ""
   );
   const [password, setPassword] = useState(
     initialWantDemo ? "WalkDemo2026!" : ""
@@ -290,11 +290,11 @@ export function LoginScreen({
 
   function handleDemoLogin() {
     if (loading || submittingRef.current) return;
-    setIdentifier("daniel@walk.demo");
+    setIdentifier("chelton@walk.demo");
     setPassword("WalkDemo2026!");
     setIdentifierError(null);
     setPasswordError(null);
-    void submitCredentials("daniel@walk.demo", "WalkDemo2026!", true);
+    void submitCredentials("chelton@walk.demo", "WalkDemo2026!", true);
   }
 
   const providerDisplayName =
