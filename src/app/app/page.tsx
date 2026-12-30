@@ -296,17 +296,13 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* 2. Área principal de saldo com gradiente escuro slate-teal */}
+      {/* 2. Área principal de saldo com paleta limpa preto e branco */}
       <motion.section
         aria-label="Saldo principal"
         initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="relative overflow-hidden rounded-[28px] p-5 sm:p-6 text-white shadow-[0_18px_42px_rgba(10,18,22,0.28)]"
-        style={{
-          background:
-            "radial-gradient(circle at 85% 15%, rgba(28, 62, 74, 0.72) 0%, transparent 50%), linear-gradient(155deg, #0A1216 0%, #102028 52%, #162C35 100%)",
-        }}
+        className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0A0A0A] p-5 sm:p-6 text-white shadow-[0_18px_42px_rgba(0,0,0,0.22)]"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
