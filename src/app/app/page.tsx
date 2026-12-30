@@ -296,21 +296,17 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* 2. Área principal de saldo com gradiente atmosférico escuro-azul-acinzentado */}
+      {/* 2. Saldo principal — diretamente sobre o fundo da página, sem cartão */}
       <motion.section
         aria-label="Saldo principal"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-        className="relative overflow-hidden rounded-[28px] border border-white/10 p-5 sm:p-6 text-white shadow-[0_18px_42px_rgba(8,13,16,0.28)]"
-        style={{
-          background:
-            "radial-gradient(circle at 86% 18%, rgba(64, 86, 99, 0.55) 0%, transparent 52%), linear-gradient(160deg, #080D10 0%, #111B20 55%, #253239 100%)",
-        }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
+        className="px-0.5 pt-1 text-[#101614]"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-wide text-white/75">
+            <span className="text-xs font-semibold tracking-wide text-[#737C78]">
               Saldo total
             </span>
             <button
@@ -318,7 +314,7 @@ export default function DashboardPage() {
               onClick={toggleHideBalances}
               aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
               aria-pressed={hideBalances}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-[#737C78] hover:bg-black/5 hover:text-[#101614] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
             >
               {hideBalances ? (
                 <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
