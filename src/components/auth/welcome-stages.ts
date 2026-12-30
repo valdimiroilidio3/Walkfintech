@@ -42,7 +42,7 @@ export const WELCOME_STAGES: readonly [
     description:
       "Pague, transfira, receba e controle o seu dinheiro num só lugar.",
     visualKey: "card",
-    imageSrc: "/images/onboarding/stage-2-card.webp",
+    imageSrc: "/images/onboarding/stage-1-wallet.png",
     imageAlt:
       "Cartão digital metálico preto WALK com detalhes verdes luminosos e moedas flutuantes",
     imageWidth: 960,
