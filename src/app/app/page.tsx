@@ -382,12 +382,12 @@ export default function DashboardPage() {
           </p>
 
           {analytics && (
-            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-walk-border/50 pt-3.5">
+            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-white/10 pt-3.5">
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
                   Entradas
                 </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-walk-green-text">
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-emerald-400">
                   {formatMinorMoney(
                     analytics.inflowsThisMonthDisplayMinor,
                     analytics.displayCurrency,
@@ -396,10 +396,10 @@ export default function DashboardPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
                   Saídas
                 </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-walk-ink">
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-white">
                   {formatMinorMoney(
                     analytics.outflowsThisMonthDisplayMinor,
                     analytics.displayCurrency,
@@ -408,14 +408,14 @@ export default function DashboardPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-walk-ink-muted">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
                   Saldo do mês
                 </dt>
                 <dd
                   className={`mt-1 font-mono text-[12.5px] font-semibold tabular-nums ${
                     analytics.netCashflowDisplayMinor >= 0
-                      ? "text-walk-green-text"
-                      : "text-walk-danger"
+                      ? "text-emerald-400"
+                      : "text-rose-400"
                   }`}
                 >
                   {formatMinorMoney(
@@ -430,12 +430,12 @@ export default function DashboardPage() {
         </div>
 
         {/* 3. Ações rápidas simplificadas (4 botões circulares) */}
-        <div className="mt-6 grid grid-cols-4 gap-2 pt-5 border-t border-walk-border/50">
+        <div className="mt-6 grid grid-cols-4 gap-2 pt-5 border-t border-white/10">
           {quickActions.map((action) => {
             const Icon = action.icon;
             const circleClass = action.primary
               ? "bg-walk-green text-[#FAFBF9] group-hover:bg-walk-green-hover shadow-[0_6px_16px_rgba(0,133,66,0.28)]"
-              : "bg-white/90 text-walk-ink border border-walk-border/80 group-hover:bg-white group-hover:border-walk-border-strong";
+              : "bg-white/95 text-[#151719] border border-white/20 group-hover:bg-white";
 
             const inner = (
               <>
@@ -444,7 +444,7 @@ export default function DashboardPage() {
                 >
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
-                <span className="text-[11px] font-semibold leading-tight text-center text-walk-ink-secondary group-hover:text-walk-ink">
+                <span className="text-[11px] font-semibold leading-tight text-center text-white/85 group-hover:text-white">
                   {action.label}
                 </span>
               </>
