@@ -1,17 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, PlayCircle } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { markOnboardingSeenClient } from "./auth-helpers";
-import { WelcomeVisualStage } from "./WelcomeVisualStage";
 import {
-  WELCOME_STAGES,
   WELCOME_TOTAL_STAGES,
   clampWelcomeStep,
   computeNextWelcomeStep,
-  getWelcomeStageAnnouncement,
   resolveWelcomeKeyboardStep,
 } from "./welcome-stages";
 
@@ -19,9 +15,125 @@ interface WelcomeScreenProps {
   initialStep?: 0 | 1 | 2;
 }
 
-const COPY_EASE = [0.22, 1, 0.36, 1] as const;
-const TRANSITION_LOCK_MS = 300;
-const SWIPE_THRESHOLD_PX = 48;
+interface OnboardingSlide {
+  readonly id: string;
+  readonly headline: string;
+  readonly copy: string;
+  readonly bgColor: string;
+}
+
+const ONBOARDING_SLIDES: readonly [
+  OnboardingSlide,
+  OnboardingSlide,
+  OnboardingSlide,
+] = [
+  {
+    id: "asap",
+    headline: "ASAP",
+    copy: "Receive your lump sum when it's your turn, no delay, no excuses.",
+    bgColor: "#AE7DF8",
+  },
+  {
+    id: "save",
+    headline: "SAVE",
+    copy: "Join trusted groups and achieve financial goals with people you trust, friends, family, community.",
+    bgColor: "#53AEEB",
+  },
+  {
+    id: "trust",
+    headline: "TRUST",
+    copy: "Track every payment, turn and payout. No missing money. No confusion.",
+    bgColor: "#BA491E",
+  },
+] as const;
+
+const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+const TRANSITION_LOCK_MS = 280;
+const SWIPE_THRESHOLD_PX = 44;
+
+function AsapIllustration() {
+  return (
+    <svg
+      viewBox="0 0 260 240"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-full w-full max-h-[230px] select-none"
+      aria-hidden="true"
+    >
+      {/* Banknote */}
+      <g transform="rotate(-32 145 92)">
+        <rect x="86" y="42" width="118" height="66" rx="6" fill="#0B3D2E" />
+        <rect x="93" y="49" width="104" height="52" rx="4" fill="#136F4E" />
+        <circle cx="145" cy="75" r="18" fill="#F5F3DF" />
+        <circle cx="106" cy="59" r="3.5" fill="#F5F3DF" />
+        <circle cx="184" cy="91" r="3.5" fill="#F5F3DF" />
+      </g>
+      {/* Hand & Forearm */}
+      <path
+        d="M118 240 C118 210 105 186 105 162 C105 144 113 130 124 118 L138 104 C143 99 151 103 149 111 L143 132 L162 118 C168 114 176 120 172 128 L161 148 C166 154 166 168 158 182 C152 193 158 216 164 240 Z"
+        fill="#7C3A24"
+      />
+      {/* Thumb */}
+      <path
+        d="M119 148 C111 138 113 122 123 117 C130 114 136 121 134 130 L130 146 Z"
+        fill="#8E452C"
+      />
+      {/* Subtle finger highlights */}
+      <circle cx="144" cy="108" r="3" fill="#F5F3DF" opacity="0.85" />
+      <circle cx="167" cy="122" r="3" fill="#F5F3DF" opacity="0.85" />
+    </svg>
+  );
+}
+
+function SaveIllustration() {
+  return (
+    <svg
+      viewBox="0 0 280 220"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-full w-full max-h-[210px] select-none"
+      aria-hidden="true"
+    >
+      {/* Golden coin dropping */}
+      <circle cx="156" cy="86" r="30" fill="#F4A62A" />
+      <circle cx="156" cy="86" r="21" fill="#FCD34D" />
+      <rect x="151" y="75" width="10" height="22" rx="4" fill="#F4A62A" />
+      {/* Savings box — left dark side */}
+      <rect x="34" y="108" width="90" height="112" fill="#0B3B3C" />
+      <rect x="26" y="96" width="98" height="22" fill="#134E4A" />
+      {/* Savings box — front lime-green face */}
+      <rect x="124" y="108" width="136" height="112" fill="#B6EC46" />
+      <rect x="124" y="96" width="144" height="22" fill="#D2F778" />
+      {/* Label plate */}
+      <rect x="142" y="136" width="106" height="68" rx="4" fill="#F5F3DF" />
+    </svg>
+  );
+}
+
+function TrustIllustration() {
+  return (
+    <svg
+      viewBox="0 0 260 220"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-full w-full max-h-[210px] select-none"
+      aria-hidden="true"
+    >
+      {/* Large left coin */}
+      <circle cx="90" cy="104" r="46" fill="#F4A62A" />
+      <circle cx="90" cy="104" r="33" fill="#FCD34D" />
+      <circle cx="90" cy="104" r="22" fill="#FBBF24" />
+      {/* Top right small coin */}
+      <circle cx="182" cy="88" r="28" fill="#F4A62A" />
+      <circle cx="182" cy="88" r="19" fill="#FCD34D" />
+      <circle cx="182" cy="88" r="12" fill="#FBBF24" />
+      {/* Bottom right medium coin */}
+      <circle cx="164" cy="158" r="34" fill="#F4A62A" />
+      <circle cx="164" cy="158" r="24" fill="#FCD34D" />
+      <circle cx="164" cy="158" r="15" fill="#FBBF24" />
+    </svg>
+  );
+}
 
 export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -29,7 +141,6 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
     clampWelcomeStep(initialStep)
   );
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const transitionLockRef = useRef(false);
   const lockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,11 +168,9 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
 
       if (!prefersReducedMotion) {
         transitionLockRef.current = true;
-        setIsTransitioning(true);
         if (lockTimerRef.current) clearTimeout(lockTimerRef.current);
         lockTimerRef.current = setTimeout(() => {
           transitionLockRef.current = false;
-          setIsTransitioning(false);
         }, TRANSITION_LOCK_MS);
       }
     },
@@ -112,175 +221,132 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
     [activeIndex, goToStep]
   );
 
-  const stage = WELCOME_STAGES[activeIndex];
-  const isFirstStage = activeIndex === 0;
-  const isFinalStage = activeIndex === WELCOME_TOTAL_STAGES - 1;
+  const slide = ONBOARDING_SLIDES[activeIndex];
 
-  const copyVariants = prefersReducedMotion
+  const panelVariants = prefersReducedMotion
     ? {
-        enter: { opacity: 0 },
+        enter: { opacity: 1 },
         center: { opacity: 1 },
-        exit: { opacity: 0 },
+        exit: { opacity: 1 },
       }
     : {
-        enter: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? 18 : -18 }),
+        enter: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? 28 : -28 }),
         center: { opacity: 1, x: 0 },
-        exit: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? -14 : 14 }),
+        exit: (dir: 1 | -1) => ({ opacity: 0, x: dir > 0 ? -28 : 28 }),
       };
 
   return (
-    <section
-      role="region"
-      aria-roledescription="carrossel"
-      aria-label="Apresentação WALK"
-      tabIndex={-1}
+    <main
+      tabIndex={0}
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-between px-5 pb-3 pt-1 focus:outline-none sm:px-8 lg:grid lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-12 lg:py-8"
+      aria-label="WALK Onboarding"
+      className="flex min-h-[100dvh] w-full items-center justify-center bg-[#F3F4F6] px-4 py-6 outline-none sm:px-6"
     >
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {getWelcomeStageAnnouncement(activeIndex)}
+      <div className="sr-only" aria-live="polite">
+        {slide.headline}: {slide.copy}
       </div>
 
-      {/* Visual Stage: Digital Card + 3D Assets */}
-      <div className="flex flex-1 items-center justify-center py-2 lg:col-span-6 lg:order-2 lg:py-0">
-        <WelcomeVisualStage stage={stage} direction={direction} />
-      </div>
-
-      {/* Narrative + Actions Column */}
-      <div className="flex w-full flex-col justify-end lg:col-span-6 lg:order-1 lg:justify-center">
-        <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-[480px]">
-          <div className="mb-3 flex items-center gap-2.5 lg:mb-4">
-            <span
-              className="font-mono text-xs font-semibold tracking-[0.14em] text-[#B9FF00]"
+      {/* Vertically oriented onboarding card */}
+      <section
+        aria-roledescription="carousel"
+        aria-label={`Slide ${activeIndex + 1} of ${WELCOME_TOTAL_STAGES}`}
+        className="flex h-[min(86dvh,720px)] min-h-[580px] w-full max-w-[390px] flex-col overflow-hidden rounded-[36px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.12)]"
+      >
+        {/* Upper 70% colorful illustration panel */}
+        <div
+          className="relative flex basis-[70%] shrink-0 flex-col justify-between overflow-hidden rounded-b-[28px] px-7 pt-10 pb-0 transition-colors duration-300"
+          style={{ backgroundColor: slide.bgColor }}
+        >
+          {/* Subtle diagonal sheen on purple slide */}
+          {slide.id === "asap" && (
+            <div
               aria-hidden="true"
+              className="pointer-events-none absolute -right-10 -top-10 h-44 w-72 -rotate-[24deg] bg-white/10"
+            />
+          )}
+
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={slide.id}
+              custom={direction}
+              variants={panelVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.24, ease: SLIDE_EASE }}
+              className="flex h-full flex-col justify-between"
             >
-              {stage.stepCode} / 0{WELCOME_TOTAL_STAGES}
-            </span>
-            <span className="h-px w-5 bg-white/20" aria-hidden="true" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/65">
-              {stage.label}
-            </span>
-          </div>
-
-          <div className="min-h-[126px] sm:min-h-[140px] lg:min-h-[192px]">
-            <AnimatePresence mode="wait" initial={false} custom={direction}>
-              <motion.div
-                key={stage.id}
-                custom={direction}
-                variants={copyVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={
-                  prefersReducedMotion
-                    ? { duration: 0.01 }
-                    : { duration: 0.28, ease: COPY_EASE }
-                }
-              >
-                <h1 className="text-[2rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#FFFFFF] sm:text-[2.35rem] lg:text-[3.1rem] lg:leading-[1.05]">
-                  {stage.titlePrefix}
-                  <span className="text-[#B9FF00]">{stage.titleHighlight}</span>
+              <div>
+                <h1 className="font-sans text-[56px] font-black uppercase leading-[0.95] tracking-[-0.04em] text-white sm:text-[60px]">
+                  {slide.headline}
                 </h1>
-                <p className="mt-3 max-w-[38ch] text-[15px] leading-[1.58] text-white/75 sm:text-[16px] lg:mt-4 lg:text-[17px]">
-                  {stage.description}
+                <p className="mt-3 max-w-[270px] text-[13.5px] font-medium leading-[1.4] text-white/95">
+                  {slide.copy}
                 </p>
-              </motion.div>
-            </AnimatePresence>
+              </div>
+
+              <div className="mt-4 flex flex-1 items-end justify-center">
+                {slide.id === "asap" && <AsapIllustration />}
+                {slide.id === "save" && <SaveIllustration />}
+                {slide.id === "trust" && <TrustIllustration />}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Lower 30% clean white section */}
+        <div className="flex basis-[30%] flex-col items-center justify-between bg-white px-7 pt-5 pb-7">
+          {/* 3 pagination indicators */}
+          <div
+            role="tablist"
+            aria-label="Onboarding pagination"
+            className="flex items-center justify-center gap-1.5"
+          >
+            {ONBOARDING_SLIDES.map((item, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Go to ${item.headline}`}
+                  onClick={() => goToStep(idx)}
+                  className={
+                    isActive
+                      ? "h-1.5 w-4 rounded-full bg-[#18181B] transition-all duration-200"
+                      : "h-1.5 w-1.5 rounded-full bg-[#D4D4D8] transition-all duration-200 hover:bg-[#A1A1AA]"
+                  }
+                />
+              );
+            })}
           </div>
 
-          {/* Progress Dots + Step Navigation */}
-          <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3 lg:mt-7 lg:pt-5">
-            <nav aria-label="Progresso da apresentação" className="flex items-center">
-              <ol className="flex items-center gap-1">
-                {WELCOME_STAGES.map((item, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => goToStep(idx)}
-                        disabled={isTransitioning}
-                        aria-current={isActive ? "step" : undefined}
-                        aria-label={`Ir para etapa ${item.stepNumber} de ${WELCOME_TOTAL_STAGES}: ${item.label}`}
-                        className="group flex min-h-[44px] min-w-[28px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807] disabled:cursor-default"
-                      >
-                        <span
-                          className={`block h-2 rounded-full transition-all duration-300 ${
-                            isActive
-                              ? "w-7 bg-[#B9FF00]"
-                              : "w-2 bg-white/25 group-hover:bg-white/45"
-                          }`}
-                        />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-
-            <div className="flex items-center gap-1">
-              {!isFirstStage && (
-                <button
-                  type="button"
-                  onClick={() => goToStep(activeIndex - 1)}
-                  disabled={isTransitioning}
-                  aria-label="Voltar à etapa anterior"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] disabled:opacity-50"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Anterior
-                </button>
-              )}
-
-              {!isFinalStage && (
-                <button
-                  type="button"
-                  onClick={() => goToStep(activeIndex + 1)}
-                  disabled={isTransitioning}
-                  aria-label="Avançar para a próxima etapa"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#B9FF00] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] disabled:opacity-50"
-                >
-                  Seguinte
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Primary Onboarding CTAs matching Reference Image 1 Panel 1 */}
-          <div className="mt-3 space-y-2.5 lg:mt-5">
+          {/* Primary CTA + Login link */}
+          <div className="w-full space-y-3 text-center">
             <Link
               href="/registar"
-              onClick={markOnboardingSeenClient}
-              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#B9FF00] px-6 text-[15px] font-bold text-[#050807] shadow-[0_10px_28px_rgba(185,255,0,0.22)] transition-all hover:bg-[#C6FF2E] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807]"
+              onClick={() => markOnboardingSeenClient()}
+              className="flex h-12 w-full items-center justify-center rounded-full bg-[#18181B] px-6 text-[14px] font-semibold text-white transition-transform duration-150 hover:bg-[#27272A] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B] focus-visible:ring-offset-2"
             >
-              <span>Começar</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Create Account
             </Link>
 
-            <Link
-              href="/entrar"
-              onClick={markOnboardingSeenClient}
-              className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-6 text-[15px] font-semibold text-[#FFFFFF] transition-all hover:border-white/35 hover:bg-white/[0.1] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050807]"
-            >
-              Já tenho uma conta
-            </Link>
-
-            <div className="flex justify-center pt-0.5 lg:justify-start">
+            <p className="text-[12.5px] text-[#52525B]">
+              Already have an account?{" "}
               <Link
-                href="/entrar?demo=1"
-                onClick={markOnboardingSeenClient}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white/70 transition-colors hover:bg-white/[0.08] hover:text-[#B9FF00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9FF00]"
+                href="/entrar"
+                onClick={() => markOnboardingSeenClient()}
+                className="font-semibold text-[#18181B] underline-offset-2 hover:underline"
               >
-                <PlayCircle className="h-3.5 w-3.5 text-[#B9FF00]" aria-hidden="true" />
-                <span>Explorar conta demo</span>
+                Log In
               </Link>
-            </div>
+            </p>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
