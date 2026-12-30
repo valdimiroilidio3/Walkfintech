@@ -378,12 +378,12 @@ export default function DashboardPage() {
           </p>
 
           {analytics && (
-            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-white/10 pt-3.5">
+            <dl className="mt-4 grid max-w-[26rem] grid-cols-3 gap-3 border-t border-[#E2E8F0] pt-3.5">
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
                   Entradas
                 </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-emerald-400">
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-[#00A854]">
                   {formatMinorMoney(
                     analytics.inflowsThisMonthDisplayMinor,
                     analytics.displayCurrency,
@@ -392,10 +392,10 @@ export default function DashboardPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
                   Saídas
                 </dt>
-                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-white">
+                <dd className="mt-1 font-mono text-[12.5px] font-semibold tabular-nums text-[#111827]">
                   {formatMinorMoney(
                     analytics.outflowsThisMonthDisplayMinor,
                     analytics.displayCurrency,
@@ -404,14 +404,14 @@ export default function DashboardPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#111827]">
                   Saldo do mês
                 </dt>
                 <dd
                   className={`mt-1 font-mono text-[12.5px] font-semibold tabular-nums ${
                     analytics.netCashflowDisplayMinor >= 0
-                      ? "text-emerald-400"
-                      : "text-rose-400"
+                      ? "text-[#00A854]"
+                      : "text-rose-600"
                   }`}
                 >
                   {formatMinorMoney(
