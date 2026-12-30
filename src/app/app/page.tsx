@@ -306,7 +306,7 @@ export default function DashboardPage() {
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-wide text-walk-ink-secondary">
+            <span className="text-xs font-semibold tracking-wide text-white/75">
               Saldo total
             </span>
             <button
@@ -314,7 +314,7 @@ export default function DashboardPage() {
               onClick={toggleHideBalances}
               aria-label={hideBalances ? "Mostrar saldos" : "Ocultar saldos"}
               aria-pressed={hideBalances}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-walk-ink-secondary hover:bg-white/70 hover:text-walk-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-walk-green"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {hideBalances ? (
                 <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -354,13 +354,13 @@ export default function DashboardPage() {
           {loading && !analytics ? (
             <Skeleton className="h-11 w-52 rounded-xl" />
           ) : isInitialError || !analytics ? (
-            <p className="text-3xl font-bold tracking-tight text-walk-ink tabular-nums">
+            <p className="text-3xl font-bold tracking-tight text-white tabular-nums">
               —
             </p>
           ) : (
             <p
               data-testid="dashboard-balance-hero"
-              className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-bold leading-none tracking-tight text-walk-ink tabular-nums whitespace-nowrap"
+              className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-bold leading-none tracking-tight text-white tabular-nums whitespace-nowrap"
             >
               {formatMinorMoney(
                 analytics.totalBalanceDisplayMinor,
@@ -369,7 +369,7 @@ export default function DashboardPage() {
               )}
             </p>
           )}
-          <p className="mt-2 text-xs text-walk-ink-muted">
+          <p className="mt-2 text-xs text-white/60">
             {analytics
               ? `${analytics.accounts.length} ${
                   analytics.accounts.length === 1 ? "conta ativa" : "contas ativas"
