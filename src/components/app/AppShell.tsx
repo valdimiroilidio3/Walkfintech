@@ -656,13 +656,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — Full-Width, Ergonomic, Safe-Area Aware */}
+      {/* Mobile Floating Dark Capsule Bottom Navigation */}
       {!focusMode && (
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-walk-border bg-walk-surface/95 backdrop-blur-lg px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]"
+        className="lg:hidden fixed bottom-4 inset-x-0 z-30 flex justify-center px-4 pb-safe pointer-events-none"
         aria-label="Navegação inferior"
       >
-        <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1">
+        <div className="pointer-events-auto mx-auto grid w-full max-w-[360px] grid-cols-5 items-center gap-1 rounded-full bg-[#121619]/95 px-2.5 py-2 backdrop-blur-lg shadow-[0_12px_32px_rgba(8,13,16,0.34)] border border-white/10">
           {(() => {
             const order = navPrefs?.navOrder ?? [];
             const centerItem = MOBILE_BOTTOM_NAV.find((i) => i.accent);
