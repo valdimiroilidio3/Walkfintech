@@ -242,17 +242,17 @@ export function WelcomeScreen({ initialStep = 0 }: WelcomeScreenProps) {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       aria-label="WALK Onboarding"
-      className="flex min-h-[100dvh] w-full items-center justify-center bg-[#F3F4F6] px-4 py-6 outline-none sm:px-6"
+      className="flex h-[100dvh] w-full bg-white outline-none"
     >
       <div className="sr-only" aria-live="polite">
         {slide.headline}: {slide.copy}
       </div>
 
-      {/* Vertically oriented onboarding card */}
+      {/* Full-screen onboarding container */}
       <section
         aria-roledescription="carousel"
         aria-label={`Slide ${activeIndex + 1} of ${WELCOME_TOTAL_STAGES}`}
-        className="flex h-[min(86dvh,720px)] min-h-[580px] w-full max-w-[390px] flex-col overflow-hidden rounded-[36px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.12)]"
+        className="flex h-full w-full flex-col overflow-hidden bg-white"
       >
         {/* Upper 70% colorful illustration panel */}
         <div
