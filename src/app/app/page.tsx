@@ -364,7 +364,7 @@ export default function DashboardPage() {
           ) : (
             <p
               data-testid="dashboard-balance-hero"
-              className="font-mono text-[clamp(1.85rem,8vw,2.85rem)] font-bold leading-none tracking-tight text-[#111817] tabular-nums whitespace-nowrap"
+              className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-bold leading-none tracking-tight text-[#111817] tabular-nums whitespace-nowrap"
             >
               {formatMinorMoney(
                 analytics.totalBalanceDisplayMinor,
