@@ -358,13 +358,13 @@ export default function DashboardPage() {
           {loading && !analytics ? (
             <Skeleton className="h-11 w-52 rounded-xl" />
           ) : isInitialError || !analytics ? (
-            <p className="text-3xl font-bold tracking-tight text-white tabular-nums">
+            <p className="text-3xl font-bold tracking-tight text-[#111817] tabular-nums">
               —
             </p>
           ) : (
             <p
               data-testid="dashboard-balance-hero"
-              className="font-mono text-[clamp(1.65rem,7vw,2.75rem)] font-bold leading-none tracking-tight text-white tabular-nums whitespace-nowrap"
+              className="font-mono text-[clamp(1.85rem,8vw,2.85rem)] font-bold leading-none tracking-tight text-[#111817] tabular-nums whitespace-nowrap"
             >
               {formatMinorMoney(
                 analytics.totalBalanceDisplayMinor,
@@ -373,7 +373,7 @@ export default function DashboardPage() {
               )}
             </p>
           )}
-          <p className="mt-2 text-xs text-white/60">
+          <p className="mt-2 text-xs text-[#6B7471]">
             {analytics
               ? `${analytics.accounts.length} ${
                   analytics.accounts.length === 1 ? "conta ativa" : "contas ativas"
