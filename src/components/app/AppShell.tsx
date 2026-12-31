@@ -677,22 +677,45 @@ export function AppShell({ children }: { children: ReactNode }) {
           })().map((item) => {
             const active = isActive(item.href, item.exact);
 
+            if (item.accent) {
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className="flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
+                >
+                  <span className="flex h-11 w-11 -mt-2 items-center justify-center rounded-full bg-[#C6FF00] text-[#111827] shadow-[0_4px_14px_rgba(198,255,0,0.35)] transition-transform duration-150 active:scale-95 hover:bg-[#B9FF00]">
+                    {renderNavIcon(item, "h-[20px] w-[20px]", 20)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[12px] leading-none tracking-tight",
+                      active ? "font-semibold text-[#111827]" : "font-medium text-[#78838A]"
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            }
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl gap-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E676]",
+                  "flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl gap-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]",
                   active
-                    ? "text-[#00A854]"
+                    ? "text-[#111827]"
                     : "text-[#78838A] hover:text-[#111827]"
                 )}
               >
                 <span
                   className={cn(
                     "flex h-8 w-11 items-center justify-center rounded-xl transition-colors duration-150",
-                    active ? "bg-[#E8F7EE] text-[#00E676]" : "bg-transparent text-[#78838A]"
+                    active ? "bg-[#F1F5F9] text-[#111827]" : "bg-transparent text-[#78838A]"
                   )}
                 >
                   {renderNavIcon(item, "h-[22px] w-[22px]", 22)}
@@ -700,7 +723,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span
                   className={cn(
                     "text-[12px] leading-none tracking-tight",
-                    active ? "font-semibold text-[#00A854]" : "font-medium text-[#78838A]"
+                    active ? "font-semibold text-[#111827]" : "font-medium text-[#78838A]"
                   )}
                 >
                   {item.label}
