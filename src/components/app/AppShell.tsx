@@ -658,7 +658,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Minimalist White Bottom Navigation */}
       {!focusMode && (
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-[#E8EDF0] dark:border-[#29364A] bg-[#FFFFFF] dark:bg-[#121A27] px-2 pt-2 pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 w-full max-w-full border-t border-white/[0.09] bg-[#101820]/95 backdrop-blur-md px-2 pt-2 pb-safe"
         aria-label="Navegação inferior"
       >
         <div className="mx-auto w-full max-w-lg grid grid-cols-5 items-center gap-1 min-h-[64px]">
