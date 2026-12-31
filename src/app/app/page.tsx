@@ -379,11 +379,12 @@ export default function DashboardPage() {
         </div>
 
         {/* 3. Ações rápidas simplificadas (4 botões circulares) */}
-        <div className="mt-6 grid grid-cols-4 gap-2 pt-5 border-t border-white/10">
-          {quickActions.map((action) => {
+        <div className="mt-6 grid grid-cols-4 gap-2 pt-5 border-t border-[#E2E8F0]">
+          {quickActions.map((action, index) => {
             const Icon = action.icon;
-            const circleClass = action.primary
-              ? "bg-[#C8FF38] text-[#111827] group-hover:bg-[#DFFF72] shadow-[0_4px_16px_rgba(200,255,56,0.35)]"
+            const isNeon = action.primary || index < 2;
+            const circleClass = isNeon
+              ? "bg-[#C6FF00] text-[#111827] group-hover:bg-[#B9FF00] shadow-[0_4px_14px_rgba(198,255,0,0.32)]"
               : "bg-white text-[#111827] border border-[#E2E8F0] group-hover:bg-[#E8F7FF]";
 
             const inner = (
@@ -393,7 +394,7 @@ export default function DashboardPage() {
                 >
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
-                <span className="text-[11px] font-semibold leading-tight text-center text-white/85 group-hover:text-white">
+                <span className="text-[11px] font-semibold leading-tight text-center text-[#111827]">
                   {action.label}
                 </span>
               </>
