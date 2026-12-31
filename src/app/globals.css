@@ -71,6 +71,21 @@ button:focus-visible {
   --border-focus: #00E676;
   --status-success: #00A854;
   --status-success-bg: #E8F7FF;
+  /* Dark Revolution Tokens */
+  --walk-dark-bg: #080B12;
+  --walk-dark-bg-secondary: #0D1420;
+  --walk-dark-surface: #121A27;
+  --walk-dark-surface-elevated: #192538;
+  --walk-dark-blue-deep: #132C4C;
+  --walk-dark-blue-electric: #477DFF;
+  --walk-dark-blue-glacial: #8CC8FF;
+  --walk-dark-neon: #C8FF00;
+  --walk-dark-positive: #4BE3A2;
+  --walk-dark-text: #F5F7FB;
+  --walk-dark-text-secondary: #A6B2C4;
+  --walk-dark-border: #29364A;
+  --walk-dark-error: #FF6B7A;
+  --walk-dark-warning: #FFD166;
   --status-warning: #9A520B;
   --status-warning-bg: #F3ECE2;
   --status-danger: #B42323;
