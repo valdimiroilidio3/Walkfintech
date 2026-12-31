@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Check, Download, HelpCircle, Share2 } from "lucide-react";
 import { useState } from "react";
+import { downloadTransactionReceiptPdf } from "@/lib/pdf/transaction-receipt";
 
 export interface TransactionDetailRow {
   label: string;
@@ -32,6 +33,7 @@ export function TransactionSuccess({
   testId = "transaction-success-screen",
 }: TransactionSuccessProps) {
   const [copied, setCopied] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const title =
     type === "transfer" ? "Transferência concluída" : "Depósito confirmado";
@@ -69,8 +71,20 @@ export function TransactionSuccess({
   }
 
   function handleDownloadPdf() {
-    if (typeof window !== "undefined") {
-      window.print();
+    setPdfError(null);
+    try {
+      downloadTransactionReceiptPdf({
+        type,
+        status: title,
+        amountFormatted,
+        currency: amountFormatted.split(" ").pop() || "EUR",
+        timestampFormatted,
+        reference,
+        details,
+        isDemo: true,
+      });
+    } catch {
+      setPdfError("Não foi possível gerar o comprovativo PDF. Tente novamente.");
     }
   }
 
@@ -158,6 +172,11 @@ export function TransactionSuccess({
               Descarregar PDF
             </button>
           </div>
+          {pdfError && (
+            <p className="text-center text-xs font-medium text-rose-600" role="alert">
+              {pdfError}
+            </p>
+          )}
           <Link
             href={homeHref}
             className="mt-1 inline-flex h-10 items-center justify-center text-xs font-semibold text-[#737985] hover:text-[#111318] transition-colors"
